@@ -14,12 +14,12 @@
 
 ## Этап 1. Каркас приложения
 
-- [ ] **1.1. Дизайн-токены в tailwind.config.js**
+- [x] **1.1. Дизайн-токены в tailwind.config.js**
   **Что:** перенести палитру из DESIGN.md в `tailwind.config.js` как именованные токены (`butter`, `card`, `peach`, `cream`, `ink`, `cocoa`, `sand`, `honey`, `tomato`, `tomato-deep`, `leaf`, `leaf-bg`, `blast`), задать семейства шрифтов (`display` → Comfortaa, `body` → Nunito), радиусы и тень-«наклейку» как утилиты.
   **Спека:** DESIGN.md «Палитра», «Компоненты».
   **Готово, когда:** токены доступны как классы NativeWind (`bg-butter`, `text-ink`, `font-display`), `typecheck`/`lint` зелёные; произвольных hex в будущих компонентах не понадобится.
 
-- [ ] **1.2. Шрифты Comfortaa и Nunito**
+- [x] **1.2. Шрифты Comfortaa и Nunito**
   **Что:** установить `@expo-google-fonts/comfortaa`, `@expo-google-fonts/nunito`, `expo-font` через `npx expo install`; загрузка шрифтов при старте со сплэшем (`expo-splash-screen` уже в зависимостях).
   **Спека:** DESIGN.md «Шрифты» (только OFL).
   **Готово, когда:** шрифты грузятся до первого экрана, сплэш держится до готовности.

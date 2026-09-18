@@ -19,9 +19,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#101014"
+          "backgroundColor": "#FFF6E4"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true,
