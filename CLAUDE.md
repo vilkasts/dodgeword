@@ -2,98 +2,101 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Что это
+## What this is
 
-Dodgeword — полностью офлайн мобильная игра (pass-and-play, две команды, один телефон) на Expo SDK 57 + TypeScript. Два документа — источники истины, читать при работе над соответствующей темой:
+Dodgeword — a fully offline mobile party game (pass-and-play, two teams, one phone) on Expo SDK 57 + TypeScript. Project docs are in Russian (the user's language) — read them as they are; sources of truth per topic:
 
-- **`docs/GAME_RULES.md`** — правила игры (спецификация). Все доменные идентификаторы (`targetWord`, `bombWord`, `BOMB_HIT`, `tempo`, `gameMode`, `curseTier`, `RevealGate`…) берутся из §2 как есть, синонимы не изобретать. Ссылки вида `§8` в комментариях кода указывают на разделы этого файла. Версия правил ведётся в шапке файла и в «Истории изменений» (новые записи сверху); правка правил = новая запись истории. Человеческое изложение тех же правил — **`docs/HOW_TO_PLAY.md`**.
-- **`docs/ARCHITECTURE.md`** — слои, полное дерево папок, конвенции, список «что сознательно не ставим».
-- **`docs/SCENARIOS.md`** — приёмочные сценарии по экранам (`JUDGE-03`…): по ним пишутся компоненты (обязательные `testID` — таблица в конце файла) и будущие e2e на Maestro. Изменение правил → в той же правке обновить затронутые сценарии.
-- **`docs/DESIGN.md`** — визуальный язык (токены палитры, шрифты, компонентные правила) и ссылка на живой канвас с макетами всех экранов; слепок исходников — `docs/design/mockups/`. Читать перед любой работой над UI; канвас первичен, но правила и сценарии главнее макетов.
+- **`docs/GAME_RULES.md`** — game rules (the spec). All domain identifiers (`targetWord`, `bombWord`, `BOMB_HIT`, `tempo`, `gameMode`, `curseTier`, `RevealGate`…) come from its §2 verbatim — never invent synonyms. `§8`-style references in code comments point to sections of this file. The rules version lives in the file header and in «История изменений» (newest entries on top); any rules edit = a new history entry. The human-readable telling of the same rules — **`docs/HOW_TO_PLAY.md`**.
+- **`docs/ARCHITECTURE.md`** — layers, full folder tree, conventions, the "deliberately not installed" list.
+- **`docs/SCENARIOS.md`** — acceptance scenarios per screen (`JUDGE-03`…): components are written against them (mandatory `testID`s — table at the end) and future Maestro e2e flows are named after them. A rules change → update the affected scenarios in the same edit.
+- **`docs/DESIGN.md`** — visual language (palette tokens, fonts, component rules) and the link to the live canvas with mockups of every screen; source snapshot — `docs/design/mockups/`. Read before any UI work; the canvas is primary for visuals, but rules and scenarios outrank mockups.
 
-Проект в фазе каркаса: бо́льшая часть папок `src/` намеренно пуста, реализован только слой хранения (`src/storage`).
+The project is in skeleton phase: most `src/` folders are intentionally empty; only the storage layer (`src/storage`) is implemented.
 
-## Команды
+## Commands
 
 ```
 npm start              # Metro + Expo Go
 npm run lint           # ESLint (expo lint)
 npm run format         # Prettier
 npm run typecheck      # tsc --noEmit
-npm run typecheck:watch # живая проверка типов во время написания кода
+npm run typecheck:watch # live type checking while writing code
 ```
 
-- Юнит-тестов нет — это решение, а не упущение; тест-раннер не ставить. Позже появятся e2e на Maestro (сценарии — `docs/SCENARIOS.md`).
-- Новые пакеты — только через `npx expo install <pkg>` (подбирает версии под SDK); произвольные версии expo-пакетов через `npm install` запрещены.
-- Перед коммитом: `lint` + `typecheck`. Сообщения коммитов — с префиксом задачи: `DW-<n>: <описание>` (пример: `DW-1: idea`).
+- No unit tests — a decision, not an omission; do not install a test runner. E2e on Maestro will come later (scenarios — `docs/SCENARIOS.md`).
+- New packages — only via `npx expo install <pkg>` (picks SDK-compatible versions); arbitrary expo-package versions via `npm install` are forbidden.
+- Before committing: `lint` + `typecheck`. Commit messages carry the task prefix: `DW-<n>: <description>` (example: `DW-1: idea`).
 
-## Архитектура (главное)
+## Architecture (essentials)
 
-Направление импортов, сверху вниз, только через алиас `@/`:
+Import direction, top-down, only via the `@/` alias:
 
 ```
-src/app (маршруты expo-router, тонкие)
+src/app (expo-router routes, thin)
   → src/components, src/hooks, src/store, src/i18n
 src/store (zustand)  → src/game, src/storage
-src/storage          → src/game (только типы)
-src/game             → ничего платформенного
+src/storage          → src/game (types only)
+src/game             → nothing platform-specific
 ```
 
-- **`src/game` — чистые правила игры** (§8 подсчёт, §12 инварианты, §15 автомат хода). Ни React, ни react-native, ни expo-*, ни хранилища — это ошибка ESLint (`no-restricted-imports`), а не пожелание. Недетерминизм инъецируется: `random` и `now` приходят аргументами.
-- **Экраны хода = состояния автомата §15**: `src/app/game/{trap-setup,handover,explainer,judge,result}.tsx` — навигация показывает состояние, но переходы решает `src/game`, не маршруты.
-- **Хранилище**: БД нет — §14 запрещает долгосрочное хранение. Всё, что переживает перезапуск (настройки, снимок партии для «Продолжить», использованные слова), — AsyncStorage через `src/storage` (ключи — только в `keys.ts`, чтение/запись — только через `json-store.ts`). Хранилище — кэш удобств: повреждённые или устаревшие по версии значения молча отбрасываются, не падают.
+- **`src/game` — pure game rules** (§8 scoring, §12 invariants, §15 turn state machine). No React, no react-native, no expo-\*, no storage — that's an ESLint error (`no-restricted-imports`), not a suggestion. Nondeterminism is injected: `random` and `now` arrive as arguments.
+- **Turn screens = states of the §15 machine**: `src/app/game/{trap-setup,handover,explainer,judge,result}.tsx` — navigation displays the state, but transitions are decided by `src/game`, not by routes.
+- **Storage**: there is no database — §14 forbids long-term storage. Everything that survives a restart (settings, the game snapshot for "Continue", used words) lives in AsyncStorage via `src/storage` (keys only in `keys.ts`, reads/writes only through `json-store.ts`). Storage is a convenience cache: corrupted or version-mismatched values are silently discarded, never crash.
 
-## Процесс работы
+## Workflow
 
-1. **Spec-driven development.** `docs/PLAN.md` — **основной документ разработки**. Каждая сессия начинается со сверки с планом: что выполнено, что нет — и только затем код. Работа строго по порядку: с первого невыполненного пункта и вниз, пункты не перепрыгивать.
-2. **Перед каждым куском кода — пункт плана.** Нет подходящего пункта — остановиться и согласовать с пользователем новый пункт (или подплан), не кодить «мимо плана».
-3. **Один пункт за раз, с воротами одобрения.** Пункт закончен → `lint` + `typecheck` → уведомление в чат, что сделано и как проверить → отметка `- [x]`. **Следующий пункт начинается только после одобрения пользователя.** Ёмкий пункт перед стартом разбивается на подпункты прямо в плане; огромных пунктов не создавать.
-4. **Форматирование автоматическое**: после каждой правки `.ts`/`.tsx` срабатывает пост-хук (`.claude/hooks/format-on-write.mjs` → eslint --fix + prettier). Вручную не форматировать; `lint` + `typecheck` перед коммитом всё равно обязательны.
-5. **Живой контроль**: типы — `npm run typecheck:watch`; горячая перезагрузка UI уже встроена в `npm start` (Metro Fast Refresh).
+1. **Spec-driven development.** `docs/PLAN.md` is **the primary development document**. Every dev session starts with the **`/dev`** skill (`.claude/skills/dev/`): it walks through reading all docs, reconciling with the plan, and reporting to the user. Only then — code. Work strictly in order: from the first unchecked item downward, no skipping.
+2. **Every piece of code maps to a plan item.** No suitable item — stop and agree a new item (or sub-plan) with the user; never code "off-plan".
+3. **One item at a time, with approval gates.** Item finished → the **`/done`** skill (checks, tick-off, report, commit proposal). **The next item starts only after the user's approval.** A bulky item gets split into sub-items in the plan before starting; never create huge items.
+4. **Specialized rituals are skills**: game-rules changes — **`/rules-change`** (synchronized edit of all documents), mockup/canvas sync — **`/design-sync`**. Guard hooks (`.claude/hookify.*.local.md`) warn about trademarks and rules desync — do not ignore their messages.
+5. **Formatting is automatic**: after every `.ts`/`.tsx` edit a post-hook fires (`.claude/hooks/format-on-write.mjs` → eslint --fix + prettier). Don't format manually; `lint` + `typecheck` before commit are still mandatory.
+6. **Live feedback**: types — `npm run typecheck:watch`; UI hot reload is built into `npm start` (Metro Fast Refresh).
 
-## Стиль кода
+## Code style
 
-- **Только TypeScript** — `.ts`/`.tsx`, никакого `.js` в `src/` (конфиги инфраструктуры `babel/metro/tailwind/eslint` остаются `.js` — этого требует тулинг).
-- **Строгая типизация везде**: `type` вместо `interface`, union-типы вместо `enum`, без `any`; публичные функции — с явным типом возврата.
-- **Никаких классов.** Всё — стрелочные функции; компоненты — только функциональные:
+- **TypeScript only** — `.ts`/`.tsx`, no `.js` inside `src/` (infra configs `babel/metro/tailwind/eslint` stay `.js` — tooling requires it).
+- **Strict typing everywhere**: `type` over `interface`, union types over `enum`, no `any`; public functions with explicit return types.
+- **No classes.** Arrow functions everywhere; components — functional only:
 
   ```tsx
   type NewItemBadgeProps = { count: number };
 
-  const NewItemBadge: FC<NewItemBadgeProps> = ({ count }) => { /* … */ };
+  const NewItemBadge: FC<NewItemBadgeProps> = ({ count }) => {
+    /* … */
+  };
   ```
 
-- **Имена**: файлы — kebab-case (`new-item-badge.tsx`); компонент — PascalCase, совпадает с именем файла (`NewItemBadge`).
-- **Никаких «магических» значений**: каждый литерал — в именованную константу. Общие — в общий модуль (числа правил игры — только `GameConfig`, см. ниже), локальные — константой рядом с местом использования.
-- **Стили — только нативные классы NativeWind** (v4, не v5), токены из `tailwind.config.js`. Без произвольных значений (`w-[37px]`), без переопределений, без `StyleSheet.create` и инлайновых стилей (исключение: рантайм-значения вроде прогресса таймера). Нельзя выразить нативными классами — остановиться и спросить пользователя.
-- **Листовые компоненты — «тупые»**: принимают пропсы и рисуют. Логика, store, хранилище — уровнем выше (hooks/store/game).
-- **Переиспользуемое — по своим папкам**: хуки → `src/hooks`, UI-примитивы → `src/components/ui`, чистые функции правил → `src/game`. Хелперы не дублируются по экранам.
-- **SOLID и чистый код**: маленькие функции с одной обязанностью, самый легковесный из работающих вариантов; компактно, но читаемо даже для джуна.
-- **Комментарии** — по-русски, кратко, только там, где неочевидно «почему»; со ссылками на разделы правил (`§8`).
-- Ранние возвраты вместо вложенных `if`; булевы имена — `is`/`has`/`can`; производные данные вычисляются, а не хранятся в состоянии.
-- Именованные экспорты везде, **кроме** маршрутов `src/app/**` — expo-router требует там `export default`.
-- Компонент перерос ~80–100 строк — сигнал вынести куски в `src/components`.
+- **Naming**: files — kebab-case (`new-item-badge.tsx`); component — PascalCase matching the file name (`NewItemBadge`).
+- **No magic values**: every literal goes into a named constant. Shared ones — into a shared module (game-rules numbers — only `GameConfig`, see below), local ones — a constant next to the usage.
+- **Styles — native NativeWind classes only** (v4, not v5), tokens from `tailwind.config.js`. No arbitrary values (`w-[37px]`), no overrides, no `StyleSheet.create`, no inline styles (exception: runtime values like timer progress). If it can't be expressed with native classes — stop and ask the user.
+- **Leaf components are dumb**: take props and render. Logic, store, storage — a level above (hooks/store/game).
+- **Reusables go to their folders**: hooks → `src/hooks`, UI primitives → `src/components/ui`, pure rule functions → `src/game`. Helpers are never duplicated across screens.
+- **SOLID and clean code**: small single-responsibility functions, the most lightweight working option; compact yet readable even for a junior.
+- **Code comments** — in Russian (the user reads the code), brief, only where the "why" is non-obvious; with rule-section references (`§8`).
+- Early returns over nested `if`s; boolean names — `is`/`has`/`can`; derived data is computed, not stored in state.
+- Named exports everywhere **except** `src/app/**` routes — expo-router requires `export default` there.
+- A component past ~80–100 lines is a signal to extract pieces into `src/components`.
 
-## Запрещённые названия (товарные знаки)
+## Forbidden names (trademarks)
 
-Следующие названия нельзя использовать нигде и ни для чего: ни в названии приложения и UI-текстах, ни в доках и коммитах, ни в идентификаторах — переменных, типах, файлах, ключах i18n. Вместо них — синонимы.
+The following names must not be used anywhere for anything: not in the app name or UI texts, not in docs or commits, not in identifiers — variables, types, files, i18n keys. Use synonyms instead.
 
-- **Любая связка trap + word в одном идентификаторе или названии**: Trapwords — знак Czech Games Edition; Tripwords, Wordtrap, Traptalk и прочие вариации — в опасной близости (для товарного знака значима вероятность смешения, а жанр тот же). Слово `trap` само по себе допустимо (`traps.ts`, `hitTrapIndex`, `TRAP_SETUP`), запрещена именно связка. Поэтому доменный термин — `bombWord`/`BOMB_HIT`, а не «trap word».
-- **Названия, занятые чужими играми и студиями**: Mouth Trap, Word Mines, Loose Lips, Booby Trap, Pitfall, Tripwire, Blurt!, Don't Say It.
+- **Any trap + word combination in one identifier or name**: Trapwords is a Czech Games Edition mark; Tripwords, Wordtrap, Traptalk and other variations are dangerously close (trademark law cares about likelihood of confusion, and the genre is the same). The word `trap` by itself is fine (`traps.ts`, `hitTrapIndex`, `TRAP_SETUP`); it's the combination that's banned. Hence the domain term is `bombWord`/`BOMB_HIT`, not "trap word".
+- **Names taken by other games and studios**: Mouth Trap, Word Mines, Loose Lips, Booby Trap, Pitfall, Tripwire, Blurt!, Don't Say It.
 
-Понадобился новый термин из этой зоны — подобрать нейтральный синоним; при сомнении спросить пользователя.
+Need a new term from this zone — pick a neutral synonym; when in doubt, ask the user.
 
-## Правила, которые инструментами не поймать
+## Rules no tool can catch
 
-- **Правила игры живут в двух файлах сразу**: `docs/GAME_RULES.md` (спецификация для реализации) и `docs/HOW_TO_PLAY.md` (доступное изложение для игроков). Любое изменение правил — числа, механики, покупки, раунды — вносится в **оба** файла в одной правке; разъехались — это баг документации.
-- **Числа из правил игры** (очки, цены, таймеры, лимиты) — только в `src/game/config.ts` (`GameConfig`). §16 обещает, что баланс поедет после прогонов; число, зашитое в компонент, при этом потеряется.
-- **Тексты UI** — только через i18next: `src/i18n/locales/ru.json` + `en.json`, оба сразу. Интерполируемые названия команд и имена игроков **не склоняются** — шаблон строится под именительный падеж: имя — подлежащее или приложение после слова «команда» («команде „Киты“», не «Китам»); падежных форм в данных нет, морфологию не подключать (правила §4).
-- **Таймеры** — от timestamp (`startedAt` + `Date.now()`), не интервалами: приложение сворачивают посреди раунда (§6).
-- **Наборы слов** — JSON в `assets/word-packs/` (данные игры), не в `src/i18n/locales/` (тексты интерфейса) — это разные вещи, хотя оба «словари».
-- **AsyncStorage — единственное хранилище**, доступ к нему — только через `src/storage`, экраны и store не зовут его напрямую. Долгосрочных данных не бывает: профили, статистика игроков, история партий запрещены §14 — не добавлять их «на будущее».
+- **Game rules live in two files at once**: `docs/GAME_RULES.md` (spec for implementation) and `docs/HOW_TO_PLAY.md` (accessible telling for players). Any rules change — numbers, mechanics, purchases, rounds — goes into **both** files in one edit; if they diverge, that's a documentation bug.
+- **Game-rules numbers** (points, prices, timers, limits) — only in `src/game/config.ts` (`GameConfig`). §16 promises the balance will shift after playtests; a number hard-coded in a component would be lost then.
+- **UI texts** — only via i18next: `src/i18n/locales/ru.json` + `en.json`, both at once. Interpolated team names and player names are **never declined** (Russian grammar): templates are built for the nominative case — the name is either the subject or an apposition after the word «команда» («команде „Киты“», never «Китам»); no case forms in data, no morphology libraries (rules §4).
+- **Timers** — from timestamps (`startedAt` + `Date.now()`), never interval counters: the app gets backgrounded mid-round (§6).
+- **Word packs** — JSON in `assets/word-packs/` (game data), not in `src/i18n/locales/` (interface texts) — different things, though both are "dictionaries".
+- **AsyncStorage is the only storage**, accessed only through `src/storage`; screens and store never call it directly. Long-term data does not exist: profiles, player statistics, game history are forbidden by §14 — don't add them "for the future".
 
-## Ловушки репозитория
+## Repository gotchas
 
-- `react-dom` в dependencies закреплён версией `react` — он не используется приложением, но без пина npm ломает peer-резолюцию при любом следующем install. Не удалять.
-- Приложение не запрашивает ни одного разрешения и не имеет сети в геймплее (§14 запрещает онлайн, аналитику, рекламу в v1) — не добавлять зависимостей, нарушающих это.
-- `babel.config.js` и `metro.config.js` существуют не случайно (SDK 57 по умолчанию их не требует): оба нужны NativeWind (`jsxImportSource` + `withNativeWind`) — при обновлении Expo не «чистить» их.
+- `react-dom` in dependencies is pinned to the `react` version — the app doesn't use it, but without the pin npm breaks peer resolution on any next install. Do not remove.
+- The app requests zero permissions and has no network in gameplay (§14 bans online, analytics, ads in v1) — don't add dependencies that violate this.
+- `babel.config.js` and `metro.config.js` exist on purpose (SDK 57 doesn't require them by default): both serve NativeWind (`jsxImportSource` + `withNativeWind`) — don't "clean" them on Expo upgrades.
