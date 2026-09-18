@@ -5,6 +5,7 @@ import '@/i18n';
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAppFonts } from '@/hooks/use-app-fonts';
 
@@ -16,12 +17,13 @@ const RootLayout = () => {
   }
 
   return (
-    <>
+    // Провайдер обязателен: на нём держатся отступы Screen (useSafeAreaInsets)
+    <SafeAreaProvider>
       {/* Шапок нет: макеты полноэкранные, каждый экран рисует свой верх сам (DESIGN.md) */}
       <Stack screenOptions={{ headerShown: false }} />
       {/* Тема единственная и светлая — иконки статус-бара всегда тёмные */}
       <StatusBar style="dark" />
-    </>
+    </SafeAreaProvider>
   );
 };
 

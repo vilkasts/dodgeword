@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { BombIcon } from '@/components/ui/bomb-icon';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
+import { Screen } from '@/components/ui/screen';
 import { Stepper } from '@/components/ui/stepper';
 import { TimerBar } from '@/components/ui/timer-bar';
 
@@ -25,8 +26,8 @@ const Index = () => {
   const [bombWord, setBombWord] = useState('');
 
   return (
-    <ScrollView className="flex-1 bg-butter">
-      <View className="gap-3 p-6">
+    <Screen isScrollable testID="gallery">
+      <View className="gap-3">
         <Text className="font-display text-display-md text-ink">Dodgeword</Text>
         <Text className="font-body text-base text-cocoa">{t('tagline')}</Text>
 
@@ -98,7 +99,7 @@ const Index = () => {
           <Text className="font-body-extrabold text-base text-ink">Выделенная, с поворотом</Text>
         </Card>
       </View>
-    </ScrollView>
+    </Screen>
   );
 };
 

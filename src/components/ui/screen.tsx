@@ -1,0 +1,47 @@
+import type { FC, ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+type ScreenProps = {
+  children: ReactNode;
+  testID?: string;
+  isScrollable?: boolean;
+};
+
+// Отступ экрана из DESIGN.md «Сквозные правила экранов».
+const SCREEN_PADDING = 24;
+// contentContainerStyle не принимает className — отсюда инлайн с константой.
+const SCROLL_CONTENT_PADDING = { padding: SCREEN_PADDING };
+
+// Единственный способ держать контент вне выреза и системных полос.
+// Вырезы — рантайм-значения устройства, классами не выражаются: это то самое
+// исключение из запрета инлайновых стилей (CLAUDE.md «Стиль кода»).
+export const Screen: FC<ScreenProps> = ({ children, testID, isScrollable = false }) => {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      className="flex-1 bg-butter"
+      style={{
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+      testID={testID}
+    >
+      {isScrollable ? (
+        // Отступ уезжает внутрь прокрутки: ScrollView режет по своим границам,
+        // а тени-«наклейки» и наклон карточек выходят за габариты элементов.
+        <ScrollView
+          contentContainerStyle={SCROLL_CONTENT_PADDING}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View className="flex-1 p-6">{children}</View>
+      )}
+    </View>
+  );
+};
