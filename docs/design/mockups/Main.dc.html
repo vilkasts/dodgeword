@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Главный экран</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',sans-serif;background:#FFF6E4;color:#35281D}
+a{color:#35281D;text-decoration:none}a:hover{color:#1F1710}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF6E4; display: flex; flex-direction: column; padding: 28px 24px 24px; gap: 18px;">
+  <div style="display: flex; align-items: center; gap: 14px; padding-top: 12px;">
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 27 L13 10 L27 20"></path><path d="M47 27 L51 10 L37 20"></path><circle cx="32" cy="37" r="18" fill="#FFFFFF"></circle><path d="M24 35 q3 3 6 0"></path><circle cx="41" cy="34" r="1.8" fill="#35281D"></circle><path d="M29 43 q3 3 6 0"></path><path d="M10 38 L20 40"></path><path d="M54 38 L44 40"></path></svg>
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 26px; transform: rotate(-2deg);">Dodgeword</div>
+      <div style="font-size: 14px; font-weight: 600; color: #6F5B4A;">Скажешь лишнее — бум! 💥 без обид</div>
+    </div>
+  </div>
+
+  <div style="background: #FFFFFF; border: 2px solid #35281D; border-radius: 22px; box-shadow: 3px 3px 0 #35281D; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px;">
+    <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">СЧЁТ ВЕЧЕРА</div>
+    <div style="display: flex; align-items: baseline; justify-content: space-between;">
+      <div style="font-size: 16px; font-weight: 800;">Киты</div>
+      <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 30px;">2 : 1</div>
+      <div style="font-size: 16px; font-weight: 800;">Совы</div>
+    </div>
+  </div>
+
+  <div style="background: #FFE8C2; border: 2px solid #35281D; border-radius: 22px; box-shadow: 3px 3px 0 #35281D; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; transform: rotate(0.6deg);">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #C9432F;">ПАРТИЯ НЕ ДОИГРАНА!</div>
+      <div style="font-size: 13px; font-weight: 700; color: #6F5B4A;">раунд 4 из 5</div>
+    </div>
+    <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 20px;">Киты 6 : 2 Совы</div>
+    <div style="font-size: 14px; font-weight: 600; color: #6F5B4A;">Ходят Киты — Дима уже разминается</div>
+  </div>
+
+  <div style="flex-grow: 1;"></div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px;">
+    <a href="TrapSetup.dc.html" style="display: flex; align-items: center; justify-content: center; height: 62px; background: #FFC532; border: 2px solid #35281D; border-radius: 20px; box-shadow: 4px 4px 0 #35281D; font-size: 18px; font-weight: 800;">Продолжить партию</a>
+    <a href="TeamName.dc.html" style="display: flex; align-items: center; justify-content: center; height: 62px; background: #FFFFFF; border: 2px solid #35281D; border-radius: 20px; box-shadow: 4px 4px 0 #35281D; font-size: 18px; font-weight: 800;">Новая игра</a>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; padding: 6px 8px 0;">
+    <button aria-label="Начать новый вечер" style="background: none; border: none; padding: 8px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; color: #6F5B4A;">Новый вечер</button>
+    <button aria-label="Открыть правила" style="background: none; border: none; padding: 8px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; color: #6F5B4A;">Как играть</button>
+    <button aria-label="Настройки" style="background: none; border: none; padding: 8px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; color: #6F5B4A;">Настройки</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

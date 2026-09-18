@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Магазин пакостей</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',sans-serif;background:#FFF6E4;color:#35281D}
+a{color:#35281D;text-decoration:none}a:hover{color:#1F1710}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF6E4; display: flex; flex-direction: column; padding: 24px; gap: 14px;">
+  <div style="display: flex; gap: 8px; align-items: center;">
+    <div style="padding: 6px 12px; background: #FFFFFF; border: 1.5px solid #35281D; border-radius: 999px; font-size: 13px; font-weight: 800;">Раунд 4</div>
+    <div style="flex-grow: 1;"></div>
+    <div style="padding: 6px 12px; background: #FFE8C2; border: 1.5px solid #35281D; border-radius: 999px; font-size: 13px; font-weight: 800;">Совы · 4 очка</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 2px;">
+    <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 24px; transform: rotate(-1deg);">Магазин пакостей</div>
+    <div style="font-size: 13px; font-weight: 600; color: #6F5B4A;">Одна пакость за ход. Нажми на карту — переверну. Таймер тут не тикает, дышите.</div>
+  </div>
+
+  <button style="display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; background: #FFFFFF; border: 2px solid #35281D; border-radius: 18px; box-shadow: 3px 3px 0 #35281D; padding: 14px 16px; font-family: 'Nunito', sans-serif; color: #35281D; text-align: left;">
+    <svg width="40" height="40" viewBox="0 0 48 48" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="24" cy="10" r="5"></circle><path d="M24 15 v12"></path><path d="M24 20 L14 26"></path><path d="M24 20 L34 26"></path><path d="M24 27 L24 40"></path><path d="M24 30 L32 34 L30 26" fill="none"></path></svg>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1;">
+      <div style="font-size: 16px; font-weight: 800;">На одной ноге</div>
+      <div style="font-size: 12px; font-weight: 600; color: #6F5B4A;">нажми, чтобы перевернуть</div>
+    </div>
+    <div style="padding: 4px 12px; background: #DDF3D9; border: 1.5px solid #35281D; border-radius: 999px; font-size: 13px; font-weight: 800; flex-shrink: 0;">1 очко</div>
+  </button>
+
+  <button style="display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; background: #FFFFFF; border: 2px solid #35281D; border-radius: 18px; box-shadow: 3px 3px 0 #35281D; padding: 14px 16px; font-family: 'Nunito', sans-serif; color: #35281D; text-align: left;">
+    <svg width="40" height="40" viewBox="0 0 48 48" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><circle cx="24" cy="24" r="17"></circle><path d="M18 32 V16 L30 32 V16" stroke-width="3"></path><path d="M10 38 L38 10" stroke="#C9432F"></path></svg>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1;">
+      <div style="font-size: 16px; font-weight: 800;">Запретная буква</div>
+      <div style="font-size: 12px; font-weight: 600; color: #6F5B4A;">нажми, чтобы перевернуть</div>
+    </div>
+    <div style="padding: 4px 12px; background: #FFE8C2; border: 1.5px solid #35281D; border-radius: 999px; font-size: 13px; font-weight: 800; flex-shrink: 0;">2 очка</div>
+  </button>
+
+  <div style="box-sizing: border-box; width: 100%; background: #FFF1D0; border: 3px solid #35281D; border-radius: 18px; box-shadow: 4px 4px 0 #35281D; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transform: rotate(-0.8deg);">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-size: 16px; font-weight: 800;">Три попытки</div>
+      <div style="padding: 4px 12px; background: #FFDDD3; border: 1.5px solid #35281D; border-radius: 999px; font-size: 13px; font-weight: 800; color: #C9432F;">3 очка</div>
+    </div>
+    <div style="font-size: 14px; font-weight: 600; line-height: 1.45;">У угадывающих всего три варианта ответа. Третий мимо — время вышло. Жестоко? Жестоко.</div>
+    <button style="display: flex; align-items: center; justify-content: center; height: 46px; background: #FFC532; border: 2px solid #35281D; border-radius: 14px; box-shadow: 3px 3px 0 #35281D; font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800; color: #35281D;">Купить за 3</button>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; background: #FFFFFF; border: 2px dashed #B49A7F; border-radius: 16px; padding: 12px 16px;">
+    <div style="display: flex; flex-direction: column; gap: 1px;">
+      <div style="font-size: 15px; font-weight: 800;">Ещё ловушка · 1 очко</div>
+      <div style="font-size: 12px; font-weight: 600; color: #6F5B4A;">+1 поле для мины, максимум две</div>
+    </div>
+    <button aria-label="Докупить поле для ловушки" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: #FFFFFF; border: 2px solid #35281D; border-radius: 999px; box-shadow: 2px 2px 0 #35281D; font-family: 'Nunito', sans-serif; font-size: 22px; font-weight: 800; color: #35281D;">+</button>
+  </div>
+
+  <div style="font-size: 12px; font-weight: 600; color: #6F5B4A; line-height: 1.5; padding: 0 4px;">Не купите — карты подождут следующего раунда. Купленная уходит в отбой и не вернётся, пока вся стопка своей цены не кончится.</div>
+
+  <div style="flex-grow: 1;"></div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <a href="TrapSetup.dc.html" style="display: flex; align-items: center; justify-content: center; height: 62px; background: #FFC532; border: 2px solid #35281D; border-radius: 20px; box-shadow: 4px 4px 0 #35281D; font-size: 18px; font-weight: 800;">Дальше — к минам</a>
+    <a href="TrapSetup.dc.html" style="display: flex; align-items: center; justify-content: center; height: 44px; font-size: 14px; font-weight: 700; color: #6F5B4A;">Пропустить магазин</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

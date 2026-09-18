@@ -1,0 +1,169 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Blitz.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Блиц при ничьей",
+      "w": 390,
+      "x": 2350,
+      "y": 964
+    },
+    "Explainer.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Объясняющий (10 с)",
+      "w": 390,
+      "x": 470,
+      "y": 964
+    },
+    "Final.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Финал «Реванш»",
+      "w": 390,
+      "x": 1880,
+      "y": 964
+    },
+    "GameEnd.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Конец партии",
+      "w": 390,
+      "x": 0,
+      "y": 1928
+    },
+    "Handover.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Заслонка",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "Judge.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Судья — идёт ход",
+      "w": 390,
+      "x": 940,
+      "y": 964
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Главный экран",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Mode.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Выбор режима",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "Players.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Игроки: номера + имена",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "Result.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Итог хода — подрыв",
+      "w": 390,
+      "x": 1410,
+      "y": 964
+    },
+    "Reveal.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Шторка слова (таймер спит)",
+      "w": 390,
+      "x": 0,
+      "y": 964
+    },
+    "Shop.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Магазин пакостей (до ловушек)",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "Style.dc.html": {
+      "h": 844,
+      "title": "Мини-стайлгайд",
+      "w": 800,
+      "x": 470,
+      "y": 1928
+    },
+    "TeamName.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Название: барабаны",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "TrapSetup.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Ловушки (р4)",
+      "w": 390,
+      "x": 2820,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-09-18T14:30:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "hint": {
+      "color": "orange",
+      "text": "Play на любом артборде: главный → барабаны названия → игроки (№ + имя) → режим → заслонка → магазин (карты-перевёртыши) → ловушки → шторка слова → объясняющий → судья (нажмите «пляж» — подрыв) → итог → финал → блиц → победа. Шторки: таймеры стартуют после раскрытия. Коты — слоты под мемы.",
+      "w": 300,
+      "x": 1350,
+      "y": 1928
+    },
+    "title": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Dodgeword — светлая тёплая тема, «наклейки» и коты · флоу по SCENARIOS.md (правила 1.3)",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "TeamName.dc.html",
+    "Players.dc.html",
+    "Mode.dc.html",
+    "Handover.dc.html",
+    "Shop.dc.html",
+    "TrapSetup.dc.html",
+    "Reveal.dc.html",
+    "Explainer.dc.html",
+    "Judge.dc.html",
+    "Result.dc.html",
+    "Final.dc.html",
+    "Blitz.dc.html",
+    "GameEnd.dc.html",
+    "Style.dc.html"
+  ],
+  "pages": [],
+  "title": "Dodgeword — дизайн экранов"
+}

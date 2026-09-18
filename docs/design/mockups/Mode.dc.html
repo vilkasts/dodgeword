@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Выбор режима</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',sans-serif;background:#FFF6E4;color:#35281D}
+a{color:#35281D;text-decoration:none}a:hover{color:#1F1710}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF6E4; display: flex; flex-direction: column; padding: 28px 24px 24px; gap: 14px;">
+  <div style="display: flex; flex-direction: column; gap: 4px;">
+    <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">ШАГ 3 ИЗ 3</div>
+    <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 24px;">Насколько больно?</div>
+  </div>
+
+  <div style="background: #FFFFFF; border: 2px solid #35281D; border-radius: 22px; box-shadow: 3px 3px 0 #35281D; padding: 16px; display: flex; flex-direction: column; gap: 4px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 17px;">Лёгкий</div>
+      <div style="padding: 4px 12px; background: #DDF3D9; border: 1.5px solid #35281D; border-radius: 999px; font-size: 12px; font-weight: 800; color: #2E7D3A;">для обнимашек</div>
+    </div>
+    <div style="font-size: 14px; font-weight: 600; color: #6F5B4A; line-height: 1.5;">Подорвался — минус очко, но играем дальше. Слово ещё можно спасти.</div>
+  </div>
+
+  <div style="background: #FFF1D0; border: 3px solid #35281D; border-radius: 22px; box-shadow: 4px 4px 0 #35281D; padding: 16px; display: flex; flex-direction: column; gap: 4px; transform: rotate(-0.6deg);">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 17px;">Обычный</div>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2E7D3A" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 12.5 L9.5 18 L20 6.5"></path></svg>
+    </div>
+    <div style="font-size: 14px; font-weight: 600; color: #6F5B4A; line-height: 1.5;">Подрыв — ход сгорел. Зато ловушки пишете без таймера: спорьте на здоровье.</div>
+  </div>
+
+  <div style="background: #FFFFFF; border: 2px solid #35281D; border-radius: 22px; box-shadow: 3px 3px 0 #35281D; padding: 16px; display: flex; flex-direction: column; gap: 4px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 17px;">Хардкор</div>
+      <div style="padding: 4px 12px; background: #FFDDD3; border: 1.5px solid #35281D; border-radius: 999px; font-size: 12px; font-weight: 800; color: #C9432F;">45 секунд паники</div>
+    </div>
+    <div style="font-size: 14px; font-weight: 600; color: #6F5B4A; line-height: 1.5;">Нет времени думать, нет времени писать. Крики прилагаются.</div>
+  </div>
+
+  <div style="background: #FFFFFF; border: 2px solid #35281D; border-radius: 22px; box-shadow: 3px 3px 0 #35281D; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">НАБОР СЛОВ</div>
+      <div style="font-size: 15px; font-weight: 800;">Классика · средняя сложность</div>
+    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F5B4A" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 5 L16 12 L9 19"></path></svg>
+  </div>
+
+  <div style="flex-grow: 1;"></div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <a href="Handover.dc.html" style="display: flex; align-items: center; justify-content: center; height: 62px; background: #FFC532; border: 2px solid #35281D; border-radius: 20px; box-shadow: 4px 4px 0 #35281D; font-size: 18px; font-weight: 800;">Подбросить монетку</a>
+    <div style="font-size: 13px; font-weight: 600; color: #6F5B4A; text-align: center;">Монетка честная, мы проверяли</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
