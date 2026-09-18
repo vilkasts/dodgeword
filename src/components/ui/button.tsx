@@ -1,0 +1,68 @@
+import type { FC } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+type ButtonVariant = 'primary' | 'success' | 'secondary' | 'ghost';
+
+type ButtonProps = {
+  label: string;
+  onPress: () => void;
+  testID: string;
+  variant?: ButtonVariant;
+  isDisabled?: boolean;
+};
+
+const geometryByVariant: Record<ButtonVariant, string> = {
+  primary: 'h-14 rounded-btn',
+  success: 'h-14 rounded-btn',
+  secondary: 'h-14 rounded-btn',
+  ghost: 'h-12 rounded-btn-sm',
+};
+
+const fillByVariant: Record<ButtonVariant, string> = {
+  primary: 'border-ink bg-honey',
+  success: 'border-ink bg-leaf',
+  secondary: 'border-ink bg-card',
+  ghost: 'border-sand',
+};
+
+const labelByVariant: Record<ButtonVariant, string> = {
+  primary: 'text-base text-ink',
+  success: 'text-base text-ink',
+  secondary: 'text-base text-ink',
+  ghost: 'text-body-md text-cocoa',
+};
+
+const DISABLED_FILL = 'border-sand bg-butter';
+const DISABLED_LABEL = 'text-base text-sand';
+
+export const Button: FC<ButtonProps> = ({
+  label,
+  onPress,
+  testID,
+  variant = 'primary',
+  isDisabled = false,
+}) => {
+  // Ghost по борду Style — плоский, без тени; недоступная кнопка тоже её теряет.
+  const hasShadow = !isDisabled && variant !== 'ghost';
+
+  return (
+    <View className="relative">
+      {hasShadow && (
+        <View className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 rounded-btn bg-ink" />
+      )}
+      <Pressable
+        accessibilityRole="button"
+        className={`items-center justify-center border-2 px-4 ${geometryByVariant[variant]} ${isDisabled ? DISABLED_FILL : fillByVariant[variant]}`}
+        disabled={isDisabled}
+        testID={testID}
+        onPress={onPress}
+      >
+        <Text
+          className={`font-body-extrabold ${isDisabled ? DISABLED_LABEL : labelByVariant[variant]}`}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </View>
+  );
+};
