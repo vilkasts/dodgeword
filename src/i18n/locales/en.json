@@ -1,6 +1,7 @@
 {
   "common": {},
   "main": {
+    "tagline": "One wrong word and — boom! 💥 no hard feelings",
     "newGame": "New game",
     "continue": "Continue",
     "settings": "Settings"

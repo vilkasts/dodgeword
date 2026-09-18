@@ -5,7 +5,7 @@
     "scheme": "dodgeword",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.vilkasts.dodgeword",
       "supportsTablet": true

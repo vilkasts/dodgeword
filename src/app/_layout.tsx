@@ -4,11 +4,10 @@ import '@/global.css';
 import '@/i18n';
 
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
 import { useAppFonts } from '@/hooks/use-app-fonts';
 
-// Временный каркас ради пунктов 1.2–1.3: фон butter и дерево маршрутов
-// по ARCHITECTURE §4 приезжают в пункте 1.4.
 const RootLayout = () => {
   const isFontsReady = useAppFonts();
 
@@ -16,7 +15,14 @@ const RootLayout = () => {
     return null;
   }
 
-  return <Stack />;
+  return (
+    <>
+      {/* Шапок нет: макеты полноэкранные, каждый экран рисует свой верх сам (DESIGN.md) */}
+      <Stack screenOptions={{ headerShown: false }} />
+      {/* Тема единственная и светлая — иконки статус-бара всегда тёмные */}
+      <StatusBar style="dark" />
+    </>
+  );
 };
 
 export default RootLayout;
