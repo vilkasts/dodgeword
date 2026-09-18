@@ -1,0 +1,21 @@
+{
+  "common": {},
+  "main": {
+    "newGame": "New game",
+    "continue": "Continue",
+    "settings": "Settings"
+  },
+  "team-name": {},
+  "players": {},
+  "setup": {},
+  "round": {},
+  "shop": {},
+  "trap-setup": {},
+  "handover": {},
+  "explainer": {},
+  "judge": {},
+  "result": {},
+  "final": {},
+  "blitz": {},
+  "settings": {}
+}
