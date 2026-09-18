@@ -1,16 +1,28 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
+import { BombIcon } from '@/components/ui/bomb-icon';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { Input } from '@/components/ui/input';
+import { Stepper } from '@/components/ui/stepper';
+import { TimerBar } from '@/components/ui/timer-bar';
 
-// Временная галерея примитивов (пункт 1.5) — сверять с бордом Style канваса.
-// Настоящий главный экран по макету Main — пункт 5.1.
+// Временная галерея примитивов (пункты 1.5–1.6) — сверять с бордом Style канваса.
+// Настоящий главный экран по макету Main — пункт 5.1. Числа ниже — демо-данные
+// галереи, а не правила игры (те живут в GameConfig, пункт 2.2).
 const noop = () => {};
+const DEMO_MIN_PLAYERS = 2;
+const DEMO_MAX_PLAYERS = 8;
+const DEMO_REMAINING_SEC = 18;
+const DEMO_TOTAL_SEC = 30;
 
 const Index = () => {
   const { t } = useTranslation('main');
+  const [playerCount, setPlayerCount] = useState(DEMO_MIN_PLAYERS);
+  const [bombWord, setBombWord] = useState('');
 
   return (
     <ScrollView className="flex-1 bg-butter">
@@ -18,7 +30,7 @@ const Index = () => {
         <Text className="font-display text-display-md text-ink">Dodgeword</Text>
         <Text className="font-body text-base text-cocoa">{t('tagline')}</Text>
 
-        <Text className="font-body-extrabold text-label text-cocoa">КОМПОНЕНТЫ</Text>
+        <Text className="font-body-extrabold text-label text-cocoa">КНОПКИ</Text>
         <Button label="Primary — главное действие" testID="gallery.btn-primary" onPress={noop} />
         <Button
           label="Success — «Угадали!»"
@@ -40,6 +52,7 @@ const Index = () => {
         />
         <Button label="Недоступно" isDisabled testID="gallery.btn-disabled" onPress={noop} />
 
+        <Text className="font-body-extrabold text-label text-cocoa">ЧИПЫ</Text>
         <View className="flex-row flex-wrap gap-2">
           <Chip label="Чип" testID="gallery.chip-default" />
           <Chip label="Чип-акцент" testID="gallery.chip-accent" variant="accent" />
@@ -47,6 +60,37 @@ const Index = () => {
           <Chip label="куплено ✓" testID="gallery.chip-dark" variant="dark" />
         </View>
 
+        <Text className="font-body-extrabold text-label text-cocoa">ПОЛЯ, СЧЁТЧИК, ТАЙМЕР</Text>
+        <Input
+          placeholder="Ловушка"
+          testID="gallery.input"
+          value={bombWord}
+          onChangeText={setBombWord}
+        />
+        <Input
+          errorText="Совпадает с загаданным словом"
+          testID="gallery.input-error"
+          value="море"
+          onChangeText={noop}
+        />
+        <Stepper
+          max={DEMO_MAX_PLAYERS}
+          min={DEMO_MIN_PLAYERS}
+          testID="gallery.stepper"
+          value={playerCount}
+          onChange={setPlayerCount}
+        />
+        <TimerBar
+          remainingSec={DEMO_REMAINING_SEC}
+          testID="gallery.timer"
+          totalSec={DEMO_TOTAL_SEC}
+        />
+        <View className="flex-row items-center gap-2">
+          <BombIcon />
+          <Text className="font-body-extrabold text-body-lg text-ink">Иконка-бомба</Text>
+        </View>
+
+        <Text className="font-body-extrabold text-label text-cocoa">КАРТОЧКИ</Text>
         <Card testID="gallery.card-default">
           <Text className="font-body text-base text-ink">Карточка-наклейка</Text>
         </Card>
