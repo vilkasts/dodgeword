@@ -28,10 +28,12 @@
   "team-name": {
     "step": "STEP {{step}} OF {{total}}",
     "title": "What shall we call you?",
-    "teamOfTotal": "Team {{index}} of {{total}}",
     "spin": "Spin again",
     "hint": "No custom names — it is more fun this way. Clash with the rivals and we respin for you.",
-    "next": "We will take it! Players next"
+    "next": "We will take it! Players next",
+    "teamNumber": "Team {{index}}",
+    "readyOne": "Team {{index}} is ready",
+    "readyBoth": "The rivals are ready"
   },
   "players": {},
   "setup": {},

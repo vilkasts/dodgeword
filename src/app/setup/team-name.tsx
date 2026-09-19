@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { NameReel } from '@/components/setup/name-reel';
+import { TeamReadyOverlay } from '@/components/setup/team-ready-overlay';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Chip } from '@/components/ui/chip';
 import { DiceIcon } from '@/components/ui/dice-icon';
 import { Screen } from '@/components/ui/screen';
 import { TEAM_NAME_LISTS, shortTeamName } from '@/game';
@@ -48,7 +48,14 @@ const TeamNameScreen = () => {
     setSpinToken((token) => token + 1);
   }, [respinTeamName, team]);
 
-  const onNext = useCallback(() => {
+  // Празднование показывается поверх экрана, а переход происходит после него.
+  const [isReadyShown, setIsReadyShown] = useState(false);
+
+  const onNext = useCallback(() => setIsReadyShown(true), []);
+
+  const onReadyDone = useCallback(() => {
+    setIsReadyShown(false);
+
     if (teamOrder + 1 < TEAMS_TOTAL) {
       setTeamOrder(teamOrder + 1);
       setSpinToken((token) => token + 1);
@@ -66,17 +73,15 @@ const TeamNameScreen = () => {
   return (
     <Screen testID="team-name">
       <View className="flex-1 gap-4">
-        <View className="flex-row items-end justify-between">
-          <View className="gap-1">
-            <Text className="font-body-extrabold text-label text-cocoa">
-              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-            </Text>
-            <Text className="font-display text-display-md text-ink">{t('title')}</Text>
-          </View>
-          <Chip
-            label={t('teamOfTotal', { index: teamOrder + 1, total: TEAMS_TOTAL })}
-            testID="team-name.team-counter"
-          />
+        <View className="gap-1">
+          <Text className="font-body-extrabold text-label text-cocoa">
+            {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+          </Text>
+          {/* Чья очередь — крупно: мелкий чип в углу игроки не замечали. */}
+          <Text className="font-display text-display-md text-ink" testID="team-name.team-title">
+            {t('teamNumber', { index: teamOrder + 1 })}
+          </Text>
+          <Text className="font-body text-base text-cocoa">{t('title')}</Text>
         </View>
 
         <Card testID="team-name.reels" variant="highlighted">
@@ -122,6 +127,19 @@ const TeamNameScreen = () => {
 
         <Button label={t('next')} testID="team-name.btn-next" onPress={onNext} />
       </View>
+
+      {isReadyShown && (
+        <TeamReadyOverlay
+          caption={
+            teamOrder + 1 < TEAMS_TOTAL ? t('readyOne', { index: teamOrder + 1 }) : t('readyBoth')
+          }
+          names={
+            teamOrder + 1 < TEAMS_TOTAL ? [name] : [setup.teams.FIRST.name, setup.teams.SECOND.name]
+          }
+          testID="team-name.overlay-ready"
+          onDone={onReadyDone}
+        />
+      )}
     </Screen>
   );
 };
