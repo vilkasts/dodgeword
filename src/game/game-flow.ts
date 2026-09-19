@@ -1,0 +1,220 @@
+/**
+ * Структура партии (§5): раунды, роли, очередь объясняющих, применение итога
+ * хода к балансам.
+ *
+ * Модуль решает, **чья** очередь и **что** открыто в этом раунде; какое слово
+ * загадать — дело word-selection.ts (§14), поэтому наружу отдаётся план хода,
+ * а не готовый Turn.
+ */
+
+import { GameConfig } from './config';
+import { createCurseOffer } from './shop';
+import type {
+  ByTeam,
+  CurseDecks,
+  FinishedTurn,
+  Game,
+  Round,
+  Team,
+  TeamGameState,
+  TeamId,
+} from './types';
+
+const TEAMS_PER_ROUND = 2;
+const FIRST_ROUND = 1;
+
+/** §5: норма ловушек раунда; за пределами таблицы берётся последняя строка. */
+export const trapsForRound = (round: number): number => {
+  const { trapsPerRound } = GameConfig;
+  const index = Math.min(Math.max(round, FIRST_ROUND), trapsPerRound.length) - 1;
+
+  return trapsPerRound[index] ?? trapsPerRound[trapsPerRound.length - 1] ?? 0;
+};
+
+export type BombWordCountInput = {
+  round: number;
+  extraTraps: number;
+  isDisarmed: boolean;
+};
+
+/** §12, INV-03: норма раунда + докупленные − снятая разминированием. */
+export const bombWordCount = ({ round, extraTraps, isDisarmed }: BombWordCountInput): number =>
+  trapsForRound(round) + extraTraps - (isDisarmed ? 1 : 0);
+
+/** §5: что открывается в этом раунде; null — ничего нового (раунд 1). */
+export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
+
+/** §5, ROUND-01: подсказка «Новое в этом раунде». */
+export const roundUnlock = (round: number): RoundUnlock | null => {
+  if (round === GameConfig.roundsTotal) return 'FINAL';
+  if (round === GameConfig.unlocksAtRound.disarm) return 'DISARM';
+  if (round === GameConfig.unlocksAtRound.shop) return 'SHOP';
+  if (round === GameConfig.unlocksAtRound.tempo) return 'TEMPO';
+
+  return null;
+};
+
+/** §10: последний раунд партии — финал «Реванш». */
+export const isFinalRound = (round: number): boolean => round === GameConfig.roundsTotal;
+
+export type CreateGameInput = {
+  gameMode: Game['gameMode'];
+  wordPackId: string;
+  /** §4 п.4: кто ходит первым — результат монетки. */
+  firstTeam: TeamId;
+  decks: CurseDecks;
+  random: () => number;
+};
+
+export type CreatedGame = {
+  game: Game;
+  /** Колоды общие для вечера: витрины обеих команд уже вынуты из них. */
+  decks: CurseDecks;
+};
+
+const emptyTeamState = (curseOffer: TeamGameState['curseOffer']): TeamGameState => ({
+  balance: 0,
+  bombHitsSuffered: 0,
+  failedWords: [],
+  curseOffer,
+  nextExplainerIndex: 0,
+});
+
+/**
+ * §4 п.5: оба баланса ноль. Витрины обеих команд создаются сразу, хотя магазин
+ * откроется только в 3-м раунде: тип витрины требует ровно три карты, и держать
+ * её «пустой» до раунда 3 значило бы усложнить всё ради двух раундов.
+ */
+export const createGame = ({
+  gameMode,
+  wordPackId,
+  firstTeam,
+  decks,
+  random,
+}: CreateGameInput): CreatedGame => {
+  const first = createCurseOffer(decks, random);
+  const second = createCurseOffer(first.decks, random);
+
+  return {
+    game: {
+      gameMode,
+      wordPackId,
+      stage: 'ROUND',
+      round: FIRST_ROUND,
+      firstTeam,
+      teamStates: {
+        FIRST: emptyTeamState(first.offer),
+        SECOND: emptyTeamState(second.offer),
+      },
+      currentTurn: null,
+      rounds: [],
+      finalFirstTeam: null,
+      blitzRounds: [],
+      result: null,
+    },
+    decks: second.decks,
+  };
+};
+
+export const otherTeam = (team: TeamId): TeamId => (team === 'FIRST' ? 'SECOND' : 'FIRST');
+
+/** §4: номер игрока, чья очередь объяснять в этой команде. */
+export const explainerFor = (team: Team, state: TeamGameState): number => {
+  const index = state.nextExplainerIndex % team.players.length;
+
+  return team.players[index]?.number ?? 0;
+};
+
+/** Ходы, уже сыгранные в текущем раунде. */
+const currentRoundTurns = (game: Game): readonly FinishedTurn[] =>
+  game.rounds.find((round) => round.number === game.round)?.turns ?? [];
+
+export type NextTurnPlan = {
+  round: number;
+  explainingTeam: TeamId;
+  trappingTeam: TeamId;
+  explainer: number;
+  isFinalRound: boolean;
+};
+
+/**
+ * §5, ROUND-04: кто ходит следующим. Порядок внутри раунда — как в первом,
+ * кроме финала, где первого выбирает отстающая команда (§10, 2.7.2).
+ * null — все раунды сыграны.
+ */
+export const planNextTurn = (game: Game, teams: ByTeam<Team>): NextTurnPlan | null => {
+  if (game.round > GameConfig.roundsTotal) return null;
+
+  const played = currentRoundTurns(game);
+
+  if (played.length >= TEAMS_PER_ROUND) return null;
+
+  const opensRound = isFinalRound(game.round)
+    ? (game.finalFirstTeam ?? game.firstTeam)
+    : game.firstTeam;
+  const explainingTeam = played.length === 0 ? opensRound : otherTeam(opensRound);
+
+  return {
+    round: game.round,
+    explainingTeam,
+    trappingTeam: otherTeam(explainingTeam),
+    explainer: explainerFor(teams[explainingTeam], game.teamStates[explainingTeam]),
+    isFinalRound: isFinalRound(game.round),
+  };
+};
+
+/** §12: баланс никогда не уходит ниже нуля. */
+const applyDelta = (balance: number, delta: number): number => Math.max(0, balance + delta);
+
+const withTurn = (
+  rounds: readonly Round[],
+  round: number,
+  turn: FinishedTurn,
+): readonly Round[] => {
+  const isKnownRound = rounds.some((item) => item.number === round);
+
+  if (!isKnownRound) return [...rounds, { number: round, turns: [turn] }];
+
+  return rounds.map((item) =>
+    item.number === round ? { ...item, turns: [...item.turns, turn] } : item,
+  );
+};
+
+/**
+ * Итог хода применяется к партии: балансы, счётчик подрывов и список
+ * проваленных слов (§10 п.4 — из него берётся слово-реванш), запись хода
+ * в раунд и сдвиг очереди объясняющих.
+ */
+export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
+  const explaining = game.teamStates[turn.explainingTeam];
+  const trapping = game.teamStates[turn.trappingTeam];
+  const isFailed = turn.outcome !== 'GUESSED';
+
+  const rounds = withTurn(game.rounds, turn.round, turn);
+  const isRoundOver =
+    (rounds.find((round) => round.number === turn.round)?.turns.length ?? 0) >= TEAMS_PER_ROUND;
+
+  return {
+    ...game,
+    rounds,
+    round: isRoundOver ? game.round + 1 : game.round,
+    currentTurn: null,
+    teamStates: {
+      ...game.teamStates,
+      [turn.explainingTeam]: {
+        ...explaining,
+        balance: applyDelta(explaining.balance, turn.pointsExplaining),
+        bombHitsSuffered: explaining.bombHitsSuffered + turn.hitBombWords.length,
+        failedWords: isFailed
+          ? [...explaining.failedWords, turn.targetWord]
+          : explaining.failedWords,
+        // §4: следующий ход этой команды объясняет следующий игрок по кругу.
+        nextExplainerIndex: explaining.nextExplainerIndex + 1,
+      },
+      [turn.trappingTeam]: {
+        ...trapping,
+        balance: applyDelta(trapping.balance, turn.pointsTrapping),
+      },
+    },
+  };
+};
