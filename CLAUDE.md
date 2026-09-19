@@ -94,6 +94,25 @@ Need a new term from this zone — pick a neutral synonym; when in doubt, ask th
 - **Timers** — from timestamps (`startedAt` + `Date.now()`), never interval counters: the app gets backgrounded mid-round (§6).
 - **Word packs** — JSON in `assets/word-packs/` (game data), not in `src/i18n/locales/` (interface texts) — different things, though both are "dictionaries".
 - **AsyncStorage is the only storage**, accessed only through `src/storage`; screens and store never call it directly. Long-term data does not exist: profiles, player statistics, game history are forbidden by §14 — don't add them "for the future".
+- **Russian is data, English is code.** Russian words (team nouns, adjectives, player names, pack words) live in `assets/*.json`; every identifier a program reads — object keys, ids, union members — is English. Where the two must meet, the data carries the bridge: `team-names.json` nouns are `{ id: 'whale', text: 'Киты' }`, and `teamNounId()` turns a team name into an id. A Russian string used as a lookup key is a bug: it ties code to text that may be localised.
+
+## Verification without a test runner
+
+There are no unit tests by decision (ARCHITECTURE), so each `src/game` and `src/store` item is checked by a **throwaway script**, then deleted before the commit:
+
+- write `src/<module>/__check.ts` asserting the numbers from the matching SCENARIOS ids, compile it with `npx tsc <file> --ignoreConfig --outDir <tmp> --module commonjs --target es2020 --strict`, run with `node`, delete both the script and the output;
+- the harness fakes what the module cannot reach: copy `src/` into a temp folder and `sed` the `@/assets/*` aliases to relative paths, and `@react-native-async-storage/async-storage` to an in-memory stub — that exercises the real `json-store`, not a mock of it;
+- put the verified table into the module's header comment (SCORE-01 → B +1, A 0). The comment is the only trace that remains.
+
+**Anything with React in it cannot be checked this way.** For UI, prove what the machine can — `typecheck`, `lint`, `prettier`, and a Metro bundle request (`curl .../.expo/.virtual-metro-entry.bundle?platform=android&dev=true`, then grep it for the new testIDs) — then hand the user a concrete checklist of what only a device shows.
+
+## Animation and layout traps (each one cost a real bug)
+
+- **A worklet cannot read a ref.** Reanimated captures closure values when the worklet is created, so `someRef.current` inside it is frozen at that moment. Callbacks reached from a worklet go through a **stable** JS function that reads the ref on the JS side (`useCallback(() => ref.current?.(), [])`), otherwise the animation keeps calling a callback built for a screen state that is long gone.
+- **Don't cross threads per frame.** An animation that pushes state to React on every step tears: the transform updates on the UI thread while the content waits for a render. Build the whole strip once, animate it in one motion (see `name-reel.tsx`).
+- **`onLayout` and `absolute inset-0` measure from different boxes.** A child's `onLayout` y is relative to its parent's content box; an absolutely positioned sibling spans the padding box. On any screen with padding they differ by exactly that padding — add `SCREEN_PADDING` from `screen.tsx` when placing an overlay against a measured area.
+- **Overlays are layers, not routes.** A celebration or confirmation rendered as its own route lands in the navigation stack, and "back" then returns to it. Render it inside the screen and drop it with state.
+- **The React Compiler lint is on and is usually right**: no reading refs during render, no `setState` inside an effect. Both rules caught real defects here, not style issues.
 
 ## Repository gotchas
 
@@ -103,4 +122,7 @@ Need a new term from this zone — pick a neutral synonym; when in doubt, ask th
 - `babel-preset-expo` sits in `devDependencies` even though only `expo` depends on it: npm keeps its copy nested in `node_modules/expo/node_modules/`, while `babel.config.js` resolves the preset by name from the project root. Without the explicit entry Metro bundles nothing at all — `expo start` and `expo export` both die with `Cannot read properties of undefined (reading 'transformFile')`. Don't remove it; if a lockfile regeneration drops it, put it back with `npx expo install babel-preset-expo`.
 - `metro.config.js` passes `inlineRem: 16` to `withNativeWind`. NativeWind defaults the rem base to 14 (React Native's default font size), which silently renders the whole stock Tailwind scale 12.5% smaller than the mockups — `h-14` becomes 49px instead of 56, `text-base` 14px instead of 16. The mockups are drawn in CSS pixels, so the base must stay 16. Don't drop the option.
 - `src/components/ui/svg-colors.ts` is the one place palette values are allowed to live outside `tailwind.config.js`. `react-native-svg` knows nothing about `className` — NativeWind only reaches it through manual `cssInterop` registration — so `stroke` and `fill` need literal values. Change a colour there and in `tailwind.config.js` together; nothing catches the drift automatically.
+- `src/components/ui/animal-shapes.ts` is **generated**, not hand-written: a script reads the approved preview canvas and emits the shape data. 350 path strings copied by eye collect typos that only show on a device. Redraw an animal in the preview first, then regenerate — and keep the keys in step with the ids in `assets/team-names.json` (a one-line node script compares the two lists).
+- `ANIMAL_COLORS` in `svg-colors.ts` is a separate object from `SVG_COLORS` on purpose: the first describes a beaver's tail, the second means danger or success. Never colour an interface element from `ANIMAL_COLORS`, and never reach into `SVG_COLORS.tomato` for an illustration — that is how a drawing starts looking like a warning.
+- Long-running Metro writes `.expo/types/router.d.ts`, and an instance started before a route folder existed can write a **corrupted** one (component files listed as routes), which fails `typecheck` and the pre-commit hook while a fresh clone is fine. Restart Metro after adding routes.
 - `nativewind-env.d.ts` declares `*.css` itself. The same declaration ships in `expo/types`, but that reaches TypeScript only through the generated `expo-env.d.ts`, which is gitignored — so on a fresh clone `npm run typecheck` (and the pre-commit hook) would fail on the `global.css` import before anyone runs `expo start`.
