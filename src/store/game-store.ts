@@ -5,22 +5,60 @@ import {
   GameConfig,
   PLAYER_NAMES,
   TEAM_NAME_LISTS,
+  advanceIfExpired,
+  advanceTurn,
+  applyGameToSession,
+  applyTurnResult,
   assertNoViolations,
+  buyCurse as buyCurseInShop,
+  buyExtraTrap as buyExtraTrapInShop,
   checkGame,
+  collectBombWords,
   createCurseDecks,
   createGame,
   createTurn,
+  disarmBombWord,
+  discardCurse,
   explainerFor,
+  finalChooser,
+  finishGame,
+  finishIfExpired,
+  guessWord,
+  hitBombWord,
+  isFinalRound,
   pickTurnWord,
   planNextTurn,
   randomPlayerName,
+  refillCurseOfferSlot,
+  registerWrongGuess,
   renamePlayer as renamePlayerInList,
   rerollPlayerName as rerollPlayerNameInList,
+  resolveGame,
+  revealTurn,
+  revengeWordFor,
+  selectTempo as selectTempoInTurn,
+  setFinalOrder,
   spinDistinctTeamName,
   spinTeamName,
+  startTurn,
+  timeoutTurn,
   wordPackById,
 } from '@/game';
-import type { ByTeam, GameMode, Player, Session, TeamId } from '@/game';
+import type {
+  ByTeam,
+  CurseTier,
+  Game,
+  GameMode,
+  NextTurnPlan,
+  Player,
+  PurchaseError,
+  Session,
+  TeamId,
+  Tempo,
+  Turn,
+  TurnContext,
+  TurnInState,
+} from '@/game';
 import {
   clearSession,
   getUsedWords,
@@ -166,6 +204,38 @@ export type GameStore = {
   flipCoin: () => void;
   /** SETUP-01: создать вечер и партию с первым ходом. */
   startGame: () => Promise<StartGameResult>;
+
+  /** §10 п.1: кто выбирает порядок финала; null — выбор не нужен. */
+  finalChooserTeam: TeamId | null;
+
+  /** §6: раскрытие шторки текущего экрана (TRAP-08, EXPL-01, JUDGE-01). */
+  reveal: () => void;
+  /** §6 экран 1: поля ловушек; пустые отбрасываются (TRAP-03). */
+  setBombWords: (fields: readonly string[]) => void;
+  /** §15: переход «дальше» по цепочке состояний хода. */
+  advance: () => void;
+  /** §6: истёкший дедлайн ведёт ход дальше сам (TRAP-03, EXPL-04, JUDGE-06). */
+  expireIfDue: () => void;
+  /** §9, SHOP-04/05: покупка усложнения; null — куплено, иначе причина отказа. */
+  buyCurse: (tier: CurseTier, letters?: readonly string[]) => PurchaseError | null;
+  /** §9, SHOP-08: докупка поля ловушки. */
+  buyExtraTrap: () => PurchaseError | null;
+  /** §6 экран 2: выбор темпа (со 2-го раунда). */
+  chooseTempo: (tempo: Tempo) => void;
+  /** §6 экран 2, EXPL-05: разминирование. */
+  disarm: () => PurchaseError | null;
+  /** §6 экран 3: «Старт» — пошёл таймер темпа. */
+  beginTurn: () => void;
+  /** §6 экран 3: судья коснулся ловушки. */
+  hitBomb: (bombWord: string) => void;
+  /** §9, JUDGE-07: неверная попытка при усложнении «Три попытки». */
+  registerMiss: () => void;
+  guessed: () => void;
+  timedOut: () => void;
+  /** §6 экран 4: «Следующий ход» — начисления доходят до балансов. */
+  nextTurn: () => Promise<NextStep>;
+  /** §10 п.1: отстающая команда выбрала, кто объясняет в финале первым. */
+  chooseFinalOrder: (explainingFirst: TeamId) => Promise<NextStep>;
 };
 
 export const useGameStore = create<GameStore>((set, get) => {
@@ -187,10 +257,96 @@ export const useGameStore = create<GameStore>((set, get) => {
       teams: { ...draft.teams, [team]: patch(draft.teams[team]) },
     }));
 
+  /** Изменение текущего хода: null означает «действие сейчас неприменимо». */
+  const patchTurn = (
+    patch: (turn: Turn, session: Session) => { session: Session; turn: Turn } | null,
+  ): void => {
+    const { session, commit } = get();
+    const game = session?.game ?? null;
+    const turn = game?.currentTurn ?? null;
+
+    if (session === null || game === null || turn === null) return;
+
+    const next = patch(turn, session);
+
+    if (next === null) return;
+
+    commit({ ...next.session, game: { ...game, currentTurn: next.turn } });
+  };
+
+  /** События идущего хода: подрыв, угадали, промах, время вышло (§6 экран 3). */
+  const patchRunningTurn = (
+    patch: (turn: TurnInState<'RUNNING'>, session: Session, game: Game) => Turn,
+  ): void => {
+    const { session, commit } = get();
+    const game = session?.game ?? null;
+    const turn = game?.currentTurn ?? null;
+
+    if (session === null || game === null || turn === null || turn.state !== 'RUNNING') return;
+
+    commit({ ...session, game: { ...game, currentTurn: patch(turn, session, game) } });
+  };
+
+  /**
+   * Что происходит после хода: следующий ход, выбор порядка финала (§10 п.1),
+   * блиц при ничьей (§11) или конец партии.
+   */
+  const continueAfter = async (session: Session, game: Game): Promise<NextStep> => {
+    const { commit } = get();
+
+    if (game.round > GameConfig.roundsTotal) {
+      const result = resolveGame(game);
+
+      if (result === null) {
+        commit({ ...session, game: { ...game, stage: 'BLITZ' } });
+
+        return 'BLITZ';
+      }
+
+      commit(applyGameToSession(session, finishGame(game, result)));
+
+      return 'FINISHED';
+    }
+
+    if (isFinalRound(game.round) && game.finalFirstTeam === null) {
+      set({ finalChooserTeam: finalChooser(game, random) });
+      commit({ ...session, game: { ...game, stage: 'FINAL' } });
+
+      return 'FINAL_CHOICE';
+    }
+
+    const plan = planNextTurn(game, session.teams);
+
+    if (plan === null) return 'PACK_EXHAUSTED';
+
+    const revengeWord = revengeFor(game, plan);
+    const targetWord = await takeWord(session.wordPackId, revengeWord);
+
+    if (targetWord === null) return 'PACK_EXHAUSTED';
+
+    commit({
+      ...session,
+      game: {
+        ...game,
+        currentTurn: createTurn({
+          round: plan.round,
+          explainingTeam: plan.explainingTeam,
+          trappingTeam: plan.trappingTeam,
+          explainer: plan.explainer,
+          targetWord,
+          isRevengeWord: revengeWord !== null && targetWord === revengeWord,
+        }),
+      },
+    });
+
+    return 'NEXT_TURN';
+  };
+
   return {
     session: null,
     isRestored: false,
     setup: null,
+    finalChooserTeam: null,
 
     restore: async () => {
       const restored = await loadSession();
@@ -331,6 +487,217 @@ export const useGameStore = create<GameStore>((set, get) => {
 
       return 'STARTED';
     },
+
+    reveal: () =>
+      patchTurn((turn, session) => {
+        if (
+          turn.state !== 'TRAP_SETUP' &&
+          turn.state !== 'EXPLAINER_SETUP' &&
+          turn.state !== 'JUDGE_SETUP'
+        ) {
+          return null;
+        }
+
+        return { session, turn: revealTurn(turn, now()) };
+      }),
+
+    setBombWords: (fields) =>
+      patchTurn((turn, session) => {
+        if (turn.state !== 'TRAP_SETUP') return null;
+
+        return { session, turn: { ...turn, bombWords: collectBombWords(fields) } };
+      }),
+
+    advance: () =>
+      patchTurn((turn, session) => {
+        if (turn.state === 'JUDGE_SETUP' || turn.state === 'RUNNING' || turn.state === 'RESULT') {
+          return null;
+        }
+
+        return { session, turn: advanceTurn(turn) };
+      }),
+
+    expireIfDue: () =>
+      patchTurn((turn, session) => {
+        if (turn.state === 'TRAP_SETUP' || turn.state === 'EXPLAINER_SETUP') {
+          return { session, turn: advanceIfExpired(turn, session.gameMode, now()) };
+        }
+
+        if (turn.state !== 'RUNNING') return null;
+
+        const game = session.game;
+
+        if (game === null) return null;
+
+        return {
+          session,
+          turn: finishIfExpired(turn, contextFor(session, game, turn), now()).turn,
+        };
+      }),
+
+    buyCurse: (tier, letters = []) => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentTurn ?? null;
+
+      if (session === null || game === null || turn === null) return 'LOCKED_UNTIL_ROUND';
+
+      const trapping = game.teamStates[turn.trappingTeam];
+      const purchase = buyCurseInShop({
+        curse: trapping.curseOffer[tier],
+        letters,
+        balance: trapping.balance,
+        round: turn.round,
+        hasBoughtCurse: turn.activeCurse !== null,
+      });
+
+      if (!purchase.isAllowed) return purchase.error;
+
+      // §9: купленная карта уходит в отработанные, слот получает новую.
+      const discarded = discardCurse(session.curseDecks[tier], trapping.curseOffer[tier].id);
+      const refilled = refillCurseOfferSlot(
+        trapping.curseOffer,
+        { ...session.curseDecks, [tier]: discarded },
+        tier,
+        random,
+      );
+
+      commit({
+        ...session,
+        curseDecks: refilled.decks,
+        game: {
+          ...game,
+          currentTurn: { ...turn, activeCurse: purchase.purchase.activeCurse },
+          teamStates: {
+            ...game.teamStates,
+            [turn.trappingTeam]: {
+              ...trapping,
+              balance: purchase.purchase.balanceAfter,
+              curseOffer: refilled.offer,
+            },
+          },
+        },
+      });
+
+      return null;
+    },
+
+    buyExtraTrap: () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentTurn ?? null;
+
+      if (session === null || game === null || turn === null) return 'LOCKED_UNTIL_ROUND';
+
+      const trapping = game.teamStates[turn.trappingTeam];
+      const purchase = buyExtraTrapInShop({
+        balance: trapping.balance,
+        extraTraps: turn.extraTraps,
+        round: turn.round,
+      });
+
+      if (!purchase.isAllowed) return purchase.error;
+
+      commit({
+        ...session,
+        game: {
+          ...game,
+          currentTurn: { ...turn, extraTraps: turn.extraTraps + 1 },
+          teamStates: {
+            ...game.teamStates,
+            [turn.trappingTeam]: { ...trapping, balance: purchase.purchase.balanceAfter },
+          },
+        },
+      });
+
+      return null;
+    },
+
+    chooseTempo: (tempo) =>
+      patchTurn((turn, session) => {
+        if (turn.state !== 'EXPLAINER_SETUP') return null;
+
+        return { session, turn: selectTempoInTurn(turn, tempo) };
+      }),
+
+    disarm: () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentTurn ?? null;
+
+      if (session === null || game === null || turn === null || turn.state !== 'EXPLAINER_SETUP') {
+        return 'LOCKED_UNTIL_ROUND';
+      }
+
+      const explaining = game.teamStates[turn.explainingTeam];
+      const result = disarmBombWord(turn, explaining.balance, random);
+
+      if (!result.isAllowed) return result.error;
+
+      commit({
+        ...session,
+        game: {
+          ...game,
+          currentTurn: result.turn,
+          teamStates: {
+            ...game.teamStates,
+            [turn.explainingTeam]: { ...explaining, balance: result.purchase.balanceAfter },
+          },
+        },
+      });
+
+      return null;
+    },
+
+    beginTurn: () =>
+      patchTurn((turn, session) => {
+        if (turn.state !== 'JUDGE_SETUP') return null;
+
+        return { session, turn: startTurn(turn, now()) };
+      }),
+
+    hitBomb: (bombWord) =>
+      patchRunningTurn(
+        (turn, session, game) => hitBombWord(turn, bombWord, contextFor(session, game, turn)).turn,
+      ),
+
+    registerMiss: () =>
+      patchRunningTurn(
+        (turn, session, game) => registerWrongGuess(turn, contextFor(session, game, turn)).turn,
+      ),
+
+    guessed: () =>
+      patchRunningTurn(
+        (turn, session, game) => guessWord(turn, contextFor(session, game, turn)).turn,
+      ),
+
+    timedOut: () =>
+      patchRunningTurn(
+        (turn, session, game) => timeoutTurn(turn, contextFor(session, game, turn)).turn,
+      ),
+
+    nextTurn: async () => {
+      const { session } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentTurn ?? null;
+
+      if (session === null || game === null || turn === null || turn.state !== 'RESULT') {
+        return 'PACK_EXHAUSTED';
+      }
+
+      // §8: именно здесь начисления доходят до балансов — до этого экран итогов
+      // показывает анимацию «было → стало».
+      return continueAfter(session, applyTurnResult(game, turn));
+    },
+
+    chooseFinalOrder: async (explainingFirst) => {
+      const { session } = get();
+      const game = session?.game ?? null;
+
+      if (session === null || game === null) return 'PACK_EXHAUSTED';
+
+      return continueAfter(session, setFinalOrder(game, explainingFirst));
+    },
   };
 });
 
@@ -345,3 +712,23 @@ export const explainerLabel = (session: Session, team: TeamId): string => {
 
   return player === undefined ? '' : `№${player.number} · ${player.name}`;
 };
+
+// ─── Действия хода (§6, §15) ─────────────────────────────────────────────
+
+/**
+ * Что делать дальше после итога хода. Возвращается экрану, потому что решение
+ * «следующий ход / выбор в финале / блиц / конец партии» определяется
+ * правилами (§5, §10, §11), а не навигацией.
+ */
+export type NextStep = 'NEXT_TURN' | 'FINAL_CHOICE' | 'BLITZ' | 'FINISHED' | 'PACK_EXHAUSTED';
+
+const contextFor = (session: Session, game: Game, turn: Turn): TurnContext => ({
+  gameMode: session.gameMode,
+  isFinalRound: isFinalRound(turn.round),
+  // Баланс не меняется в течение хода, поэтому «на начало хода» — это он и есть.
+  explainingBalanceAtStart: game.teamStates[turn.explainingTeam].balance,
+});
+
+/** §10 п.4: в финале команда получает слово, на котором раньше провалилась. */
+const revengeFor = (game: Game, plan: NextTurnPlan): string | null =>
+  plan.isFinalRound ? revengeWordFor(game.teamStates[plan.explainingTeam], random) : null;
