@@ -8,7 +8,9 @@
  */
 
 import { GameConfig } from './config';
-import type { GameMode, Turn, TurnInState } from './types';
+import { buyDisarm } from './shop';
+import type { PurchaseError, SimplePurchase } from './shop';
+import type { GameMode, Tempo, Turn, TurnInState } from './types';
 
 const MS_IN_SECOND = 1000;
 
@@ -169,4 +171,80 @@ export const isExpired = (turn: Turn, gameMode: GameMode, now: number): boolean 
   const deadlineAt = turnDeadlineAt(turn, gameMode);
 
   return deadlineAt !== null && now >= deadlineAt;
+};
+
+// ─── Подготовка объясняющего (§6 экран 2) ────────────────────────────────
+
+/** §5: выбор темпа открывается со 2-го раунда; в 1-м он всегда NORMAL (EXPL-02). */
+export const canChooseTempo = (round: number): boolean => round >= GameConfig.unlocksAtRound.tempo;
+
+/**
+ * §6: выбор темпа объясняющим. В раунде 1 выбора нет, поэтому попытка
+ * его сделать ход не меняет — правило держится здесь, а не в экране.
+ */
+export const selectTempo = (
+  turn: TurnInState<'EXPLAINER_SETUP'>,
+  tempo: Tempo,
+): TurnInState<'EXPLAINER_SETUP'> => {
+  if (!canChooseTempo(turn.round)) return turn;
+
+  return { ...turn, tempo };
+};
+
+export type DisarmResult =
+  | {
+      isAllowed: true;
+      turn: TurnInState<'EXPLAINER_SETUP'>;
+      purchase: SimplePurchase;
+    }
+  | { isAllowed: false; error: PurchaseError };
+
+/**
+ * §6 экран 2, EXPL-05: разминирование — одна случайная ловушка показывается
+ * объясняющему и выбывает из хода. Снятое слово сохраняется: его нужно
+ * показать, а не просто вычеркнуть.
+ */
+export const disarmBombWord = (
+  turn: TurnInState<'EXPLAINER_SETUP'>,
+  balance: number,
+  random: () => number,
+): DisarmResult => {
+  const purchase = buyDisarm({
+    balance,
+    round: turn.round,
+    hasDisarmed: turn.disarmedBombWord !== null,
+  });
+
+  if (!purchase.isAllowed) return purchase;
+
+  const index = Math.floor(random() * turn.bombWords.length);
+  const disarmed = turn.bombWords[index];
+
+  // Ловушек может не быть вовсе: в HARDCORE команда могла не успеть их ввести.
+  if (disarmed === undefined) return { isAllowed: false, error: 'NOTHING_TO_DISARM' };
+
+  return {
+    isAllowed: true,
+    turn: {
+      ...turn,
+      bombWords: turn.bombWords.filter((_, i) => i !== index),
+      disarmedBombWord: disarmed,
+    },
+    purchase: purchase.purchase,
+  };
+};
+
+/**
+ * Истёк дедлайн — ход идёт дальше сам: в HARDCORE незаполненные поля ловушек
+ * так и остаются пустыми (TRAP-03), у объясняющего фиксируется выбранный или
+ * NORMAL темп (EXPL-04). Если время ещё есть, ход возвращается как есть.
+ */
+export const advanceIfExpired = (
+  turn: TurnInState<'TRAP_SETUP' | 'EXPLAINER_SETUP'>,
+  gameMode: GameMode,
+  now: number,
+): Turn => {
+  if (!isExpired(turn, gameMode, now)) return turn;
+
+  return advanceTurn(turn);
 };
