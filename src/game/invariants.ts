@@ -1,0 +1,217 @@
+/**
+ * Инварианты правил (§12, INV-01…09) — проверки, которые в dev-режиме
+ * прогоняются после каждого перехода.
+ *
+ * Модуль возвращает список нарушений, а не падает сам: `__DEV__` — глобальная
+ * переменная React Native, а src/game обязан оставаться платформенно-чистым
+ * (ARCHITECTURE §3). Ронять приложение решает store.
+ *
+ * Часть инвариантов §12 здесь не проверяется, потому что нарушить их нельзя:
+ * «таймер не идёт до раскрытия шторки» держит turnDeadlineAt (null при
+ * revealedAt === null), «ровно три карты в витрине» — тип CurseOffer,
+ * «ход завершается одним событием» — состояние RESULT, из которого нет
+ * переходов. Проверка того, что и так недостижимо, создаёт лишь видимость
+ * покрытия.
+ */
+
+import { GameConfig } from './config';
+import { trapsForRound } from './game-flow';
+import { normalizeBombWord } from './traps';
+import type { GameMode, Game, Turn } from './types';
+
+export type InvariantCode =
+  | 'NEGATIVE_BALANCE'
+  | 'TOO_MANY_EXTRA_TRAPS'
+  | 'TOO_MANY_BOMB_WORDS'
+  | 'DUPLICATE_BOMB_WORD'
+  | 'BOMB_WORD_IS_TARGET'
+  | 'LOCKED_FEATURE_USED'
+  | 'BOMB_HIT_ENDED_EASY_TURN'
+  | 'UNKNOWN_BOMB_HIT'
+  | 'DISARMED_WORD_STILL_ACTIVE'
+  | 'WRONG_OFFER_TIER'
+  | 'TOO_MANY_TURNS_IN_ROUND'
+  | 'TEAM_PLAYED_TWICE';
+
+export type InvariantViolation = {
+  code: InvariantCode;
+  message: string;
+};
+
+const violation = (code: InvariantCode, message: string): InvariantViolation => ({ code, message });
+
+/** §12: проверки одного хода. */
+export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantViolation[] => {
+  const violations: InvariantViolation[] = [];
+
+  // INV-03: докупок не больше нормы (§9).
+  if (turn.extraTraps > GameConfig.maxExtraTraps) {
+    violations.push(
+      violation(
+        'TOO_MANY_EXTRA_TRAPS',
+        `Докуплено ловушек: ${turn.extraTraps}, максимум ${GameConfig.maxExtraTraps}`,
+      ),
+    );
+  }
+
+  // INV-04: до своего раунда возможности закрыты (§5).
+  if (turn.round < GameConfig.unlocksAtRound.shop && turn.activeCurse !== null) {
+    violations.push(
+      violation('LOCKED_FEATURE_USED', `Усложнение в раунде ${turn.round}: магазин ещё закрыт`),
+    );
+  }
+
+  if (turn.state === 'SHOP' || turn.state === 'HANDOVER_TO_EXPLAINER') return violations;
+
+  const target = normalizeBombWord(turn.targetWord);
+  const seen = new Set<string>();
+
+  for (const bombWord of turn.bombWords) {
+    const normalized = normalizeBombWord(bombWord);
+
+    if (normalized === target) {
+      violations.push(violation('BOMB_WORD_IS_TARGET', `Ловушка совпадает со словом: ${bombWord}`));
+    }
+
+    if (seen.has(normalized)) {
+      violations.push(violation('DUPLICATE_BOMB_WORD', `Ловушка повторяется: ${bombWord}`));
+    }
+
+    seen.add(normalized);
+  }
+
+  // INV-03: число ловушек = норма раунда + докупленные (разминирование их убавляет).
+  const maxBombWords = trapsForRound(turn.round) + turn.extraTraps;
+
+  if (turn.bombWords.length > maxBombWords) {
+    violations.push(
+      violation(
+        'TOO_MANY_BOMB_WORDS',
+        `Ловушек ${turn.bombWords.length}, допустимо не больше ${maxBombWords}`,
+      ),
+    );
+  }
+
+  if (turn.state === 'TRAP_SETUP') return violations;
+
+  // INV-04: разминирование доступно не раньше своего раунда (§5).
+  if (turn.disarmedBombWord !== null && turn.round < GameConfig.unlocksAtRound.disarm) {
+    violations.push(
+      violation(
+        'LOCKED_FEATURE_USED',
+        `Разминирование в раунде ${turn.round}: доступно с ${GameConfig.unlocksAtRound.disarm}-го`,
+      ),
+    );
+  }
+
+  // §6: снятая ловушка выбывает из хода.
+  if (turn.disarmedBombWord !== null && turn.bombWords.includes(turn.disarmedBombWord)) {
+    violations.push(
+      violation(
+        'DISARMED_WORD_STILL_ACTIVE',
+        `Снятая ловушка осталась в списке: ${turn.disarmedBombWord}`,
+      ),
+    );
+  }
+
+  if (turn.state === 'EXPLAINER_SETUP') return violations;
+
+  // INV-04: в первом раунде темп только обычный (§5).
+  if (turn.round < GameConfig.unlocksAtRound.tempo && turn.tempo !== 'NORMAL') {
+    violations.push(
+      violation('LOCKED_FEATURE_USED', `Темп ${turn.tempo} в раунде ${turn.round}: выбор закрыт`),
+    );
+  }
+
+  if (turn.state === 'HANDOVER_TO_JUDGE' || turn.state === 'JUDGE_SETUP') return violations;
+
+  // §12: сработать может только своя ловушка, и каждая не больше раза.
+  const hits = new Set<string>();
+
+  for (const hit of turn.hitBombWords) {
+    if (!turn.bombWords.includes(hit)) {
+      violations.push(violation('UNKNOWN_BOMB_HIT', `Подрыв на чужом слове: ${hit}`));
+    }
+
+    if (hits.has(hit)) {
+      violations.push(violation('UNKNOWN_BOMB_HIT', `Ловушка сработала дважды: ${hit}`));
+    }
+
+    hits.add(hit);
+  }
+
+  // INV-05: в EASY подрыв ход не завершает (§8).
+  const endsTurn = GameConfig.modes[gameMode].bombEndsTurn;
+
+  if (turn.state === 'RESULT' && turn.outcome === 'BOMB_HIT' && !endsTurn) {
+    violations.push(
+      violation('BOMB_HIT_ENDED_EASY_TURN', 'В лёгком режиме ход не может закончиться подрывом'),
+    );
+  }
+
+  return violations;
+};
+
+/** §12: проверки партии целиком. */
+export const checkGame = (game: Game): readonly InvariantViolation[] => {
+  const violations: InvariantViolation[] = [];
+
+  // INV-01: баланс никогда не отрицательный (§8).
+  for (const team of ['FIRST', 'SECOND'] as const) {
+    const { balance, curseOffer } = game.teamStates[team];
+
+    if (balance < 0) {
+      violations.push(violation('NEGATIVE_BALANCE', `Баланс команды ${team}: ${balance}`));
+    }
+
+    // INV-08: в каждом слоте витрины карта своей категории (§9).
+    for (const tier of [1, 2, 3] as const) {
+      if (curseOffer[tier].tier !== tier) {
+        violations.push(
+          violation(
+            'WRONG_OFFER_TIER',
+            `В слоте ${tier} команды ${team} карта категории ${curseOffer[tier].tier}`,
+          ),
+        );
+      }
+    }
+  }
+
+  // §12: в раунде каждая команда ходит ровно один раз.
+  for (const round of game.rounds) {
+    if (round.turns.length > 2) {
+      violations.push(
+        violation(
+          'TOO_MANY_TURNS_IN_ROUND',
+          `В раунде ${round.number} ходов: ${round.turns.length}`,
+        ),
+      );
+    }
+
+    const teams = round.turns.map((turn) => turn.explainingTeam);
+
+    if (teams.length === 2 && teams[0] === teams[1]) {
+      violations.push(
+        violation('TEAM_PLAYED_TWICE', `В раунде ${round.number} дважды объясняла одна команда`),
+      );
+    }
+  }
+
+  if (game.currentTurn !== null) {
+    violations.push(...checkTurn(game.currentTurn, game.gameMode));
+  }
+
+  return violations;
+};
+
+/**
+ * Падает с перечнем нарушений. Зовётся только в dev-режиме — решение принимает
+ * store, потому что здесь о платформе ничего не известно.
+ */
+export const assertNoViolations = (violations: readonly InvariantViolation[]): void => {
+  if (violations.length === 0) return;
+
+  const details = violations.map(({ code, message }) => `${code}: ${message}`).join('\n');
+
+  throw new Error(`Нарушены инварианты правил (§12):\n${details}`);
+};
