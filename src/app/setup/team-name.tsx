@@ -52,6 +52,7 @@ const TeamNameScreen = () => {
   // Штамп «ПРИНЯТО» — обеим командам; после второй следом идёт экран мечей.
   const [isReadyShown, setIsReadyShown] = useState(false);
   const [isVersusShown, setIsVersusShown] = useState(false);
+  const [freeArea, setFreeArea] = useState<{ top: number; height: number } | null>(null);
 
   const onNext = useCallback(() => setIsReadyShown(true), []);
 
@@ -125,13 +126,22 @@ const TeamNameScreen = () => {
 
         <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
 
-        <View className="flex-1" />
+        {/* Свободная зона: печать «ПРИНЯТО» встаёт ровно по её центру. */}
+        <View
+          className="flex-1"
+          onLayout={(event) => {
+            const { y, height } = event.nativeEvent.layout;
+
+            setFreeArea({ top: y, height });
+          }}
+        />
 
         <Button label={t('next')} testID="team-name.btn-next" onPress={onNext} />
       </View>
 
       {isReadyShown && (
         <ApprovedStamp
+          area={freeArea}
           label={t('approved')}
           testID="team-name.overlay-ready"
           onDone={onReadyDone}

@@ -2,8 +2,6 @@ import { type FC, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, {
   Easing,
-  runOnJS,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -22,56 +20,61 @@ const ROW_HEIGHT = 44;
 const VISIBLE_ROWS = 3;
 /** Сколько слов проматывается за прокрутку — подобрано на глаз, §4 п.1 их не задаёт. */
 const SPIN_STEPS = 14;
-const SPIN_DURATION_MS = 1100;
+const SPIN_DURATION_MS = 1200;
+/** Мягкий выход без длинного хвоста: лента именно доезжает, а не дёргается. */
+const SPIN_EASING = Easing.bezier(0.15, 0.6, 0.15, 1);
 
 const wrap = (index: number, length: number): number => ((index % length) + length) % length;
 
 /**
- * Барабан названия (§4 п.1, SETUP-05): крутится сам, свободного кручения пальцем
- * нет — ручного ввода названий не существует, и барабан не должен создавать
- * иллюзию выбора.
+ * Лента слов барабана: одна строка над центром, центр, и запас снизу на всю
+ * прокрутку. Строится один раз на прокрутку и дальше не меняется.
+ */
+const buildStrip = (
+  items: readonly string[],
+  centerIndex: number,
+  travelRows: number,
+): readonly string[] =>
+  Array.from({ length: travelRows + VISIBLE_ROWS }, (_, row) => {
+    const index = wrap(centerIndex - travelRows + row - 1, items.length);
+
+    return items[index] ?? '';
+  });
+
+/**
+ * Барабан названия (§4 п.1, SETUP-05): крутится сам, свободного кручения
+ * пальцем нет — ручного ввода названий не существует.
  *
  * Слово, на котором барабан встанет, известно заранее: его выдал `src/game`,
- * анимация лишь доигрывает путь до него. Обратный порядок (сначала крутить,
- * потом смотреть, что выпало) увёл бы случайность в компонент.
+ * анимация лишь доигрывает путь до него.
+ *
+ * Лента едет **одним** движением по UI-потоку: ни один кадр не ждёт React.
+ * Прежняя версия меняла слово через состояние на каждом шаге, и на границе
+ * шага один кадр показывал старое слово на новом месте — это и читалось как
+ * рывок в конце, где шаги самые медленные.
  */
 export const NameReel: FC<NameReelProps> = ({ items, targetIndex, spinToken, testID }) => {
-  const [step, setStep] = useState(SPIN_STEPS);
-  // Старт подбирается так, чтобы ровно через SPIN_STEPS шагов выпал target.
-  const [startIndex, setStartIndex] = useState(() => wrap(targetIndex - SPIN_STEPS, items.length));
-  const progress = useSharedValue(SPIN_STEPS);
+  const [strip, setStrip] = useState(() => buildStrip(items, targetIndex, 0));
+  const travel = useSharedValue(0);
   const lastToken = useRef(spinToken);
 
   useEffect(() => {
     if (lastToken.current === spinToken) return;
 
     lastToken.current = spinToken;
-    setStartIndex(wrap(targetIndex - SPIN_STEPS, items.length));
-    setStep(0);
-    progress.value = 0;
-    progress.value = withTiming(SPIN_STEPS, {
+    setStrip(buildStrip(items, targetIndex, SPIN_STEPS));
+    travel.value = 0;
+    travel.value = withTiming(SPIN_STEPS * ROW_HEIGHT, {
       duration: SPIN_DURATION_MS,
-      easing: Easing.out(Easing.cubic),
+      easing: SPIN_EASING,
     });
-  }, [items.length, progress, spinToken, targetIndex]);
+  }, [items, spinToken, targetIndex, travel]);
 
-  useAnimatedReaction(
-    () => Math.min(SPIN_STEPS, Math.floor(progress.value)),
-    (current, previous) => {
-      if (current !== previous) runOnJS(setStep)(current);
-    },
-  );
-
-  // Между шагами лента едет непрерывно — иначе слова просто моргали бы.
+  // Лента строится так, что при travel = 0 в центре стоит первое слово
+  // прокрутки, а при travel = SPIN_STEPS × ROW_HEIGHT — искомое.
   const stripStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -(progress.value % 1) * ROW_HEIGHT }],
+    transform: [{ translateY: -travel.value }],
   }));
-
-  const visible = [0, 1, 2, 3].map((offset) => {
-    const index = wrap(startIndex + step + offset - 1, items.length);
-
-    return { key: `${index}-${offset}`, word: items[index] ?? '' };
-  });
 
   return (
     <View
@@ -80,21 +83,28 @@ export const NameReel: FC<NameReelProps> = ({ items, targetIndex, spinToken, tes
       testID={testID}
     >
       <Animated.View style={stripStyle}>
-        {visible.map(({ key, word }, position) => (
-          <View className="items-center justify-center" key={key} style={{ height: ROW_HEIGHT }}>
-            <Text
-              className={
-                position === 1
-                  ? 'font-display text-display-sm text-ink'
-                  : 'font-body-bold text-base text-sand'
-              }
-              testID={position === 1 ? `${testID}-value` : undefined}
-            >
-              {word}
-            </Text>
+        {strip.map((word, row) => (
+          <View
+            className="items-center justify-center"
+            key={`${word}-${row}`}
+            style={{ height: ROW_HEIGHT }}
+          >
+            <Text className="font-display text-display-sm text-ink">{word}</Text>
           </View>
         ))}
       </Animated.View>
+
+      {/* Края ленты гаснут в цвет карточки — так центр читается как выбранный. */}
+      <View
+        className="absolute inset-x-0 top-0 bg-cream/80"
+        pointerEvents="none"
+        style={{ height: ROW_HEIGHT }}
+      />
+      <View
+        className="absolute inset-x-0 bottom-0 bg-cream/80"
+        pointerEvents="none"
+        style={{ height: ROW_HEIGHT }}
+      />
     </View>
   );
 };

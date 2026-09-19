@@ -12,6 +12,8 @@ import { StampFrame } from '@/components/ui/stamp-frame';
 
 type ApprovedStampProps = {
   label: string;
+  /** Свободная зона экрана, измеренная onLayout: печать встаёт по её центру. */
+  area: { top: number; height: number } | null;
   onDone: () => void;
   testID: string;
 };
@@ -34,7 +36,7 @@ const STAMP_HEIGHT = 112;
  * и одобрение — это успех. Печать стоит по центру экрана на прозрачном слое:
  * под ней виден сам экран, и она ничего не перекрывает по вертикали.
  */
-export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, onDone, testID }) => {
+export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, area, onDone, testID }) => {
   const scale = useSharedValue(START_SCALE);
   const angle = useSharedValue(START_ANGLE);
   const opacity = useSharedValue(0);
@@ -58,14 +60,17 @@ export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, onDone, testID })
   }));
 
   return (
-    <Pressable
-      className="absolute inset-0 items-center justify-center"
-      testID={testID}
-      onPress={onDone}
-    >
+    <Pressable className="absolute inset-0" testID={testID} onPress={onDone}>
       <Animated.View
-        className="items-center justify-center"
-        style={[stampStyle, { height: STAMP_HEIGHT, width: STAMP_WIDTH }]}
+        className="absolute self-center"
+        style={[
+          stampStyle,
+          { height: STAMP_HEIGHT, width: STAMP_WIDTH },
+          // Пока зона не измерена, печать держится середины экрана.
+          area === null
+            ? { top: '50%', marginTop: -STAMP_HEIGHT / 2 }
+            : { top: area.top + (area.height - STAMP_HEIGHT) / 2 },
+        ]}
       >
         <View className="absolute inset-0">
           <StampFrame height={STAMP_HEIGHT} width={STAMP_WIDTH} />
