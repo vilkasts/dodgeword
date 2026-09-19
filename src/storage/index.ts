@@ -4,4 +4,6 @@
  */
 export { StorageKeys } from './keys';
 export { clearSession, loadSession, saveSession } from './session';
+export { DEFAULT_SETTINGS, loadSettings, updateSettings } from './settings';
+export type { AppLanguage, AppSettings } from './settings';
 export { getUsedWords, markWordsUsed, resetUsedWords } from './used-words';
