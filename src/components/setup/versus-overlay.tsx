@@ -25,10 +25,17 @@ const SLIDE_IN_MS = 420;
 const CLASH_DELAY_MS = 420;
 const SHAKE_STEP_MS = 50;
 const SHAKE_OFFSET = 4;
-const SLIDE_DISTANCE = 140;
-const SWORD_ANGLE = 30;
-const SWORD_SIZE = 96;
-const SPARKS = ['-left-6', '-right-6', '-top-6', '-bottom-6'] as const;
+const SLIDE_DISTANCE = 170;
+const SWORD_ANGLE = 38;
+const SWORD_SIZE = 150;
+/* Поле, в котором мечи скрещиваются: чуть больше самого меча под наклоном. */
+const CLASH_SIZE = { height: 190, width: 190 };
+const SPARKS = [
+  '-left-2 -top-2',
+  '-right-2 -top-2',
+  '-bottom-2 -left-2',
+  '-bottom-2 -right-2',
+] as const;
 
 type NamePlateProps = { name: string; testID: string };
 
@@ -80,11 +87,13 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
     );
   }, [shake, slide, sparkOpacity]);
 
+  // Порядок важен: сначала поворот, потом сдвиг — тогда меч едет вдоль
+  // собственного клинка, как выпад, а не по экрану вбок.
   const leftSwordStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -slide.value }, { rotate: `-${SWORD_ANGLE}deg` }],
+    transform: [{ rotate: `-${SWORD_ANGLE}deg` }, { translateY: slide.value }],
   }));
   const rightSwordStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: slide.value }, { rotate: `${SWORD_ANGLE}deg` }],
+    transform: [{ rotate: `${SWORD_ANGLE}deg` }, { translateY: slide.value }],
   }));
   const clashStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
   const sparkStyle = useAnimatedStyle(() => ({ opacity: sparkOpacity.value }));
@@ -93,18 +102,23 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
     <View className="absolute inset-0 items-center justify-center gap-6 bg-butter" testID={testID}>
       <NamePlate name={firstName} testID={`${testID}-first`} />
 
-      <Animated.View className="relative h-28 flex-row items-center" style={clashStyle}>
+      {/* Мечи лежат друг на друге и повёрнуты в разные стороны: центр вида
+          приходится на середину клинка, поэтому скрещиваются они лезвиями. */}
+      <Animated.View
+        className="relative items-center justify-center"
+        style={[clashStyle, CLASH_SIZE]}
+      >
         {SPARKS.map((position) => (
           <Animated.View
-            className={`absolute h-0.75 w-6 rounded-full bg-ink ${position}`}
+            className={`absolute h-0.75 w-7 rounded-full bg-ink ${position}`}
             key={position}
             style={sparkStyle}
           />
         ))}
-        <Animated.View style={leftSwordStyle}>
+        <Animated.View className="absolute" style={leftSwordStyle}>
           <SwordIcon size={SWORD_SIZE} />
         </Animated.View>
-        <Animated.View style={rightSwordStyle}>
+        <Animated.View className="absolute" style={rightSwordStyle}>
           <SwordIcon size={SWORD_SIZE} />
         </Animated.View>
       </Animated.View>

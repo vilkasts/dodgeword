@@ -1,5 +1,5 @@
 import { type FC, useEffect } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,27 +8,31 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { StampFrame } from '@/components/ui/stamp-frame';
+
 type ApprovedStampProps = {
   label: string;
   onDone: () => void;
   testID: string;
 };
 
-/** Косой оттиск: штамп прикладывают под углом и доворачивают (решение 5.2.1). */
+/** Косой оттиск: печать прикладывают под углом и доворачивают (решение 5.2.1). */
 const PRESS_MS = 220;
 const SETTLE_MS = 120;
 const AUTO_DISMISS_MS = 1200;
-const START_SCALE = 1.6;
+const START_SCALE = 1.5;
 const SETTLE_SCALE = 1.03;
 const START_ANGLE = -14;
 const FINAL_ANGLE = -5;
+const STAMP_WIDTH = 280;
+const STAMP_HEIGHT = 112;
 
 /**
  * «ПРИНЯТО» — печать по подтверждённому названию (SETUP-11).
  *
  * Зелёный, а не красный: DESIGN.md отдаёт `tomato` опасности, а `leaf` успеху,
- * и одобрение — это успех. Штамп стоит в пустой части экрана и ничего не
- * перекрывает: слой прозрачный, под ним виден сам экран.
+ * и одобрение — это успех. Печать стоит по центру экрана на прозрачном слое:
+ * под ней виден сам экран, и она ничего не перекрывает по вертикали.
  */
 export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, onDone, testID }) => {
   const scale = useSharedValue(START_SCALE);
@@ -55,15 +59,18 @@ export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, onDone, testID })
 
   return (
     <Pressable
-      className="absolute inset-0 items-center justify-end pb-24"
+      className="absolute inset-0 items-center justify-center"
       testID={testID}
       onPress={onDone}
     >
       <Animated.View
-        className="rounded-btn-sm border-3 border-leaf-deep px-6 py-2"
-        style={stampStyle}
+        className="items-center justify-center"
+        style={[stampStyle, { height: STAMP_HEIGHT, width: STAMP_WIDTH }]}
       >
-        <Text className="font-display text-display-sm text-leaf-deep">{label}</Text>
+        <View className="absolute inset-0">
+          <StampFrame height={STAMP_HEIGHT} width={STAMP_WIDTH} />
+        </View>
+        <Text className="font-display text-display-lg text-leaf-deep">{label}</Text>
       </Animated.View>
     </Pressable>
   );
