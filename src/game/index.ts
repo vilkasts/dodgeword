@@ -11,6 +11,7 @@ export * from './types';
 
 export * from './game-flow';
 export * from './invariants';
+export * from './name-lists';
 export * from './names';
 export * from './scoring';
 export * from './shop';
