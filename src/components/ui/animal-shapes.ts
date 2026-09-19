@@ -22,7 +22,7 @@ export type AnimalShape =
 export const ANIMAL_VIEW_BOX_SIZE = 64;
 
 export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
-  Киты: [
+  whale: [
     {
       kind: 'path',
       d: 'M10 36 C10 26 22 21 32 23 C42 25 48 31 50 37 C44 44 32 46 22 44 C14 42 10 40 10 36 Z',
@@ -38,7 +38,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M23 21 C25 17 27 15 29 13' },
     { kind: 'path', d: 'M12 40 C18 42 24 42 28 41' },
   ],
-  Ежи: [
+  hedgehog: [
     { kind: 'path', d: 'M10 46 C10 32 20 25 31 27 C41 29 47 36 47 46 Z', fill: SVG_COLORS.card },
     { kind: 'path', d: 'M12 38 L6 33' },
     { kind: 'path', d: 'M15 31 L11 23' },
@@ -55,7 +55,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M30 47 L30 51' },
     { kind: 'path', d: 'M42 47 L42 51' },
   ],
-  Совы: [
+  owl: [
     {
       kind: 'path',
       d: 'M16 31 C16 19 48 19 48 31 L48 40 C48 51 16 51 16 40 Z',
@@ -71,7 +71,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M26 50 L26 55' },
     { kind: 'path', d: 'M38 50 L38 55' },
   ],
-  Барсуки: [
+  badger: [
     {
       kind: 'path',
       d: 'M11 29 C11 18 53 18 53 29 C53 40 46 47 39 49 L25 49 C18 47 11 40 11 29 Z',
@@ -94,7 +94,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M26 47 C26 56 38 56 38 47', fill: SVG_COLORS.card },
     { kind: 'path', d: 'M32 49 L29 52.5 L35 52.5 Z', fill: SVG_COLORS.ink },
   ],
-  Выдры: [
+  otter: [
     { kind: 'ellipse', cx: 32, cy: 33, rx: 16, ry: 14, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 20, cy: 21, r: 3.5, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 44, cy: 21, r: 3.5, fill: SVG_COLORS.card },
@@ -107,7 +107,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M41 42 L50 40' },
     { kind: 'path', d: 'M41 45 L50 47' },
   ],
-  Бобры: [
+  beaver: [
     {
       kind: 'path',
       d: 'M17 31 C17 20 47 20 47 31 C47 41 40 47 32 47 C24 47 17 41 17 31 Z',
@@ -122,7 +122,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M32 41 L32 48' },
     { kind: 'path', d: 'M47 42 C54 44 58 49 56 53 C51 55 45 51 43 47', fill: ANIMAL_COLORS.brown },
   ],
-  Лисы: [
+  fox: [
     { kind: 'path', d: 'M23 47 C13 53 3 48 4 39 C5 31 14 28 18 34', fill: ANIMAL_COLORS.rust },
     { kind: 'path', d: 'M5 37 C8 35 11 37 11 41' },
     {
@@ -143,7 +143,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M26 43 L19 45' },
     { kind: 'path', d: 'M44 42 L51 44' },
   ],
-  Волки: [
+  wolf: [
     {
       kind: 'path',
       d: 'M14 30 C14 20 50 20 50 30 C50 42 43 51 32 51 C21 51 14 42 14 30 Z',
@@ -168,7 +168,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M14 34 L8 35' },
     { kind: 'path', d: 'M50 34 L56 35' },
   ],
-  Еноты: [
+  raccoon: [
     { kind: 'ellipse', cx: 32, cy: 34, rx: 15, ry: 13, fill: SVG_COLORS.card },
     { kind: 'path', d: 'M20 24 L17 15 L26 20', fill: SVG_COLORS.card },
     { kind: 'path', d: 'M44 24 L47 15 L38 20', fill: SVG_COLORS.card },
@@ -179,7 +179,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M32 39 L29.5 42 L34.5 42 Z', fill: SVG_COLORS.ink },
     { kind: 'path', d: 'M27 45 C29 47 35 47 37 45' },
   ],
-  Хорьки: [
+  ferret: [
     { kind: 'ellipse', cx: 32, cy: 33, rx: 13, ry: 12, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 22, cy: 23, r: 3.5, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 42, cy: 23, r: 3.5, fill: SVG_COLORS.card },
@@ -190,7 +190,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M24 42 L16 41' },
     { kind: 'path', d: 'M40 42 L48 41' },
   ],
-  Тюлени: [
+  seal: [
     { kind: 'path', d: 'M12 46 C16 33 28 27 40 29 C50 31 56 38 58 46 Z', fill: SVG_COLORS.card },
     { kind: 'circle', cx: 45, cy: 36, r: 1.7, fill: SVG_COLORS.ink },
     { kind: 'circle', cx: 55, cy: 40, r: 1.5, fill: SVG_COLORS.ink },
@@ -199,7 +199,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M26 44 C30 39 37 39 40 44' },
     { kind: 'path', d: 'M12 46 C8 44 6 40 8 37' },
   ],
-  Моржи: [
+  walrus: [
     { kind: 'ellipse', cx: 32, cy: 31, rx: 15, ry: 13, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 26, cy: 29, r: 1.7, fill: SVG_COLORS.ink },
     { kind: 'circle', cx: 38, cy: 29, r: 1.7, fill: SVG_COLORS.ink },
@@ -212,7 +212,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M42 43 L50 41' },
     { kind: 'path', d: 'M42 46 L50 48' },
   ],
-  Пингвины: [
+  penguin: [
     {
       kind: 'path',
       d: 'M32 11 C44 11 50 23 50 34 C50 46 42 54 32 54 C22 54 14 46 14 34 C14 23 20 11 32 11 Z',
@@ -230,7 +230,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M26 54 L21 58 L30 58', fill: ANIMAL_COLORS.amber },
     { kind: 'path', d: 'M38 54 L34 58 L43 58', fill: ANIMAL_COLORS.amber },
   ],
-  Пеликаны: [
+  pelican: [
     { kind: 'path', d: 'M18 34 C12 42 15 52 26 54 C38 56 46 48 44 38', fill: SVG_COLORS.card },
     { kind: 'circle', cx: 26, cy: 23, r: 10, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 29, cy: 20, r: 1.7, fill: SVG_COLORS.ink },
@@ -243,7 +243,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M24 54 L22 59' },
     { kind: 'path', d: 'M34 54 L36 59' },
   ],
-  Осьминоги: [
+  octopus: [
     {
       kind: 'path',
       d: 'M17 30 C17 17 47 17 47 30 C47 38 43 43 32 43 C21 43 17 38 17 30 Z',
@@ -258,7 +258,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M38 43 C40 49 37 54 42 59' },
     { kind: 'path', d: 'M44 41 C49 47 46 52 51 57' },
   ],
-  Крабы: [
+  crab: [
     { kind: 'ellipse', cx: 32, cy: 35, rx: 16, ry: 11, fill: SVG_COLORS.card },
     { kind: 'path', d: 'M26 25 L24 18' },
     { kind: 'path', d: 'M38 25 L40 18' },
@@ -272,7 +272,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M45 43 L53 49' },
     { kind: 'path', d: 'M27 38 C29 41 35 41 37 38' },
   ],
-  Тушканчики: [
+  jerboa: [
     { kind: 'ellipse', cx: 21, cy: 17, rx: 3.6, ry: 8, fill: ANIMAL_COLORS.sandy },
     { kind: 'ellipse', cx: 33, cy: 16, rx: 3.6, ry: 8, fill: ANIMAL_COLORS.sandy },
     { kind: 'circle', cx: 27, cy: 31, r: 11, fill: SVG_COLORS.card },
@@ -283,7 +283,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M36 47 C48 45 54 37 56 29' },
     { kind: 'path', d: 'M56 29 C58 25 61 25 62 28' },
   ],
-  Сурки: [
+  marmot: [
     {
       kind: 'path',
       d: 'M32 11 C41 11 46 20 46 32 C46 46 41 55 32 55 C23 55 18 46 18 32 C18 20 23 11 32 11 Z',
@@ -305,7 +305,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M26 55 L22 59 L31 59' },
     { kind: 'path', d: 'M38 55 L33 59 L42 59' },
   ],
-  Ленивцы: [
+  sloth: [
     { kind: 'path', d: 'M3 12 L61 12' },
     { kind: 'path', d: 'M46 12 L52 6' },
     { kind: 'path', d: 'M17 9 C14 7 14 15 18 16' },
@@ -331,7 +331,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M22 41 L19 43' },
     { kind: 'path', d: 'M44 41 L47 43' },
   ],
-  Броненосцы: [
+  armadillo: [
     {
       kind: 'path',
       d: 'M9 46 C9 31 19 23 31 23 C43 23 49 31 49 46 Z',
@@ -355,7 +355,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M29 46 L29 52' },
     { kind: 'path', d: 'M41 46 L41 52' },
   ],
-  Ламы: [
+  llama: [
     {
       kind: 'path',
       d: 'M13 52 C13 43 22 39 30 41 C35 42 37 47 36 51 C34 56 20 57 13 52 Z',
@@ -371,7 +371,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M18 56 L18 60' },
     { kind: 'path', d: 'M31 55 L31 60' },
   ],
-  Альпаки: [
+  alpaca: [
     {
       kind: 'path',
       d: 'M8 46 C3 44 4 37 10 37 C10 30 18 28 21 33 C25 28 33 30 34 37 C40 37 42 44 37 47 C38 53 30 56 22 55 C14 55 8 52 8 46 Z',
@@ -390,7 +390,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M27 55 L27 61' },
     { kind: 'path', d: 'M35 52 L35 61' },
   ],
-  Капибары: [
+  capybara: [
     {
       kind: 'path',
       d: 'M16 31 C16 23 48 23 48 31 L48 40 C48 48 16 48 16 40 Z',
@@ -405,7 +405,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M32 36 C29 36 28 39 32 40 C36 39 35 36 32 36 Z', fill: SVG_COLORS.ink },
     { kind: 'path', d: 'M28 43 C30 45 34 45 36 43' },
   ],
-  Мангусты: [
+  mongoose: [
     { kind: 'path', d: 'M24 50 C16 50 8 54 6 61 C12 63 20 59 24 54', fill: SVG_COLORS.card },
     {
       kind: 'path',
@@ -423,7 +423,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M24 57 L21 61 L29 61' },
     { kind: 'path', d: 'M33 56 L31 61 L38 61' },
   ],
-  Лемуры: [
+  lemur: [
     { kind: 'circle', cx: 30, cy: 32, r: 13, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 19, cy: 22, r: 4.5, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 41, cy: 22, r: 4.5, fill: SVG_COLORS.card },
@@ -437,7 +437,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M51 49 L54 48' },
     { kind: 'path', d: 'M53 54 L56 54' },
   ],
-  Панды: [
+  panda: [
     { kind: 'circle', cx: 32, cy: 34, r: 16, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 18, cy: 20, r: 5.5, fill: SVG_COLORS.ink },
     { kind: 'circle', cx: 46, cy: 20, r: 5.5, fill: SVG_COLORS.ink },
@@ -448,7 +448,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M32 39 C29 39 28 42 32 43 C36 42 35 39 32 39 Z', fill: SVG_COLORS.ink },
     { kind: 'path', d: 'M28 46 C30 48 34 48 36 46' },
   ],
-  Коалы: [
+  koala: [
     { kind: 'circle', cx: 15, cy: 27, r: 9, fill: ANIMAL_COLORS.ash },
     { kind: 'circle', cx: 49, cy: 27, r: 9, fill: ANIMAL_COLORS.ash },
     { kind: 'path', d: 'M11 27 C13 24 17 24 19 27' },
@@ -458,7 +458,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'circle', cx: 38, cy: 32, r: 1.8, fill: SVG_COLORS.ink },
     { kind: 'path', d: 'M32 36 C27 36 25 42 32 44 C39 42 37 36 32 36 Z', fill: SVG_COLORS.ink },
   ],
-  Дикобразы: [
+  porcupine: [
     { kind: 'path', d: 'M13 45 C13 33 23 27 33 29 C43 31 49 37 49 45 Z', fill: SVG_COLORS.card },
     { kind: 'path', d: 'M17 34 L11 23' },
     { kind: 'path', d: 'M23 29 L19 17' },
@@ -471,7 +471,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'circle', cx: 56, cy: 40, r: 1.4, fill: SVG_COLORS.ink },
     { kind: 'path', d: 'M11 47 L52 47' },
   ],
-  Утконосы: [
+  platypus: [
     {
       kind: 'path',
       d: 'M18 39 C18 29 27 25 35 27 C43 29 47 35 45 41 C43 48 25 49 18 39 Z',
@@ -483,7 +483,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M25 47 L21 53 L30 53', fill: ANIMAL_COLORS.bark },
     { kind: 'path', d: 'M37 47 L33 53 L42 53', fill: ANIMAL_COLORS.bark },
   ],
-  Носороги: [
+  rhino: [
     {
       kind: 'path',
       d: 'M6 44 C6 32 16 25 28 26 C36 27 41 30 44 34 L44 48 C44 50 42 51 39 51 L11 51 C8 51 6 49 6 44 Z',
@@ -505,7 +505,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M36 51 L36 59' },
     { kind: 'path', d: 'M6 41 C2 42 0 46 2 50' },
   ],
-  Бегемоты: [
+  hippo: [
     { kind: 'circle', cx: 14, cy: 15, r: 4, fill: SVG_COLORS.card },
     { kind: 'circle', cx: 50, cy: 15, r: 4, fill: SVG_COLORS.card },
     { kind: 'path', d: 'M13 26 C13 15 51 15 51 26 L51 31 L13 31 Z', fill: SVG_COLORS.card },
@@ -522,7 +522,7 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
     { kind: 'path', d: 'M22 46 C22 41 28 41 28 46', fill: SVG_COLORS.card },
     { kind: 'path', d: 'M36 46 C36 41 42 41 42 46', fill: SVG_COLORS.card },
   ],
-  Рыси: [
+  lynx: [
     {
       kind: 'path',
       d: 'M18 30 C18 21 46 21 46 30 L46 40 C46 49 38 53 32 53 C26 53 18 49 18 40 Z',

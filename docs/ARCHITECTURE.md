@@ -18,25 +18,25 @@
 
 ### Рантайм
 
-| Пакет | Роль |
-|---|---|
-| `expo` (SDK 57), `react-native` 0.86, `react` 19.2 | платформа |
-| `expo-router` | файловая навигация, корень маршрутов — `src/app` |
-| `nativewind` 4.2 + `tailwindcss` 3.4 | стили Tailwind-классами, компиляция в StyleSheet на этапе сборки |
-| `@react-native-async-storage/async-storage` | единственное хранилище: настройки, снимок партии, использованные слова — только через `src/storage` |
-| `zustand` | состояние текущей партии |
-| `i18next`, `react-i18next`, `expo-localization` | локализация ru/en |
-| `expo-haptics`, `expo-audio`, `expo-keep-awake` | вибрация, звук, незасыпающий экран в раунде |
-| `react-native-reanimated` + `react-native-worklets`, `gesture-handler`, `screens`, `safe-area-context` | анимации и навигационная обвязка |
-| `react-dom` (пин = версии `react`) | не используется в приложении; держит peer-резолюцию npm — не удалять |
+| Пакет                                                                                                  | Роль                                                                                                |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `expo` (SDK 57), `react-native` 0.86, `react` 19.2                                                     | платформа                                                                                           |
+| `expo-router`                                                                                          | файловая навигация, корень маршрутов — `src/app`                                                    |
+| `nativewind` 4.2 + `tailwindcss` 3.4                                                                   | стили Tailwind-классами, компиляция в StyleSheet на этапе сборки                                    |
+| `@react-native-async-storage/async-storage`                                                            | единственное хранилище: настройки, снимок партии, использованные слова — только через `src/storage` |
+| `zustand`                                                                                              | состояние текущей партии                                                                            |
+| `i18next`, `react-i18next`, `expo-localization`                                                        | локализация ru/en                                                                                   |
+| `expo-haptics`, `expo-audio`, `expo-keep-awake`                                                        | вибрация, звук, незасыпающий экран в раунде                                                         |
+| `react-native-reanimated` + `react-native-worklets`, `gesture-handler`, `screens`, `safe-area-context` | анимации и навигационная обвязка                                                                    |
+| `react-dom` (пин = версии `react`)                                                                     | не используется в приложении; держит peer-резолюцию npm — не удалять                                |
 
 ### Dev
 
-| Пакет | Роль |
-|---|---|
-| `typescript` 6 (strict, `noUncheckedIndexedAccess`) | обязательная типизация |
-| `eslint` 9 + `eslint-config-expo` (flat config) | линт; + запрет платформенных импортов в `src/game` |
-| `prettier` + `prettier-plugin-tailwindcss` | формат + автосортировка классов |
+| Пакет                                               | Роль                                               |
+| --------------------------------------------------- | -------------------------------------------------- |
+| `typescript` 6 (strict, `noUncheckedIndexedAccess`) | обязательная типизация                             |
+| `eslint` 9 + `eslint-config-expo` (flat config)     | линт; + запрет платформенных импортов в `src/game` |
+| `prettier` + `prettier-plugin-tailwindcss`          | формат + автосортировка классов                    |
 
 ### Сознательно НЕ ставим
 
@@ -117,6 +117,7 @@ dodgeword/
 ```
 
 **Куда класть новое:**
+
 - Правило игры / формула / проверка → `src/game/<модуль>.ts`
 - Чтение/запись хранилища → `src/storage/<модуль>.ts` (новый ключ — в `keys.ts`)
 - Экран → `src/app/...` (маршрут) + крупные куски в `src/components`
@@ -141,10 +142,10 @@ dodgeword/
 
 ## 6. Рабочие процессы
 
-| Команда | Что делает |
-|---|---|
-| `npm start` | Metro + Expo Go / dev client |
-| `npm run android` / `ios` | запуск на платформе |
+| Команда                                 | Что делает                                   |
+| --------------------------------------- | -------------------------------------------- |
+| `npm start`                             | Metro + Expo Go / dev client                 |
+| `npm run android` / `ios`               | запуск на платформе                          |
 | `npm run lint` / `format` / `typecheck` | контроль качества — прогонять перед коммитом |
 
 - **Сборки:** EAS Build (`eas.json`), iOS без Mac; отладка первых этапов — Expo Go.

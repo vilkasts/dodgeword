@@ -13,9 +13,19 @@ import type { Player } from './types';
 const NAME_SEPARATOR = ' ';
 const FIRST_PLAYER_NUMBER = 1;
 
+/**
+ * Существительное барабана: английский `id` для кода (по нему подбирается
+ * иконка зверя) и русский `text` для показа. Русские слова — данные игры,
+ * идентификаторы — код, и смешивать их в одном значении не стоит.
+ */
+export type TeamNoun = {
+  id: string;
+  text: string;
+};
+
 export type TeamNameLists = {
   adjectives: readonly string[];
-  nouns: readonly string[];
+  nouns: readonly TeamNoun[];
 };
 
 const pick = <T>(items: readonly T[], random: () => number): T | undefined =>
@@ -31,7 +41,7 @@ export const shortTeamName = (fullName: string): string => {
 /** §4 п.1, SETUP-05: прилагательное + существительное, оба из списков. */
 export const spinTeamName = (lists: TeamNameLists, random: () => number): string => {
   const adjective = pick(lists.adjectives, random) ?? '';
-  const noun = pick(lists.nouns, random) ?? '';
+  const noun = pick(lists.nouns, random)?.text ?? '';
 
   return [adjective, noun].filter((part) => part.length > 0).join(NAME_SEPARATOR);
 };
@@ -54,7 +64,7 @@ export const spinDistinctTeamName = (
   if (candidate !== takenName) return candidate;
 
   const takenNoun = shortTeamName(takenName);
-  const freeNouns = lists.nouns.filter((noun) => noun !== takenNoun);
+  const freeNouns = lists.nouns.filter((noun) => noun.text !== takenNoun);
 
   return spinTeamName({ adjectives: lists.adjectives, nouns: freeNouns }, random);
 };
@@ -130,4 +140,15 @@ export const renamePlayer = (
   return players.map((player) =>
     player.number === number ? { ...player, name: trimmed } : player,
   );
+};
+
+/**
+ * Идентификатор зверя по названию команды: «Грозные Киты» → `whale`.
+ * null — существительное не из списка (например, список пополнили, а связь
+ * с ним ещё не добавили).
+ */
+export const teamNounId = (lists: TeamNameLists, fullName: string): string | null => {
+  const noun = shortTeamName(fullName);
+
+  return lists.nouns.find((item) => item.text === noun)?.id ?? null;
 };

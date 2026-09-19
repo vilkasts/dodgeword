@@ -24,12 +24,26 @@ const requireNameList = (value: unknown, source: string): readonly string[] => {
   return value;
 };
 
+/** Существительное несёт английский `id` (по нему ищется зверь) и русский текст. */
+const isNoun = (value: unknown): boolean => {
+  if (typeof value !== 'object' || value === null) return false;
+
+  const noun = value as Record<string, unknown>;
+
+  return (
+    typeof noun.id === 'string' &&
+    noun.id.length > 0 &&
+    typeof noun.text === 'string' &&
+    noun.text.length > 0
+  );
+};
+
 const isTeamNameLists = (value: unknown): value is TeamNameLists => {
   if (typeof value !== 'object' || value === null) return false;
 
   const lists = value as Record<string, unknown>;
 
-  return isNameList(lists.adjectives) && isNameList(lists.nouns);
+  return isNameList(lists.adjectives) && Array.isArray(lists.nouns) && lists.nouns.every(isNoun);
 };
 
 /** §4 п.1: два барабана — прилагательные и существительные. */
@@ -39,6 +53,9 @@ export const TEAM_NAME_LISTS: TeamNameLists = ((): TeamNameLists => {
 
   return teamNames;
 })();
+
+/** §4 п.1: тексты существительных для барабана — порядок как в списке. */
+export const TEAM_NOUN_TEXTS: readonly string[] = TEAM_NAME_LISTS.nouns.map((noun) => noun.text);
 
 /** §4 п.2: имена игроков по умолчанию. */
 export const PLAYER_NAMES: readonly string[] = requireNameList(playerNames, 'player-names.json');

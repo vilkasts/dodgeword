@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
-import { TEAM_NAME_LISTS, shortTeamName } from '@/game';
+import { TEAM_NAME_LISTS, TEAM_NOUN_TEXTS, shortTeamName, teamNounId } from '@/game';
 import type { TeamId } from '@/game';
 import { useGameStore } from '@/store/game-store';
 
@@ -36,7 +36,7 @@ const wordIndexes = (name: string): { adjective: number; noun: number } => {
 
   return {
     adjective: Math.max(0, TEAM_NAME_LISTS.adjectives.indexOf(adjective)),
-    noun: Math.max(0, TEAM_NAME_LISTS.nouns.indexOf(noun)),
+    noun: Math.max(0, TEAM_NOUN_TEXTS.indexOf(noun)),
   };
 };
 
@@ -136,7 +136,7 @@ const TeamNameScreen = () => {
             />
             <NameReel
               durationMs={NOUN_SPIN.durationMs}
-              items={TEAM_NAME_LISTS.nouns}
+              items={TEAM_NOUN_TEXTS}
               spinSteps={NOUN_SPIN.steps}
               spinToken={spinToken}
               targetIndex={indexes.noun}
@@ -182,7 +182,7 @@ const TeamNameScreen = () => {
           {!isSpinning && (
             <Animated.View entering={FadeIn.duration(ANIMAL_FADE_MS)} key={settledName}>
               <AnimalIcon
-                noun={shortTeamName(settledName)}
+                animalId={teamNounId(TEAM_NAME_LISTS, settledName) ?? ''}
                 size={ANIMAL_SIZE}
                 testID="team-name.animal"
               />

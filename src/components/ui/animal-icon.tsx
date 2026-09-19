@@ -6,8 +6,8 @@ import type { AnimalShape } from './animal-shapes';
 import { SVG_COLORS } from './svg-colors';
 
 type AnimalIconProps = {
-  /** Существительное названия команды: «Киты», «Ежи» (§4 п.1). */
-  noun: string;
+  /** Английский идентификатор зверя: `whale`, `hedgehog` (§4 п.1). */
+  animalId: string;
   size?: number;
   testID?: string;
 };
@@ -32,13 +32,17 @@ const renderShape = (shape: AnimalShape, index: number) => {
 };
 
 /**
- * Зверь названия команды. Неизвестное существительное — не ошибка: список
+ * Зверь названия команды. Неизвестный идентификатор — не ошибка: список
  * названий пополняется данными (`assets/team-names.json`), и новое слово
  * появится там раньше, чем для него нарисуют иконку. В этом случае места
  * иконка не занимает.
  */
-export const AnimalIcon: FC<AnimalIconProps> = ({ noun, size = ANIMAL_VIEW_BOX_SIZE, testID }) => {
-  const shapes = ANIMAL_SHAPES[noun];
+export const AnimalIcon: FC<AnimalIconProps> = ({
+  animalId,
+  size = ANIMAL_VIEW_BOX_SIZE,
+  testID,
+}) => {
+  const shapes = ANIMAL_SHAPES[animalId];
 
   if (shapes === undefined) return null;
 
