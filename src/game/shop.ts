@@ -16,7 +16,7 @@
  *   —        один сид даёт один и тот же порядок; тасование не теряет карт
  */
 
-import type { Curse, CurseDeck, CurseDecks, CurseId, CurseTier } from './types';
+import type { Curse, CurseDeck, CurseDecks, CurseId, CurseOffer, CurseTier } from './types';
 
 /**
  * Категория каждой карты (§9, таблица). Mapped-тип по CurseId обязывает
@@ -119,4 +119,74 @@ export const drawCurse = (deck: CurseDeck, random: () => number): CurseDraw | nu
 export const discardCurse = (deck: CurseDeck, id: CurseId): CurseDeck => ({
   draw: deck.draw,
   discard: [...deck.discard, id],
+});
+
+// ─── Витрина команды (§9 «Витрина и колоды») ─────────────────────────────
+
+export type CurseOfferDraw = {
+  offer: CurseOffer;
+  /** Колоды общие для вечера, поэтому возвращаются изменёнными. */
+  decks: CurseDecks;
+};
+
+/**
+ * Карта для слота. Если колода пуста и сбрасывать нечего, категория
+ * собирается заново из каталога: в игре это недостижимо (все 12 карт всегда
+ * лежат в колоде, в сбросе или в чьей-то витрине — см. returnCurseOfferToDecks),
+ * но молча вернуть «нет карты» витрина не может, ей нужно ровно три.
+ */
+const drawForSlot = (deck: CurseDeck, tier: CurseTier, random: () => number): CurseDraw => {
+  const drawn = drawCurse(deck, random);
+
+  if (drawn !== null) return drawn;
+
+  const [firstId, ...rest] = shuffle(cursesByTier(tier), random);
+
+  if (firstId === undefined) throw new Error(`Каталог усложнений пуст: категория ${tier}`);
+
+  return { curse: curseById(firstId), deck: { draw: rest, discard: [] } };
+};
+
+/** §9, SHOP-02: витрина — по одной случайной карте каждой категории. */
+export const createCurseOffer = (decks: CurseDecks, random: () => number): CurseOfferDraw => {
+  const first = drawForSlot(decks[1], 1, random);
+  const second = drawForSlot(decks[2], 2, random);
+  const third = drawForSlot(decks[3], 3, random);
+
+  return {
+    offer: { 1: first.curse, 2: second.curse, 3: third.curse },
+    decks: { 1: first.deck, 2: second.deck, 3: third.deck },
+  };
+};
+
+/**
+ * §9, SHOP-06: пополняется **только** слот купленной карты, к следующему ходу
+ * команды. Остальные слоты не трогаются — некупленные карты остаются в витрине
+ * между раундами, и «Пропустить» витрину не меняет (SHOP-10).
+ */
+export const refillCurseOfferSlot = (
+  offer: CurseOffer,
+  decks: CurseDecks,
+  tier: CurseTier,
+  random: () => number,
+): CurseOfferDraw => {
+  const drawn = drawForSlot(decks[tier], tier, random);
+
+  return {
+    offer: { ...offer, [tier]: drawn.curse },
+    decks: { ...decks, [tier]: drawn.deck },
+  };
+};
+
+/**
+ * Возвращает карты витрины в отработанные — вызывается при закрытии партии.
+ *
+ * Правила (§9) описывают жизнь витрины внутри партии и молчат о смене партии.
+ * Без возврата карты утекали бы навсегда: за две партии две команды вынимают
+ * из категории все четыре карты, и третьей партии тянуть уже нечего.
+ */
+export const returnCurseOfferToDecks = (offer: CurseOffer, decks: CurseDecks): CurseDecks => ({
+  1: discardCurse(decks[1], offer[1].id),
+  2: discardCurse(decks[2], offer[2].id),
+  3: discardCurse(decks[3], offer[3].id),
 });
