@@ -19,6 +19,11 @@ const SETUP_STEPS_TOTAL = 3;
 const TEAMS_TOTAL = 2;
 const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
 
+// Барабаны идут в разном темпе и встают не разом — так это выглядит живее,
+// чем два синхронных колеса. Правый крутится дольше и проматывает больше слов.
+const ADJECTIVE_SPIN = { steps: 12, durationMs: 1050 };
+const NOUN_SPIN = { steps: 17, durationMs: 1500 };
+
 /** Название — «прилагательное + существительное»; барабанам нужны позиции обоих слов. */
 const wordIndexes = (name: string): { adjective: number; noun: number } => {
   const noun = shortTeamName(name);
@@ -90,13 +95,17 @@ const TeamNameScreen = () => {
         <Card testID="team-name.reels" variant="highlighted">
           <View className="flex-row gap-3">
             <NameReel
+              durationMs={ADJECTIVE_SPIN.durationMs}
               items={TEAM_NAME_LISTS.adjectives}
+              spinSteps={ADJECTIVE_SPIN.steps}
               spinToken={spinToken}
               targetIndex={indexes.adjective}
               testID="team-name.wheel-adj"
             />
             <NameReel
+              durationMs={NOUN_SPIN.durationMs}
               items={TEAM_NAME_LISTS.nouns}
+              spinSteps={NOUN_SPIN.steps}
               spinToken={spinToken}
               targetIndex={indexes.noun}
               testID="team-name.wheel-noun"

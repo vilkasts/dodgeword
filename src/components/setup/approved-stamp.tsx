@@ -62,7 +62,7 @@ export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, area, onDone, tes
   return (
     <Pressable className="absolute inset-0" testID={testID} onPress={onDone}>
       <Animated.View
-        className="absolute self-center"
+        className="absolute items-center justify-center self-center"
         style={[
           stampStyle,
           { height: STAMP_HEIGHT, width: STAMP_WIDTH },

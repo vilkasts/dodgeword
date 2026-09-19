@@ -13,14 +13,17 @@ type NameReelProps = {
   targetIndex: number;
   /** Меняется на каждую прокрутку; ноль — первый показ без анимации. */
   spinToken: number;
+  /** Сколько слов промотать: у барабанов разный темп, чтобы они не шли в ногу. */
+  spinSteps?: number;
+  durationMs?: number;
   testID: string;
 };
 
 const ROW_HEIGHT = 44;
 const VISIBLE_ROWS = 3;
-/** Сколько слов проматывается за прокрутку — подобрано на глаз, §4 п.1 их не задаёт. */
-const SPIN_STEPS = 14;
-const SPIN_DURATION_MS = 1200;
+/** Значения по умолчанию; экран задаёт свои, чтобы барабаны вставали не разом. */
+const DEFAULT_SPIN_STEPS = 14;
+const DEFAULT_DURATION_MS = 1200;
 /** Мягкий выход без длинного хвоста: лента именно доезжает, а не дёргается. */
 const SPIN_EASING = Easing.bezier(0.15, 0.6, 0.15, 1);
 
@@ -53,7 +56,14 @@ const buildStrip = (
  * шага один кадр показывал старое слово на новом месте — это и читалось как
  * рывок в конце, где шаги самые медленные.
  */
-export const NameReel: FC<NameReelProps> = ({ items, targetIndex, spinToken, testID }) => {
+export const NameReel: FC<NameReelProps> = ({
+  items,
+  targetIndex,
+  spinToken,
+  spinSteps = DEFAULT_SPIN_STEPS,
+  durationMs = DEFAULT_DURATION_MS,
+  testID,
+}) => {
   const [strip, setStrip] = useState(() => buildStrip(items, targetIndex, 0));
   const travel = useSharedValue(0);
   const lastToken = useRef(spinToken);
@@ -62,13 +72,13 @@ export const NameReel: FC<NameReelProps> = ({ items, targetIndex, spinToken, tes
     if (lastToken.current === spinToken) return;
 
     lastToken.current = spinToken;
-    setStrip(buildStrip(items, targetIndex, SPIN_STEPS));
+    setStrip(buildStrip(items, targetIndex, spinSteps));
     travel.value = 0;
-    travel.value = withTiming(SPIN_STEPS * ROW_HEIGHT, {
-      duration: SPIN_DURATION_MS,
+    travel.value = withTiming(spinSteps * ROW_HEIGHT, {
+      duration: durationMs,
       easing: SPIN_EASING,
     });
-  }, [items, spinToken, targetIndex, travel]);
+  }, [durationMs, items, spinSteps, spinToken, targetIndex, travel]);
 
   // Лента строится так, что при travel = 0 в центре стоит первое слово
   // прокрутки, а при travel = SPIN_STEPS × ROW_HEIGHT — искомое.
