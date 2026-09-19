@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { useGameStore } from '@/store/game-store';
 const SETUP_STEP = 1;
 const SETUP_STEPS_TOTAL = 3;
 const TEAMS_TOTAL = 2;
+const REELS_TOTAL = 2;
 const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
 
 // Барабаны идут в разном темпе и встают не разом — так это выглядит живее,
@@ -49,10 +50,36 @@ const TeamNameScreen = () => {
   const team = TEAM_ORDER[teamOrder] ?? 'FIRST';
   const name = setup?.teams[team].name ?? '';
 
+  /**
+   * Название показывается только после остановки барабанов: пока они крутятся,
+   * наклейка с готовым названием выдавала бы результат заранее.
+   */
+  const [settledName, setSettledName] = useState(name);
+  const [isSpinning, setIsSpinning] = useState(false);
+  // Счётчик доехавших барабанов — в ref: он не влияет на разметку.
+  const spinningReels = useRef(0);
+
+  const startSpin = useCallback(() => {
+    spinningReels.current = REELS_TOTAL;
+    setIsSpinning(true);
+    setSpinToken((token) => token + 1);
+  }, []);
+
+  const onReelSettled = useCallback(() => {
+    spinningReels.current -= 1;
+
+    if (spinningReels.current > 0) return;
+
+    // Название берётся из store, а не из замыкания: к моменту остановки
+    // команда могла смениться, и актуально только состояние черновика.
+    setSettledName(useGameStore.getState().setup?.teams[team].name ?? '');
+    setIsSpinning(false);
+  }, [team]);
+
   const onSpin = useCallback(() => {
     respinTeamName(team);
-    setSpinToken((token) => token + 1);
-  }, [respinTeamName, team]);
+    startSpin();
+  }, [respinTeamName, startSpin, team]);
 
   // Штамп «ПРИНЯТО» — обеим командам; после второй следом идёт экран мечей.
   const [isReadyShown, setIsReadyShown] = useState(false);
@@ -66,13 +93,13 @@ const TeamNameScreen = () => {
 
     if (teamOrder + 1 < TEAMS_TOTAL) {
       setTeamOrder(teamOrder + 1);
-      setSpinToken((token) => token + 1);
+      startSpin();
 
       return;
     }
 
     setIsVersusShown(true);
-  }, [teamOrder]);
+  }, [startSpin, teamOrder]);
 
   if (setup === null) return null;
 
@@ -101,6 +128,7 @@ const TeamNameScreen = () => {
               spinToken={spinToken}
               targetIndex={indexes.adjective}
               testID="team-name.wheel-adj"
+              onSettled={onReelSettled}
             />
             <NameReel
               durationMs={NOUN_SPIN.durationMs}
@@ -109,6 +137,7 @@ const TeamNameScreen = () => {
               spinToken={spinToken}
               targetIndex={indexes.noun}
               testID="team-name.wheel-noun"
+              onSettled={onReelSettled}
             />
           </View>
         </Card>
@@ -118,7 +147,7 @@ const TeamNameScreen = () => {
             <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
             <View className="rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
               <Text className="font-display text-display-sm text-ink" testID="team-name.result">
-                {name}
+                {settledName}
               </Text>
             </View>
           </View>
@@ -145,7 +174,12 @@ const TeamNameScreen = () => {
           }}
         />
 
-        <Button label={t('next')} testID="team-name.btn-next" onPress={onNext} />
+        <Button
+          isDisabled={isSpinning}
+          label={t('next')}
+          testID="team-name.btn-next"
+          onPress={onNext}
+        />
       </View>
 
       {isReadyShown && (

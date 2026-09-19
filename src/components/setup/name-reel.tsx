@@ -2,6 +2,7 @@ import { type FC, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, {
   Easing,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -16,6 +17,8 @@ type NameReelProps = {
   /** Сколько слов промотать: у барабанов разный темп, чтобы они не шли в ногу. */
   spinSteps?: number;
   durationMs?: number;
+  /** Вызывается, когда лента доехала: до этого результат показывать нельзя. */
+  onSettled?: () => void;
   testID: string;
 };
 
@@ -62,11 +65,18 @@ export const NameReel: FC<NameReelProps> = ({
   spinToken,
   spinSteps = DEFAULT_SPIN_STEPS,
   durationMs = DEFAULT_DURATION_MS,
+  onSettled,
   testID,
 }) => {
   const [strip, setStrip] = useState(() => buildStrip(items, targetIndex, 0));
   const travel = useSharedValue(0);
   const lastToken = useRef(spinToken);
+  // Колбэк живёт в ref: иначе новая стрелка от экрана перезапускала бы прокрутку.
+  const onSettledRef = useRef(onSettled);
+
+  useEffect(() => {
+    onSettledRef.current = onSettled;
+  }, [onSettled]);
 
   useEffect(() => {
     if (lastToken.current === spinToken) return;
@@ -74,10 +84,17 @@ export const NameReel: FC<NameReelProps> = ({
     lastToken.current = spinToken;
     setStrip(buildStrip(items, targetIndex, spinSteps));
     travel.value = 0;
-    travel.value = withTiming(spinSteps * ROW_HEIGHT, {
-      duration: durationMs,
-      easing: SPIN_EASING,
-    });
+    travel.value = withTiming(
+      spinSteps * ROW_HEIGHT,
+      { duration: durationMs, easing: SPIN_EASING },
+      (isFinished) => {
+        'worklet';
+
+        if (isFinished === true && onSettledRef.current !== undefined) {
+          runOnJS(onSettledRef.current)();
+        }
+      },
+    );
   }, [durationMs, items, spinSteps, spinToken, targetIndex, travel]);
 
   // Лента строится так, что при travel = 0 в центре стоит первое слово
