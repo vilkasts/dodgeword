@@ -1,0 +1,1171 @@
+{
+  "id": "classic",
+  "name": "Классика",
+  "language": "ru",
+  "words": [
+    {
+      "text": "дом",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "кот",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "собака",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "стол",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "стул",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "окно",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "дверь",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "хлеб",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "молоко",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "яблоко",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "вода",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "солнце",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "луна",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "звезда",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "дерево",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "цветок",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "трава",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "лес",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "река",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "море",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "гора",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "снег",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "дождь",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ветер",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "огонь",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "гроза",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "радуга",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "книга",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ручка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "бумага",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ножницы",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ложка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "вилка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "тарелка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "чашка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "чайник",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "кастрюля",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "нож",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "соль",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "сахар",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "сыр",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "масло",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "мясо",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "рыба",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "курица",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "яйцо",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "картошка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "морковь",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "лук",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "помидор",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "огурец",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "банан",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "апельсин",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "виноград",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "арбуз",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "мороженое",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "конфета",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "торт",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "пицца",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "суп",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "каша",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "чай",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "кофе",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "сок",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "машина",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "автобус",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "поезд",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "самолёт",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "велосипед",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "лодка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "корабль",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "дорога",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "мост",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "город",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "деревня",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "улица",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "парк",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "школа",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "больница",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "магазин",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "рынок",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "кровать",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "подушка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "одеяло",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ковёр",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "зеркало",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "часы",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "телефон",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ключ",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "сумка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "зонт",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "шапка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "шарф",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "куртка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ботинки",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "носки",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "рубашка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "платье",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "брюки",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "медведь",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "заяц",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "лиса",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "волк",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "ёжик",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "белка",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "сова",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "кит",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "барсук",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "выдра",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "дружба",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "праздник",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "подарок",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "свадьба",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "каникулы",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "путешествие",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "приключение",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "сюрприз",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "секрет",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "сплетня",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "очередь",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "опоздание",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "будильник",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "расписание",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "зарплата",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "скидка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "чаевые",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "кредит",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "копилка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "сдача",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "врач",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "учитель",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "пожарный",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "почтальон",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "водитель",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "повар",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "парикмахер",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "охранник",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "сосед",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "гость",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "зритель",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "болельщик",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "победитель",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "новичок",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "пенсия",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "детство",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "юность",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "привычка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "лень",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "зевота",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "храп",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "икота",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "чихание",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "шёпот",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "эхо",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "тень",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "отражение",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "скорость",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "тишина",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "шум",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "запах",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "вкус",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "щекотка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "мурашки",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "обморок",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "насморк",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "простуда",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "прививка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "градусник",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "пластырь",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "повязка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "гипс",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "костыль",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "очки",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "батарейка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "розетка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "провод",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "пробка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "сквозняк",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "плесень",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "пыль",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "паутина",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "мусор",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "помойка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "свалка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "ремонт",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "переезд",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "чердак",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "подвал",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "балкон",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "лестница",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "лифт",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "домофон",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "забор",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "калитка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "теплица",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "грядка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "урожай",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "компас",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "карта",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "маршрут",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "палатка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "костёр",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "шашлык",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "рюкзак",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "фонарик",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "спички",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "верёвка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "узел",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "качели",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "песочница",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "горка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "карусель",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "аттракцион",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "цирк",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "фокус",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "клоун",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "жонглёр",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "канат",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "сквер",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "маяк",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "парус",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "якорь",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "весло",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "невод",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "ракушка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "водоросли",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "прилив",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "штиль",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "совесть",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "справедливость",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "ответственность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "вдохновение",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "ностальгия",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "меланхолия",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "зависть",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "гордость",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "стыд",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "сомнение",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "интуиция",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "воображение",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "терпение",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "упрямство",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "наивность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "лицемерие",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "компромисс",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "репутация",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "авторитет",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "традиция",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "суеверие",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "предрассудок",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "стереотип",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "парадокс",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "абсурд",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "ирония",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "сарказм",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "намёк",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "метафора",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "подтекст",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "вечность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "бесконечность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "мгновение",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "судьба",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "случайность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "закономерность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "причина",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "следствие",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "смысл",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "пустота",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "свобода",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "равенство",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "доверие",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "предательство",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "прощение",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "благодарность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "уважение",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "одиночество",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "скука",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "азарт",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "риск",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "надежда",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "разочарование",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "любопытство",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "восторг",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "решимость",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "сдержанность",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "великодушие",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "безразличие",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "обаяние",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "харизма",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "занудство",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "педантизм",
+      "difficulty": "HARD"
+    }
+  ]
+}
