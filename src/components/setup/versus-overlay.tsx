@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { SwordIcon } from '@/components/ui/sword-icon';
 
@@ -17,7 +18,10 @@ type VersusOverlayProps = {
   secondName: string;
   caption: string;
   actionLabel: string;
+  backLabel: string;
   onNext: () => void;
+  /** Слой непрозрачный: без своей стрелки уйти с него можно было бы только на Android. */
+  onBack: () => void;
   testID: string;
 };
 
@@ -61,7 +65,9 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
   secondName,
   caption,
   actionLabel,
+  backLabel,
   onNext,
+  onBack,
   testID,
 }) => {
   const slide = useSharedValue(SLIDE_DISTANCE);
@@ -100,6 +106,12 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
 
   return (
     <View className="absolute inset-0 items-center justify-center gap-6 bg-butter" testID={testID}>
+      {/* Слой лежит от края экрана, а не от его внутренней рамки: отступ 6
+          ставит стрелку ровно туда же, где она стоит на самом экране. */}
+      <View className="absolute left-6 top-6">
+        <BackButton accessibilityLabel={backLabel} testID={`${testID}-back`} onPress={onBack} />
+      </View>
+
       <NamePlate name={firstName} testID={`${testID}-first`} />
 
       {/* Мечи лежат друг на друге и повёрнуты в разные стороны: центр вида

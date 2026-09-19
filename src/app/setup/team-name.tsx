@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { BackHandler, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ApprovedStamp } from '@/components/setup/approved-stamp';
 import { NameReel } from '@/components/setup/name-reel';
 import { VersusOverlay } from '@/components/setup/versus-overlay';
 import { AnimalIcon } from '@/components/ui/animal-icon';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
@@ -21,6 +22,7 @@ const SETUP_STEPS_TOTAL = 3;
 const TEAMS_TOTAL = 2;
 const REELS_TOTAL = 2;
 const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
+const FIRST_TEAM_ORDER = 0;
 
 // Барабаны идут в разном темпе и встают не разом — так это выглядит живее,
 // чем два синхронных колеса. Правый крутится дольше и проматывает больше слов.
@@ -40,14 +42,23 @@ const wordIndexes = (name: string): { adjective: number; noun: number } => {
   };
 };
 
+/** Название команды по её порядку на шаге — из store, а не из замыкания экрана. */
+const teamNameAt = (order: number): string =>
+  useGameStore.getState().setup?.teams[TEAM_ORDER[order] ?? 'FIRST'].name ?? '';
+
 const TeamNameScreen = () => {
   const { t } = useTranslation('team-name');
+  const { t: tCommon } = useTranslation('common');
   const router = useRouter();
 
   const setup = useGameStore((state) => state.setup);
   const respinTeamName = useGameStore((state) => state.respinTeamName);
+  const cancelSetup = useGameStore((state) => state.cancelSetup);
 
-  const [teamOrder, setTeamOrder] = useState(0);
+  const [teamOrder, setTeamOrder] = useState(FIRST_TEAM_ORDER);
+  // Самая дальняя команда, которая уже крутила барабаны: после возврата
+  // повторный проход показывает выбранное название, а не крутит заново.
+  const [spunOrder, setSpunOrder] = useState(FIRST_TEAM_ORDER);
   // Токен прокрутки: барабанам важно не название, а факт «крутанули ещё раз».
   const [spinToken, setSpinToken] = useState(0);
 
@@ -85,6 +96,12 @@ const TeamNameScreen = () => {
     startSpin();
   }, [respinTeamName, startSpin, team]);
 
+  /** Переход к уже выбранному названию: барабаны встают на него без прокрутки. */
+  const showTeam = useCallback((order: number) => {
+    setTeamOrder(order);
+    setSettledName(teamNameAt(order));
+  }, []);
+
   // Штамп «ПРИНЯТО» — обеим командам; после второй следом идёт экран мечей.
   const [isReadyShown, setIsReadyShown] = useState(false);
   const [isVersusShown, setIsVersusShown] = useState(false);
@@ -95,15 +112,67 @@ const TeamNameScreen = () => {
   const onReadyDone = useCallback(() => {
     setIsReadyShown(false);
 
-    if (teamOrder + 1 < TEAMS_TOTAL) {
-      setTeamOrder(teamOrder + 1);
+    const next = teamOrder + 1;
+
+    if (next >= TEAMS_TOTAL) {
+      setIsVersusShown(true);
+
+      return;
+    }
+
+    // Команда, которая шага ещё не проходила, крутит барабаны сама; после
+    // возврата название у неё уже выбрано — оно просто стоит на месте.
+    if (next > spunOrder) {
+      setSpunOrder(next);
+      setTeamOrder(next);
       startSpin();
 
       return;
     }
 
-    setIsVersusShown(true);
-  }, [startSpin, teamOrder]);
+    showTeam(next);
+  }, [showTeam, spunOrder, startSpin, teamOrder]);
+
+  /**
+   * Возврат на шаг назад (SETUP-10). Один обработчик и для стрелки, и для
+   * аппаратной кнопки Android — иначе они разошлись бы в поведении.
+   *
+   * Наложения — слои, а не маршруты, поэтому «назад» сначала снимает их.
+   */
+  const onBack = useCallback((): boolean => {
+    if (isVersusShown) {
+      setIsVersusShown(false);
+
+      return true;
+    }
+
+    if (isReadyShown) {
+      setIsReadyShown(false);
+
+      return true;
+    }
+
+    if (teamOrder > FIRST_TEAM_ORDER) {
+      showTeam(teamOrder - 1);
+
+      return true;
+    }
+
+    // С первого шага уходим на главный: черновик подготовки нигде не хранится,
+    // вечер остаётся нетронутым, повторный вход начнёт подготовку заново.
+    cancelSetup();
+
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+
+    return true;
+  }, [cancelSetup, isReadyShown, isVersusShown, router, showTeam, teamOrder]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBack);
+
+    return () => subscription.remove();
+  }, [onBack]);
 
   if (setup === null) return null;
 
@@ -112,15 +181,23 @@ const TeamNameScreen = () => {
   return (
     <Screen testID="team-name">
       <View className="flex-1 gap-4">
-        <View className="gap-1">
-          <Text className="font-body-extrabold text-label text-cocoa">
-            {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-          </Text>
-          {/* Чья очередь — крупно: мелкий чип в углу игроки не замечали. */}
-          <Text className="font-display text-display-md text-ink" testID="team-name.team-title">
-            {t('teamNumber', { index: teamOrder + 1 })}
-          </Text>
-          <Text className="font-body text-base text-cocoa">{t('title')}</Text>
+        <View className="flex-row items-start gap-3">
+          <BackButton
+            accessibilityLabel={tCommon('back')}
+            testID="team-name.btn-back"
+            onPress={onBack}
+          />
+
+          <View className="flex-1 gap-1">
+            <Text className="font-body-extrabold text-label text-cocoa">
+              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            </Text>
+            {/* Чья очередь — крупно: мелкий чип в углу игроки не замечали. */}
+            <Text className="font-display text-display-md text-ink" testID="team-name.team-title">
+              {t('teamNumber', { index: teamOrder + 1 })}
+            </Text>
+            <Text className="font-body text-base text-cocoa">{t('title')}</Text>
+          </View>
         </View>
 
         <Card testID="team-name.reels" variant="highlighted">
@@ -210,10 +287,12 @@ const TeamNameScreen = () => {
       {isVersusShown && (
         <VersusOverlay
           actionLabel={t('toPlayers')}
+          backLabel={tCommon('back')}
           caption={t('readyBoth')}
           firstName={setup.teams.FIRST.name}
           secondName={setup.teams.SECOND.name}
           testID="team-name.overlay-versus"
+          onBack={onBack}
           onNext={() => router.push('/setup/players')}
         />
       )}

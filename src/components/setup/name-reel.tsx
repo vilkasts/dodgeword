@@ -71,6 +71,7 @@ export const NameReel: FC<NameReelProps> = ({
   const [strip, setStrip] = useState(() => buildStrip(items, targetIndex, 0));
   const travel = useSharedValue(0);
   const lastToken = useRef(spinToken);
+  const lastTarget = useRef(targetIndex);
   // Колбэк живёт в ref: иначе новая стрелка от экрана перезапускала бы прокрутку.
   const onSettledRef = useRef(onSettled);
 
@@ -87,9 +88,20 @@ export const NameReel: FC<NameReelProps> = ({
   const notifySettled = useCallback(() => onSettledRef.current?.(), []);
 
   useEffect(() => {
-    if (lastToken.current === spinToken) return;
+    // Без новой прокрутки слово меняется только возвратом к уже выбранному
+    // названию (SETUP-10): лента встаёт на него сразу, без анимации.
+    if (lastToken.current === spinToken) {
+      if (lastTarget.current === targetIndex) return;
+
+      lastTarget.current = targetIndex;
+      setStrip(buildStrip(items, targetIndex, 0));
+      travel.value = 0;
+
+      return;
+    }
 
     lastToken.current = spinToken;
+    lastTarget.current = targetIndex;
     setStrip(buildStrip(items, targetIndex, spinSteps));
     travel.value = 0;
     travel.value = withTiming(
