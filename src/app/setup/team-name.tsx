@@ -1,29 +1,129 @@
 import { useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { NameReel } from '@/components/setup/name-reel';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import { DiceIcon } from '@/components/ui/dice-icon';
 import { Screen } from '@/components/ui/screen';
+import { TEAM_NAME_LISTS, shortTeamName } from '@/game';
+import type { TeamId } from '@/game';
+import { useGameStore } from '@/store/game-store';
 
-// Заглушка: настоящий экран барабанов — пункт 5.2 плана. Существует, чтобы
-// проходился LAUNCH-04 — переход на подготовку после подтверждения.
-const TeamNameStub = () => {
-  const { t } = useTranslation('common');
+const SETUP_STEP = 1;
+const SETUP_STEPS_TOTAL = 3;
+const TEAMS_TOTAL = 2;
+const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
+
+/** Название — «прилагательное + существительное»; барабанам нужны позиции обоих слов. */
+const wordIndexes = (name: string): { adjective: number; noun: number } => {
+  const noun = shortTeamName(name);
+  const adjective = name.slice(0, name.length - noun.length).trim();
+
+  return {
+    adjective: Math.max(0, TEAM_NAME_LISTS.adjectives.indexOf(adjective)),
+    noun: Math.max(0, TEAM_NAME_LISTS.nouns.indexOf(noun)),
+  };
+};
+
+const TeamNameScreen = () => {
+  const { t } = useTranslation('team-name');
   const router = useRouter();
+
+  const setup = useGameStore((state) => state.setup);
+  const respinTeamName = useGameStore((state) => state.respinTeamName);
+
+  const [teamOrder, setTeamOrder] = useState(0);
+  // Токен прокрутки: барабанам важно не название, а факт «крутанули ещё раз».
+  const [spinToken, setSpinToken] = useState(0);
+
+  const team = TEAM_ORDER[teamOrder] ?? 'FIRST';
+  const name = setup?.teams[team].name ?? '';
+
+  const onSpin = useCallback(() => {
+    respinTeamName(team);
+    setSpinToken((token) => token + 1);
+  }, [respinTeamName, team]);
+
+  const onNext = useCallback(() => {
+    if (teamOrder + 1 < TEAMS_TOTAL) {
+      setTeamOrder(teamOrder + 1);
+      setSpinToken((token) => token + 1);
+
+      return;
+    }
+
+    router.push('/setup/players');
+  }, [router, teamOrder]);
+
+  if (setup === null) return null;
+
+  const indexes = wordIndexes(name);
 
   return (
     <Screen testID="team-name">
-      <View className="flex-1 justify-center gap-4">
-        <Text className="font-display text-display-sm text-ink">{t('comingSoon')}</Text>
-        <Button
-          label={t('back')}
-          testID="team-name.btn-back"
-          variant="secondary"
-          onPress={router.back}
-        />
+      <View className="flex-1 gap-4">
+        <View className="flex-row items-end justify-between">
+          <View className="gap-1">
+            <Text className="font-body-extrabold text-label text-cocoa">
+              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            </Text>
+            <Text className="font-display text-display-md text-ink">{t('title')}</Text>
+          </View>
+          <Chip
+            label={t('teamOfTotal', { index: teamOrder + 1, total: TEAMS_TOTAL })}
+            testID="team-name.team-counter"
+          />
+        </View>
+
+        <Card testID="team-name.reels" variant="highlighted">
+          <View className="flex-row gap-3">
+            <NameReel
+              items={TEAM_NAME_LISTS.adjectives}
+              spinToken={spinToken}
+              targetIndex={indexes.adjective}
+              testID="team-name.wheel-adj"
+            />
+            <NameReel
+              items={TEAM_NAME_LISTS.nouns}
+              spinToken={spinToken}
+              targetIndex={indexes.noun}
+              testID="team-name.wheel-noun"
+            />
+          </View>
+        </Card>
+
+        <View className="items-center">
+          <View className="relative -rotate-1">
+            <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
+            <View className="rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
+              <Text className="font-display text-display-sm text-ink" testID="team-name.result">
+                {name}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <Pressable
+          className="relative h-14 flex-row items-center justify-center gap-2.5 rounded-btn-sm border-2 border-ink bg-card"
+          testID="team-name.btn-spin"
+          onPress={onSpin}
+        >
+          <DiceIcon size={22} />
+          <Text className="font-body-extrabold text-base text-ink">{t('spin')}</Text>
+        </Pressable>
+
+        <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
+
+        <View className="flex-1" />
+
+        <Button label={t('next')} testID="team-name.btn-next" onPress={onNext} />
       </View>
     </Screen>
   );
 };
 
-export default TeamNameStub;
+export default TeamNameScreen;

@@ -25,7 +25,14 @@
     "newSessionConfirmMessage": "Teams, names and tonight’s score will be reset. Used words stay.",
     "newSessionConfirmAccept": "New evening"
   },
-  "team-name": {},
+  "team-name": {
+    "step": "STEP {{step}} OF {{total}}",
+    "title": "What shall we call you?",
+    "teamOfTotal": "Team {{index}} of {{total}}",
+    "spin": "Spin again",
+    "hint": "No custom names — it is more fun this way. Clash with the rivals and we respin for you.",
+    "next": "We will take it! Players next"
+  },
   "players": {},
   "setup": {},
   "round": {},
