@@ -56,7 +56,7 @@
   **Спека:** §2, §15; CLAUDE.md (типизация).
   **Готово, когда:** `typecheck` зелёный, ESLint-граница чистоты `src/game` не нарушена.
 
-- [ ] **2.2. Конфиг (`config.ts`)**
+- [x] **2.2. Конфиг (`config.ts`)**
   **Что:** `GameConfig` со всеми числами §3 (`roundsTotal`, `turnDurationSec`, `explainerSetupDurationSec`, `trapSetupDurationSec`, `trapsPerRound`, `maxExtraTraps`, `bombHitReward`, `easyBombPenaltyPoints`, `finalWordMultiplier`, `blitz*`, `curseOfferPerTier`), множители темпа, дефолты режимов §3.1.
   **Спека:** §3, §3.1. Ни одно число правил не живёт вне этого файла.
   **Готово, когда:** все числа из §3 представлены и типизированы.
