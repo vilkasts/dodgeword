@@ -1,0 +1,300 @@
+/**
+ * Типы домена (§2). Идентификаторы взяты из таблицы терминов дословно —
+ * синонимы запрещены, иначе код и правила разъезжаются.
+ *
+ * Всё здесь обязано быть JSON-совместимым: снимок партии сериализуется
+ * в AsyncStorage (§14), поэтому никаких Map, Set и Date — только примитивы,
+ * массивы и объекты.
+ */
+
+// ─── Режимы, темп, исходы ────────────────────────────────────────────────
+
+/** §3.1: режим выбирается на вечер и меняет поведение подрыва. */
+export type GameMode = 'EASY' | 'NORMAL' | 'HARDCORE';
+
+/** §6 экран 2: темп задаёт длительность хода и множитель цены слова. */
+export type Tempo = 'NORMAL' | 'FAST' | 'LIGHTNING';
+
+/** §6 экран 3: событие, завершающее ход (в EASY подрыв — промежуточный). */
+export type TurnOutcome = 'GUESSED' | 'BOMB_HIT' | 'TIMEOUT';
+
+// ─── Игроки и команды ────────────────────────────────────────────────────
+
+/**
+ * §4 п.2: номер игрока постоянен и задаёт очередь объясняющих;
+ * имя можно переброcить или ввести руками, номер — нет.
+ */
+export type Player = {
+  number: number;
+  name: string;
+};
+
+/**
+ * Две команды различаются тем, кто ходит первым (§4 п.4, монетка).
+ * Обозначения A/B из §6 намеренно не используются: там это роли в ходу
+ * (ловушечная/объясняющая), а не сами команды.
+ */
+export type TeamId = 'FIRST' | 'SECOND';
+
+/** Пара значений «по одному на команду» — форма, повторяющаяся всюду. */
+export type ByTeam<T> = { [Id in TeamId]: T };
+
+/**
+ * §2 + §14: состав и название живут в рамках вечера, а не партии,
+ * поэтому баланс сюда не входит — он в TeamGameState.
+ */
+export type Team = {
+  id: TeamId;
+  name: string;
+  players: readonly Player[];
+};
+
+// ─── Усложнения и магазин ────────────────────────────────────────────────
+
+/** §9: цена усложнения в очках равна номеру категории. */
+export type CurseTier = 1 | 2 | 3;
+
+/** §9: двенадцать карт стартового набора. */
+export type CurseId =
+  | 'NO_HANDS'
+  | 'ONE_LEG'
+  | 'WHISPER'
+  | 'BACK_TURNED'
+  | 'FORBIDDEN_LETTER'
+  | 'NOUNS_ONLY'
+  | 'THREE_WORDS'
+  | 'IN_QUESTIONS'
+  | 'THREE_GUESSES'
+  | 'ONE_WORD_HINTS'
+  | 'SILENT_START'
+  | 'TWO_LETTERS';
+
+/** Карта усложнения как она лежит в каталоге и в витрине (§9). */
+export type Curse = {
+  id: CurseId;
+  tier: CurseTier;
+};
+
+/**
+ * Купленное усложнение: FORBIDDEN_LETTER и TWO_LETTERS требуют букв,
+ * которые ловушечная команда выбирает в момент покупки (§9).
+ */
+export type ActiveCurse = {
+  curse: Curse;
+  letters: readonly string[];
+};
+
+/**
+ * §2, §12: витрина — ровно три карты, по одной на категорию.
+ * Ключ = категория, поэтому «ровно три» гарантирует сам тип.
+ */
+export type CurseOffer = { [Tier in CurseTier]: Curse };
+
+/**
+ * §9: колода категории работает как набор слов — выданное не возвращается,
+ * пока категория не исчерпается. Колоды живут в рамках вечера.
+ */
+export type CurseDeck = {
+  draw: readonly CurseId[];
+  discard: readonly CurseId[];
+};
+
+export type CurseDecks = { [Tier in CurseTier]: CurseDeck };
+
+// ─── Наборы слов ─────────────────────────────────────────────────────────
+
+/** Язык набора; совпадает с локалями интерфейса, но это данные игры (§14). */
+export type PackLanguage = 'ru' | 'en';
+
+/** §11: блицу нужны только простые слова, поэтому сложность — у слова. */
+export type WordDifficulty = 'SIMPLE' | 'MEDIUM' | 'HARD';
+
+export type PackWord = {
+  text: string;
+  difficulty: WordDifficulty;
+};
+
+export type WordPack = {
+  id: string;
+  name: string;
+  language: PackLanguage;
+  words: readonly PackWord[];
+};
+
+// ─── Ход: автомат §15 как размеченное объединение ────────────────────────
+
+/** Известно с момента создания хода (§6). */
+type TurnCore = {
+  round: number;
+  explainingTeam: TeamId;
+  trappingTeam: TeamId;
+  /** Номер игрока из explainerQueue объясняющей команды (§4). */
+  explainer: number;
+  targetWord: string;
+  /** §10 п.4: слово взято из провалов команды, а не из набора. */
+  isRevengeWord: boolean;
+  /** Докупленные поля ловушек, ≤ maxExtraTraps (§9). */
+  extraTraps: number;
+  activeCurse: ActiveCurse | null;
+};
+
+/** Ловушки известны после экрана 1 (§6). */
+type WithBombWords = {
+  bombWords: readonly string[];
+};
+
+/** Темп и разминирование зафиксированы после экрана 2 (§6). */
+type WithTempo = {
+  tempo: Tempo;
+  /** §6 экран 2: снятая ловушка, не более одной за ход. */
+  disarmedBombWord: string | null;
+};
+
+/** Копится во время RUNNING (§6 экран 3, §8). */
+type WithHits = {
+  /** В EASY подрывов может быть несколько, каждая ловушка — не более раза. */
+  hitBombWords: readonly string[];
+  /** Счётчик для усложнения THREE_GUESSES: третья неверная = TIMEOUT. */
+  wrongGuesses: number;
+};
+
+/**
+ * §15: состояния хода. Поле появляется в типе ровно тогда, когда правила
+ * дают ему значение, — прочитать темп на экране ловушек компилятор не даст.
+ *
+ * `revealedAt` — отметка раскрытия шторки (§2 RevealGate): все таймеры
+ * экрана считаются от неё, null означает «секрет ещё скрыт, таймер не идёт».
+ */
+export type Turn =
+  | (TurnCore & { state: 'SHOP' })
+  | (TurnCore & {
+      state: 'TRAP_SETUP';
+      revealedAt: number | null;
+      /** Заполняется по мере ввода, поэтому может быть неполным (§6). */
+      bombWords: readonly string[];
+    })
+  | (TurnCore & WithBombWords & { state: 'HANDOVER_TO_EXPLAINER' })
+  | (TurnCore &
+      WithBombWords & {
+        state: 'EXPLAINER_SETUP';
+        revealedAt: number | null;
+        /** null до выбора; по истечении таймера фиксируется NORMAL (§6). */
+        tempo: Tempo | null;
+        disarmedBombWord: string | null;
+      })
+  | (TurnCore & WithBombWords & WithTempo & { state: 'HANDOVER_TO_JUDGE' })
+  | (TurnCore &
+      WithBombWords &
+      WithTempo & {
+        state: 'JUDGE_SETUP';
+        /** Шторка списка ловушек у судьи (§6 экран 3). */
+        revealedAt: number | null;
+      })
+  | (TurnCore &
+      WithBombWords &
+      WithTempo &
+      WithHits & {
+        state: 'RUNNING';
+        /** Момент нажатия «Старт»; таймер темпа идёт от него (§6). */
+        startedAt: number;
+      })
+  | (TurnCore &
+      WithBombWords &
+      WithTempo &
+      WithHits & {
+        state: 'RESULT';
+        outcome: TurnOutcome;
+        /** Начисления §8, уже с множителями темпа и финала. */
+        pointsExplaining: number;
+        pointsTrapping: number;
+      });
+
+/** Список состояний выводится из Turn, чтобы они не разошлись (§15). */
+export type TurnState = Turn['state'];
+
+/** Ход в конкретном состоянии: TurnInState<'RUNNING'>. */
+export type TurnInState<S extends TurnState> = Extract<Turn, { state: S }>;
+
+/** Завершённый ход — единственное, что попадает в историю партии. */
+export type FinishedTurn = TurnInState<'RESULT'>;
+
+// ─── Партия ──────────────────────────────────────────────────────────────
+
+/** §12: в раунде каждая команда делает ровно один ход. */
+export type Round = {
+  number: number;
+  turns: readonly FinishedTurn[];
+};
+
+/** Состояние команды внутри одной партии: обнуляется с каждой новой (§4 п.5). */
+export type TeamGameState = {
+  /** §8: никогда не меньше нуля. */
+  balance: number;
+  /** §10 п.1: тай-брейк при равном счёте перед финалом. */
+  bombHitsSuffered: number;
+  /** §10 п.4: из этих слов берётся слово-реванш. */
+  failedWords: readonly string[];
+  /** §9: некупленные карты остаются между раундами. */
+  curseOffer: CurseOffer;
+  /** §4: позиция в очереди объясняющих, по кругу. */
+  nextExplainerIndex: number;
+};
+
+/** §11: одна серия тай-брейка — по блиц-ходу на команду. */
+export type BlitzTurn = {
+  team: TeamId;
+  explainer: number;
+  /** Таймер блица идёт от старта хода (§6, отметки времени). */
+  startedAt: number | null;
+  /** Показанные слова, включая пропущенные: они сгорают (§11). */
+  shownWords: readonly string[];
+  guessedWords: readonly string[];
+};
+
+export type BlitzRound = {
+  number: number;
+  turns: readonly BlitzTurn[];
+};
+
+/** §15: состояния партии. */
+export type GameStage = 'SETUP' | 'ROUND' | 'FINAL' | 'BLITZ' | 'FINISHED';
+
+/** Итог партии; 'DRAW' — ничья после двух серий блица (§11). */
+export type GameResult = TeamId | 'DRAW';
+
+export type Game = {
+  gameMode: GameMode;
+  wordPackId: string;
+  stage: GameStage;
+  /** Номер текущего раунда, от 1 до roundsTotal (§5). */
+  round: number;
+  /** §4 п.4: кто ходит первым по итогам монетки. */
+  firstTeam: TeamId;
+  teamStates: ByTeam<TeamGameState>;
+  currentTurn: Turn | null;
+  rounds: readonly Round[];
+  /** §10 п.1: кто объясняет первым в финале — выбирает отстающая команда. */
+  finalFirstTeam: TeamId | null;
+  /** §11: не больше двух серий. */
+  blitzRounds: readonly BlitzRound[];
+  result: GameResult | null;
+};
+
+// ─── Вечер ───────────────────────────────────────────────────────────────
+
+/**
+ * §14: всё, что живёт в рамках вечера. Использованные слова сюда не входят —
+ * они переживают вечер и хранятся отдельно, по наборам.
+ */
+export type Session = {
+  teams: ByTeam<Team>;
+  /** §3.1: режим выбирается на вечер, между партиями его можно сменить. */
+  gameMode: GameMode;
+  wordPackId: string;
+  /** Счёт побед между командами за вечер (например, 3:2). */
+  wins: ByTeam<number>;
+  /** §9: колоды усложнений живут в рамках вечера. */
+  curseDecks: CurseDecks;
+  /** Текущая или последняя партия — источник «Продолжить» (§14). */
+  game: Game | null;
+};

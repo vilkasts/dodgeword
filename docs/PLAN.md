@@ -51,7 +51,7 @@
 
 ## Этап 2. Чистые правила игры (`src/game`)
 
-- [ ] **2.1. Типы домена (`types.ts`)**
+- [x] **2.1. Типы домена (`types.ts`)**
   **Что:** все типы из §2 как union/`type`: `GameMode`, `Tempo`, `TurnOutcome`, `TurnState`, `Team`, `Player` (номер + имя), `Turn`, `Round`, `Game`, `Session`, `Curse`, `CurseTier`, `CurseOffer`, `WordPack`… Идентификаторы — строго из §2, без синонимов.
   **Спека:** §2, §15; CLAUDE.md (типизация).
   **Готово, когда:** `typecheck` зелёный, ESLint-граница чистоты `src/game` не нарушена.
