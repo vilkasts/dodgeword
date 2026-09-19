@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+
+import { useTimer } from '@/hooks/use-timer';
 
 import { BombIcon } from '@/components/ui/bomb-icon';
 import { Button } from '@/components/ui/button';
@@ -19,11 +21,23 @@ const DEMO_MIN_PLAYERS = 2;
 const DEMO_MAX_PLAYERS = 8;
 const DEMO_REMAINING_SEC = 18;
 const DEMO_TOTAL_SEC = 30;
+const DEMO_LIVE_SEC = 30;
+const MS_IN_SECOND = 1000;
 
 const Index = () => {
   const { t } = useTranslation('main');
   const [playerCount, setPlayerCount] = useState(DEMO_MIN_PLAYERS);
   const [bombWord, setBombWord] = useState('');
+  const [deadlineAt, setDeadlineAt] = useState(() => Date.now() + DEMO_LIVE_SEC * MS_IN_SECOND);
+  const [expiredCount, setExpiredCount] = useState(0);
+
+  // Считаем срабатывания, чтобы проверить: колбэк истечения вызывается ровно раз.
+  const onExpire = useCallback(() => setExpiredCount((count) => count + 1), []);
+  const liveTimer = useTimer({ deadlineAt, onExpire });
+  const restartTimer = useCallback(
+    () => setDeadlineAt(Date.now() + DEMO_LIVE_SEC * MS_IN_SECOND),
+    [],
+  );
 
   return (
     <Screen isScrollable testID="gallery">
@@ -85,6 +99,23 @@ const Index = () => {
           remainingSec={DEMO_REMAINING_SEC}
           testID="gallery.timer"
           totalSec={DEMO_TOTAL_SEC}
+        />
+        <Text className="font-body-extrabold text-label text-cocoa">
+          ЖИВОЙ ТАЙМЕР (пункт 4.3) — сверните приложение и вернитесь
+        </Text>
+        <TimerBar
+          remainingSec={liveTimer.remainingSec}
+          testID="gallery.timer-live"
+          totalSec={DEMO_LIVE_SEC}
+        />
+        <Text className="font-body text-base text-cocoa" testID="gallery.timer-live-status">
+          {liveTimer.isExpired ? `Истёк, срабатываний: ${expiredCount}` : 'Идёт'}
+        </Text>
+        <Button
+          label="Запустить заново на 30 с"
+          testID="gallery.btn-timer-restart"
+          variant="secondary"
+          onPress={restartTimer}
         />
         <View className="flex-row items-center gap-2">
           <BombIcon />
