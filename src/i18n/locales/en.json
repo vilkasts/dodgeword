@@ -30,10 +30,11 @@
     "title": "What shall we call you?",
     "spin": "Spin again",
     "hint": "No custom names — it is more fun this way. Clash with the rivals and we respin for you.",
-    "next": "We will take it! Players next",
+    "next": "We will take it!",
     "teamNumber": "Team {{index}}",
-    "readyOne": "Team {{index}} is ready",
-    "readyBoth": "The rivals are ready"
+    "readyBoth": "The rivals are ready",
+    "approved": "APPROVED",
+    "toPlayers": "Players next"
   },
   "players": {},
   "setup": {},

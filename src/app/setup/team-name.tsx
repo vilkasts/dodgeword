@@ -3,8 +3,9 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { ApprovedStamp } from '@/components/setup/approved-stamp';
 import { NameReel } from '@/components/setup/name-reel';
-import { TeamReadyOverlay } from '@/components/setup/team-ready-overlay';
+import { VersusOverlay } from '@/components/setup/versus-overlay';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
@@ -48,8 +49,9 @@ const TeamNameScreen = () => {
     setSpinToken((token) => token + 1);
   }, [respinTeamName, team]);
 
-  // Празднование показывается поверх экрана, а переход происходит после него.
+  // Штамп «ПРИНЯТО» — обеим командам; после второй следом идёт экран мечей.
   const [isReadyShown, setIsReadyShown] = useState(false);
+  const [isVersusShown, setIsVersusShown] = useState(false);
 
   const onNext = useCallback(() => setIsReadyShown(true), []);
 
@@ -63,8 +65,8 @@ const TeamNameScreen = () => {
       return;
     }
 
-    router.push('/setup/players');
-  }, [router, teamOrder]);
+    setIsVersusShown(true);
+  }, [teamOrder]);
 
   if (setup === null) return null;
 
@@ -129,15 +131,21 @@ const TeamNameScreen = () => {
       </View>
 
       {isReadyShown && (
-        <TeamReadyOverlay
-          caption={
-            teamOrder + 1 < TEAMS_TOTAL ? t('readyOne', { index: teamOrder + 1 }) : t('readyBoth')
-          }
-          names={
-            teamOrder + 1 < TEAMS_TOTAL ? [name] : [setup.teams.FIRST.name, setup.teams.SECOND.name]
-          }
+        <ApprovedStamp
+          label={t('approved')}
           testID="team-name.overlay-ready"
           onDone={onReadyDone}
+        />
+      )}
+
+      {isVersusShown && (
+        <VersusOverlay
+          actionLabel={t('toPlayers')}
+          caption={t('readyBoth')}
+          firstName={setup.teams.FIRST.name}
+          secondName={setup.teams.SECOND.name}
+          testID="team-name.overlay-versus"
+          onNext={() => router.push('/setup/players')}
         />
       )}
     </Screen>
