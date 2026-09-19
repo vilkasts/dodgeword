@@ -16,7 +16,16 @@
  *   —        один сид даёт один и тот же порядок; тасование не теряет карт
  */
 
-import type { Curse, CurseDeck, CurseDecks, CurseId, CurseOffer, CurseTier } from './types';
+import { GameConfig } from './config';
+import type {
+  ActiveCurse,
+  Curse,
+  CurseDeck,
+  CurseDecks,
+  CurseId,
+  CurseOffer,
+  CurseTier,
+} from './types';
 
 /**
  * Категория каждой карты (§9, таблица). Mapped-тип по CurseId обязывает
@@ -190,3 +199,128 @@ export const returnCurseOfferToDecks = (offer: CurseOffer, decks: CurseDecks): C
   2: discardCurse(decks[2], offer[2].id),
   3: discardCurse(decks[3], offer[3].id),
 });
+
+// ─── Покупки (§9 «Прочие покупки», §8, §12) ──────────────────────────────
+
+/** Причина отказа; текст подбирает UI через i18next, как в traps.ts. */
+export type PurchaseError =
+  | 'NOT_ENOUGH_POINTS'
+  | 'CURSE_ALREADY_BOUGHT'
+  | 'EXTRA_TRAPS_LIMIT'
+  | 'ALREADY_DISARMED'
+  | 'LOCKED_UNTIL_ROUND'
+  | 'LETTERS_REQUIRED';
+
+/**
+ * Результат покупки. Функции чистые, поэтому UI зовёт их и для того, чтобы
+ * понять, активна ли кнопка (SHOP-09), и для самой покупки.
+ */
+export type PurchaseResult<TPurchase> =
+  { isAllowed: true; purchase: TPurchase } | { isAllowed: false; error: PurchaseError };
+
+const refuse = <T>(error: PurchaseError): PurchaseResult<T> => ({ isAllowed: false, error });
+
+/** §9: сколько букв выбирает покупатель при покупке карты. */
+export const requiredLetterCount = (id: CurseId): number => {
+  if (id === 'FORBIDDEN_LETTER') return GameConfig.curseParams.forbiddenLetterCount;
+  if (id === 'TWO_LETTERS') return GameConfig.curseParams.twoLettersCount;
+
+  return 0;
+};
+
+export type CursePurchaseInput = {
+  curse: Curse;
+  /** Выбранные буквы для FORBIDDEN_LETTER/TWO_LETTERS, иначе пусто (SHOP-05). */
+  letters: readonly string[];
+  balance: number;
+  round: number;
+  /** §9: не больше одного усложнения за ход. */
+  hasBoughtCurse: boolean;
+};
+
+export type CursePurchase = {
+  activeCurse: ActiveCurse;
+  price: number;
+  /** §8: списывается сразу и не возвращается, чем бы ход ни кончился. */
+  balanceAfter: number;
+};
+
+/** §9, SHOP-04/05/09: покупка усложнения. */
+export const buyCurse = ({
+  curse,
+  letters,
+  balance,
+  round,
+  hasBoughtCurse,
+}: CursePurchaseInput): PurchaseResult<CursePurchase> => {
+  if (round < GameConfig.unlocksAtRound.shop) return refuse('LOCKED_UNTIL_ROUND');
+  if (hasBoughtCurse) return refuse('CURSE_ALREADY_BOUGHT');
+
+  const price = cursePrice(curse);
+
+  if (price > balance) return refuse('NOT_ENOUGH_POINTS');
+  if (letters.length !== requiredLetterCount(curse.id)) return refuse('LETTERS_REQUIRED');
+
+  return {
+    isAllowed: true,
+    purchase: {
+      activeCurse: { curse, letters },
+      price,
+      balanceAfter: balance - price,
+    },
+  };
+};
+
+export type ExtraTrapInput = {
+  balance: number;
+  /** Сколько полей уже докуплено в этом ходу. */
+  extraTraps: number;
+  round: number;
+};
+
+export type SimplePurchase = {
+  price: number;
+  balanceAfter: number;
+};
+
+/** §9, SHOP-08: докупка одного поля ловушки, до maxExtraTraps за ход. */
+export const buyExtraTrap = ({
+  balance,
+  extraTraps,
+  round,
+}: ExtraTrapInput): PurchaseResult<SimplePurchase> => {
+  if (round < GameConfig.unlocksAtRound.shop) return refuse('LOCKED_UNTIL_ROUND');
+  if (extraTraps >= GameConfig.maxExtraTraps) return refuse('EXTRA_TRAPS_LIMIT');
+
+  const price = GameConfig.extraTrapPrice;
+
+  if (price > balance) return refuse('NOT_ENOUGH_POINTS');
+
+  return { isAllowed: true, purchase: { price, balanceAfter: balance - price } };
+};
+
+export type DisarmInput = {
+  balance: number;
+  round: number;
+  /** §6 экран 2: не больше одного разминирования за ход. */
+  hasDisarmed: boolean;
+};
+
+/**
+ * §6 экран 2, §9: разминирование покупает объясняющая команда, с 4-го раунда.
+ * Живёт здесь, а не в автомате хода: проверки те же, что у остальных покупок.
+ */
+export const buyDisarm = ({
+  balance,
+  round,
+  hasDisarmed,
+}: DisarmInput): PurchaseResult<SimplePurchase> => {
+  if (round < GameConfig.unlocksAtRound.disarm) return refuse('LOCKED_UNTIL_ROUND');
+  if (hasDisarmed) return refuse('ALREADY_DISARMED');
+
+  const price = GameConfig.disarmPrice;
+
+  if (price > balance) return refuse('NOT_ENOUGH_POINTS');
+
+  return { isAllowed: true, purchase: { price, balanceAfter: balance - price } };
+};
