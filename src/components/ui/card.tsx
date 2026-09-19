@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import { View } from 'react-native';
 
-type CardVariant = 'default' | 'highlighted';
+type CardVariant = 'default' | 'highlighted' | 'accent';
 type CardTilt = 'none' | 'left' | 'right';
 
 type CardProps = {
@@ -16,11 +16,14 @@ type CardProps = {
 const shadowOffsetByVariant: Record<CardVariant, string> = {
   default: 'translate-x-0.75 translate-y-0.75',
   highlighted: 'translate-x-1 translate-y-1',
+  accent: 'translate-x-0.75 translate-y-0.75',
 };
 
 const surfaceByVariant: Record<CardVariant, string> = {
   default: 'border-2 bg-card',
   highlighted: 'border-3 bg-cream',
+  // Персиковая подложка — карточка недоигранной партии (макет Main).
+  accent: 'border-2 bg-peach',
 };
 
 const rotationByTilt: Record<CardTilt, string> = {

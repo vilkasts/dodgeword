@@ -1,10 +1,29 @@
 {
-  "common": {},
+  "common": {
+    "comingSoon": "This screen is still in the works",
+    "back": "Back"
+  },
   "main": {
     "tagline": "One wrong word and — boom! 💥 no hard feelings",
     "newGame": "New game",
     "continue": "Continue",
-    "settings": "Settings"
+    "settings": "Settings",
+    "eveningScore": "TONIGHT’S SCORE",
+    "unfinishedGame": "GAME UNFINISHED!",
+    "lastGame": "LAST GAME",
+    "roundProgress": "round {{round}} of {{total}}",
+    "gameScore": "{{first}} {{firstScore}} : {{secondScore}} {{second}}",
+    "turnOf": "{{team}} are up — {{player}} explains",
+    "gameOver": "Game over",
+    "continueGame": "Continue game",
+    "newSession": "New evening",
+    "cancel": "Cancel",
+    "newGameConfirmTitle": "Start a new game?",
+    "newGameConfirmMessage": "The current game will be lost.",
+    "newGameConfirmAccept": "Start over",
+    "newSessionConfirmTitle": "Start a new evening?",
+    "newSessionConfirmMessage": "Teams, names and tonight’s score will be reset. Used words stay.",
+    "newSessionConfirmAccept": "New evening"
   },
   "team-name": {},
   "players": {},
