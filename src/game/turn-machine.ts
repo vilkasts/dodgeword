@@ -9,8 +9,10 @@
 
 import { GameConfig } from './config';
 import { buyDisarm } from './shop';
+import { scoreBombHit, scoreTurnEnd } from './scoring';
+import type { TurnScore } from './scoring';
 import type { PurchaseError, SimplePurchase } from './shop';
-import type { GameMode, Tempo, Turn, TurnInState } from './types';
+import type { GameMode, Tempo, Turn, TurnInState, TurnOutcome } from './types';
 
 const MS_IN_SECOND = 1000;
 
@@ -247,4 +249,158 @@ export const advanceIfExpired = (
   if (!isExpired(turn, gameMode, now)) return turn;
 
   return advanceTurn(turn);
+};
+
+// ─── Ход и завершающие события (§6 экран 3, §8) ──────────────────────────
+
+/**
+ * Что нужно знать, чтобы посчитать итог хода (§8).
+ *
+ * Баланс объясняющей команды берётся **на начало хода**: в EASY штрафы
+ * обрезаются нулём, и результат зависит от того, с чего команда начала.
+ */
+export type TurnContext = {
+  gameMode: GameMode;
+  isFinalRound: boolean;
+  explainingBalanceAtStart: number;
+};
+
+/** Ход после события и начисление, которое это событие принесло. */
+export type TurnEvent = {
+  turn: Turn;
+  score: TurnScore;
+};
+
+const NO_SCORE: TurnScore = { explainingDelta: 0, trappingDelta: 0 };
+
+/** §8, EASY: баланс объясняющей команды после `hits` подрывов. */
+const balanceAfterHits = (startBalance: number, hits: number): number =>
+  Math.max(0, startBalance - hits * GameConfig.easyBombPenaltyPoints);
+
+/** §8, EASY: суммарное начисление за все подрывы хода. */
+const easyHitsScore = (hits: number, startBalance: number): TurnScore => ({
+  explainingDelta: balanceAfterHits(startBalance, hits) - startBalance,
+  trappingDelta: hits * GameConfig.bombHitReward,
+});
+
+/** §6 экран 3: «Старт» — с этого момента идёт таймер темпа. */
+export const startTurn = (
+  turn: TurnInState<'JUDGE_SETUP'>,
+  now: number,
+): TurnInState<'RUNNING'> => ({
+  ...turn,
+  state: 'RUNNING',
+  startedAt: now,
+  hitBombWords: [],
+  wrongGuesses: 0,
+});
+
+/** Собирает итог хода: подрывы EASY плюс начисление за завершающее событие. */
+const finishTurn = (
+  turn: TurnInState<'RUNNING'>,
+  outcome: TurnOutcome,
+  { gameMode, isFinalRound, explainingBalanceAtStart }: TurnContext,
+): TurnEvent => {
+  const endScore = scoreTurnEnd({ gameMode, outcome, tempo: turn.tempo, isFinalRound });
+
+  // Подрывы начисляются отдельно только в EASY: в остальных режимах подрыв
+  // и есть завершающее событие, его уже посчитал scoreTurnEnd (§8).
+  const hitsScore = GameConfig.modes[gameMode].bombEndsTurn
+    ? NO_SCORE
+    : easyHitsScore(turn.hitBombWords.length, explainingBalanceAtStart);
+
+  const total: TurnScore = {
+    explainingDelta: hitsScore.explainingDelta + endScore.explainingDelta,
+    trappingDelta: hitsScore.trappingDelta + endScore.trappingDelta,
+  };
+
+  return {
+    turn: {
+      ...turn,
+      state: 'RESULT',
+      outcome,
+      pointsExplaining: total.explainingDelta,
+      pointsTrapping: total.trappingDelta,
+    },
+    score: endScore,
+  };
+};
+
+/**
+ * §6 экран 3: судья коснулся ловушки.
+ *
+ * EASY — ловушка гаснет, ход продолжается (JUDGE-04); остальные режимы —
+ * ход завершается немедленно (JUDGE-03). Повторное касание погашенной
+ * ловушки и касание неизвестного слова ничего не меняют (§12).
+ */
+export const hitBombWord = (
+  turn: TurnInState<'RUNNING'>,
+  bombWord: string,
+  context: TurnContext,
+): TurnEvent => {
+  const isKnown = turn.bombWords.includes(bombWord);
+  const isAlreadyHit = turn.hitBombWords.includes(bombWord);
+
+  if (!isKnown || isAlreadyHit) return { turn, score: NO_SCORE };
+
+  const hitTurn: TurnInState<'RUNNING'> = {
+    ...turn,
+    hitBombWords: [...turn.hitBombWords, bombWord],
+  };
+
+  if (GameConfig.modes[context.gameMode].bombEndsTurn) {
+    return finishTurn(hitTurn, 'BOMB_HIT', context);
+  }
+
+  // EASY: штраф считается от баланса на момент подрыва, а не от начального.
+  const balanceNow = balanceAfterHits(context.explainingBalanceAtStart, turn.hitBombWords.length);
+
+  return { turn: hitTurn, score: scoreBombHit(balanceNow) };
+};
+
+/** §6 экран 3: «Угадали!» — слово засчитано даже после подрывов в EASY. */
+export const guessWord = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent =>
+  finishTurn(turn, 'GUESSED', context);
+
+/** §6 экран 3: «Время вышло» — ручная фиксация досрочно. */
+export const timeoutTurn = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent =>
+  finishTurn(turn, 'TIMEOUT', context);
+
+/** §9: усложнение «Три попытки» активно в этом ходу. */
+export const hasGuessLimit = (turn: Turn): boolean =>
+  turn.activeCurse?.curse.id === 'THREE_GUESSES';
+
+/**
+ * §9, JUDGE-07: неверный вариант при усложнении «Три попытки».
+ * Третий промах завершает ход как TIMEOUT.
+ */
+export const registerWrongGuess = (
+  turn: TurnInState<'RUNNING'>,
+  context: TurnContext,
+): TurnEvent => {
+  if (!hasGuessLimit(turn)) return { turn, score: NO_SCORE };
+
+  const wrongGuesses = turn.wrongGuesses + 1;
+  const missedTurn: TurnInState<'RUNNING'> = { ...turn, wrongGuesses };
+
+  if (wrongGuesses >= GameConfig.curseParams.threeGuessesAttempts) {
+    return finishTurn(missedTurn, 'TIMEOUT', context);
+  }
+
+  return { turn: missedTurn, score: NO_SCORE };
+};
+
+/**
+ * §6, JUDGE-06/08: таймер истёк — ход завершается сам. Это не событие таймера,
+ * а вопрос «при этом `now` ход ещё идёт?», поэтому сворачивание приложения
+ * на любое время даёт тот же результат, что непрерывная работа.
+ */
+export const finishIfExpired = (
+  turn: TurnInState<'RUNNING'>,
+  context: TurnContext,
+  now: number,
+): TurnEvent => {
+  if (!isExpired(turn, context.gameMode, now)) return { turn, score: NO_SCORE };
+
+  return finishTurn(turn, 'TIMEOUT', context);
 };
