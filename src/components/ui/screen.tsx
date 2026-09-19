@@ -8,8 +8,10 @@ type ScreenProps = {
   isScrollable?: boolean;
 };
 
-// Отступ экрана из DESIGN.md «Сквозные правила экранов».
-const SCREEN_PADDING = 24;
+// Отступ экрана из DESIGN.md «Сквозные правила экранов». Экспортируется,
+// потому что накладываемые слои позиционируются от края экрана, а замеры
+// содержимого (onLayout) идут от внутренней рамки — разница ровно в него.
+export const SCREEN_PADDING = 24;
 // contentContainerStyle не принимает className — отсюда инлайн с константой.
 const SCROLL_CONTENT_PADDING = { padding: SCREEN_PADDING };
 

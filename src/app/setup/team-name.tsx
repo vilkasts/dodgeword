@@ -2,14 +2,16 @@ import { useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ApprovedStamp } from '@/components/setup/approved-stamp';
 import { NameReel } from '@/components/setup/name-reel';
 import { VersusOverlay } from '@/components/setup/versus-overlay';
+import { AnimalIcon } from '@/components/ui/animal-icon';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
-import { Screen } from '@/components/ui/screen';
+import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
 import { TEAM_NAME_LISTS, shortTeamName } from '@/game';
 import type { TeamId } from '@/game';
 import { useGameStore } from '@/store/game-store';
@@ -24,6 +26,8 @@ const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
 // чем два синхронных колеса. Правый крутится дольше и проматывает больше слов.
 const ADJECTIVE_SPIN = { steps: 12, durationMs: 1050 };
 const NOUN_SPIN = { steps: 17, durationMs: 1500 };
+const ANIMAL_SIZE = 108;
+const ANIMAL_FADE_MS = 260;
 
 /** Название — «прилагательное + существительное»; барабанам нужны позиции обоих слов. */
 const wordIndexes = (name: string): { adjective: number; noun: number } => {
@@ -164,15 +168,27 @@ const TeamNameScreen = () => {
 
         <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
 
-        {/* Свободная зона: печать «ПРИНЯТО» встаёт ровно по её центру. */}
+        {/* Свободная зона: зверь команды, а печать «ПРИНЯТО» ляжет поверх него. */}
         <View
-          className="flex-1"
+          className="flex-1 items-center justify-center"
           onLayout={(event) => {
             const { y, height } = event.nativeEvent.layout;
 
-            setFreeArea({ top: y, height });
+            // onLayout меряет от внутренней рамки экрана, а слой печати лежит
+            // от его края — без этой поправки печать вставала выше зверя.
+            setFreeArea({ top: y + SCREEN_PADDING, height });
           }}
-        />
+        >
+          {!isSpinning && (
+            <Animated.View entering={FadeIn.duration(ANIMAL_FADE_MS)} key={settledName}>
+              <AnimalIcon
+                noun={shortTeamName(settledName)}
+                size={ANIMAL_SIZE}
+                testID="team-name.animal"
+              />
+            </Animated.View>
+          )}
+        </View>
 
         <Button
           isDisabled={isSpinning}

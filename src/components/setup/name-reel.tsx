@@ -1,4 +1,4 @@
-import { type FC, useEffect, useRef, useState } from 'react';
+import { type FC, useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -78,6 +78,14 @@ export const NameReel: FC<NameReelProps> = ({
     onSettledRef.current = onSettled;
   }, [onSettled]);
 
+  /**
+   * Worklet не может читать ref: он захватывает замыкание по значению при
+   * создании и не видит более поздних присваиваний. Поэтому за ним идёт
+   * **стабильная** функция, а ref читается уже на JS-потоке — иначе после
+   * смены команды барабан звал бы колбэк, созданный для прежней.
+   */
+  const notifySettled = useCallback(() => onSettledRef.current?.(), []);
+
   useEffect(() => {
     if (lastToken.current === spinToken) return;
 
@@ -90,12 +98,10 @@ export const NameReel: FC<NameReelProps> = ({
       (isFinished) => {
         'worklet';
 
-        if (isFinished === true && onSettledRef.current !== undefined) {
-          runOnJS(onSettledRef.current)();
-        }
+        if (isFinished === true) runOnJS(notifySettled)();
       },
     );
-  }, [durationMs, items, spinSteps, spinToken, targetIndex, travel]);
+  }, [durationMs, items, notifySettled, spinSteps, spinToken, targetIndex, travel]);
 
   // Лента строится так, что при travel = 0 в центре стоит первое слово
   // прокрутки, а при travel = SPIN_STEPS × ROW_HEIGHT — искомое.
