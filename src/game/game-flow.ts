@@ -218,3 +218,48 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
     },
   };
 };
+
+// ─── Финал «Реванш» (§10) ────────────────────────────────────────────────
+
+/**
+ * §10 п.1, FINAL-01/02: кто выбирает, какая команда объясняет в финале первой.
+ * Отстающая по очкам; при равном счёте — с меньшим числом подрывов;
+ * при полном равенстве решает монетка (`random` аргументом).
+ */
+export const finalChooser = (game: Game, random: () => number): TeamId => {
+  const first = game.teamStates.FIRST;
+  const second = game.teamStates.SECOND;
+
+  if (first.balance !== second.balance) {
+    return first.balance < second.balance ? 'FIRST' : 'SECOND';
+  }
+
+  if (first.bombHitsSuffered !== second.bombHitsSuffered) {
+    return first.bombHitsSuffered < second.bombHitsSuffered ? 'FIRST' : 'SECOND';
+  }
+
+  return random() < 0.5 ? 'FIRST' : 'SECOND';
+};
+
+/**
+ * §10 п.1: выбор зафиксирован — финал открывает названная команда.
+ * Порядок ходов финала отличается от остальных раундов только этим.
+ */
+export const setFinalOrder = (game: Game, explainingFirst: TeamId): Game => ({
+  ...game,
+  stage: 'FINAL',
+  finalFirstTeam: explainingFirst,
+});
+
+/**
+ * §10 п.4, FINAL-05/06: слово-реванш — случайное из слов, на которых команда
+ * провалилась в этой партии. Провалов не было — null, команда получит обычное
+ * новое слово из набора (это уже дело word-selection.ts).
+ */
+export const revengeWordFor = (state: TeamGameState, random: () => number): string | null => {
+  const { failedWords } = state;
+
+  if (failedWords.length === 0) return null;
+
+  return failedWords[Math.floor(random() * failedWords.length)] ?? null;
+};
