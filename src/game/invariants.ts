@@ -16,7 +16,7 @@
 
 import { GameConfig } from './config';
 import { trapsForRound } from './game-flow';
-import { normalizeBombWord } from './traps';
+import { normalizeWord } from './traps';
 import type { GameMode, Game, Turn } from './types';
 
 export type InvariantCode =
@@ -63,11 +63,11 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
 
   if (turn.state === 'SHOP' || turn.state === 'HANDOVER_TO_EXPLAINER') return violations;
 
-  const target = normalizeBombWord(turn.targetWord);
+  const target = normalizeWord(turn.targetWord);
   const seen = new Set<string>();
 
   for (const bombWord of turn.bombWords) {
-    const normalized = normalizeBombWord(bombWord);
+    const normalized = normalizeWord(bombWord);
 
     if (normalized === target) {
       violations.push(violation('BOMB_WORD_IS_TARGET', `Ловушка совпадает со словом: ${bombWord}`));

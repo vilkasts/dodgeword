@@ -23,7 +23,7 @@ export type BombWordValidation =
   { isValid: true; bombWord: string } | { isValid: false; error: BombWordError };
 
 /** §6: нижний регистр, пробелы по краям обрезаются (TRAP-04). */
-export const normalizeBombWord = (raw: string): string => raw.trim().toLowerCase();
+export const normalizeWord = (raw: string): string => raw.trim().toLowerCase();
 
 export type BombWordInput = {
   raw: string;
@@ -41,7 +41,7 @@ export const validateBombWord = ({
   targetWord,
   existingBombWords,
 }: BombWordInput): BombWordValidation => {
-  const bombWord = normalizeBombWord(raw);
+  const bombWord = normalizeWord(raw);
 
   if (bombWord.length === 0) return { isValid: false, error: 'EMPTY' };
 
@@ -52,11 +52,11 @@ export const validateBombWord = ({
     return { isValid: false, error: 'TOO_LONG' };
   }
 
-  if (bombWord === normalizeBombWord(targetWord)) {
+  if (bombWord === normalizeWord(targetWord)) {
     return { isValid: false, error: 'SAME_AS_TARGET' };
   }
 
-  if (existingBombWords.some((existing) => normalizeBombWord(existing) === bombWord)) {
+  if (existingBombWords.some((existing) => normalizeWord(existing) === bombWord)) {
     return { isValid: false, error: 'DUPLICATE' };
   }
 
@@ -72,4 +72,4 @@ export const validateBombWord = ({
  * поэтому здесь остаётся только нормализация и отсев пустот.
  */
 export const collectBombWords = (fields: readonly string[]): readonly string[] =>
-  fields.map(normalizeBombWord).filter((bombWord) => bombWord.length > 0);
+  fields.map(normalizeWord).filter((bombWord) => bombWord.length > 0);

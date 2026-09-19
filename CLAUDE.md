@@ -35,7 +35,7 @@ Import direction, top-down, only via the `@/` alias:
 src/app (expo-router routes, thin)
   → src/components, src/hooks, src/store, src/i18n
 src/store (zustand)  → src/game, src/storage
-src/storage          → src/game (types only)
+src/storage          → src/game (types and pure functions)
 src/game             → nothing platform-specific
 ```
 

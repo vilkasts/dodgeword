@@ -1,5 +1,7 @@
-import { StorageKeys } from './keys';
 import { loadJson, removeJson, saveJson } from './json-store';
+import { StorageKeys } from './keys';
+
+import { normalizeWord } from '@/game';
 
 /**
  * Использованные слова набора (§14): помнятся независимо от партий и вечеров,
@@ -13,8 +15,9 @@ const USED_WORDS_VERSION = 1;
 const isWordList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-/** Та же нормализация, что у ловушек (§6): нижний регистр, без крайних пробелов. */
-const normalizeWord = (word: string): string => word.trim().toLowerCase();
+// Нормализация берётся из правил (§6), а не повторяется здесь: слово,
+// помеченное использованным, должно сравниваться ровно так же, как его
+// сравнивает подбор слов, иначе «Море» и «море» разойдутся.
 
 export const getUsedWords = async (packId: string): Promise<ReadonlySet<string>> => {
   const words = await loadJson(StorageKeys.usedWords(packId), USED_WORDS_VERSION, isWordList);

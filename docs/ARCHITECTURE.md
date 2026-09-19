@@ -54,7 +54,7 @@
 ```
 src/app (маршруты)  →  src/components, src/hooks, src/store, src/i18n
 src/store           →  src/game, src/storage
-src/storage         →  src/game (только типы)
+src/storage         →  src/game (типы и чистые функции)
 src/game            →  НИЧЕГО платформенного (ни React, ни RN, ни expo-*, ни storage, ни store)
 ```
 
