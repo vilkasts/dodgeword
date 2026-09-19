@@ -7,14 +7,18 @@
  * а не готовый Turn.
  */
 
-import { GameConfig } from './config';
-import { createCurseOffer } from './shop';
+import { GameConfig, MS_IN_SECOND } from './config';
+import { createCurseOffer, returnCurseOfferToDecks } from './shop';
 import type {
+  BlitzRound,
+  BlitzTurn,
   ByTeam,
   CurseDecks,
   FinishedTurn,
   Game,
+  GameResult,
   Round,
+  Session,
   Team,
   TeamGameState,
   TeamId,
@@ -262,4 +266,105 @@ export const revengeWordFor = (state: TeamGameState, random: () => number): stri
   if (failedWords.length === 0) return null;
 
   return failedWords[Math.floor(random() * failedWords.length)] ?? null;
+};
+
+// ─── Блиц и итог партии (§11, §14) ───────────────────────────────────────
+
+/** §11: блиц-ход начинается, когда объясняющий нажал «Начали». */
+export const startBlitzTurn = (team: TeamId, explainer: number, now: number): BlitzTurn => ({
+  team,
+  explainer,
+  startedAt: now,
+  shownWords: [],
+  guessedWords: [],
+});
+
+/** §11: следующее слово. Пропущенное сгорает — оно остаётся в показанных. */
+export const showBlitzWord = (turn: BlitzTurn, word: string): BlitzTurn => ({
+  ...turn,
+  shownWords: [...turn.shownWords, word],
+});
+
+/** §11: «Угадали» — засчитывается текущее (последнее показанное) слово. */
+export const guessBlitzWord = (turn: BlitzTurn): BlitzTurn => {
+  const current = turn.shownWords[turn.shownWords.length - 1];
+
+  if (current === undefined || turn.guessedWords.includes(current)) return turn;
+
+  return { ...turn, guessedWords: [...turn.guessedWords, current] };
+};
+
+/** §11, BLITZ-03: по blitzWordPoints за угаданное слово. */
+export const blitzScore = (turn: BlitzTurn): number =>
+  turn.guessedWords.length * GameConfig.blitzWordPoints;
+
+/** §11: дедлайн блиц-хода; null — ход ещё не начат. */
+export const blitzDeadlineAt = (turn: BlitzTurn): number | null =>
+  turn.startedAt === null ? null : turn.startedAt + GameConfig.blitzDurationSec * MS_IN_SECOND;
+
+/** §11, BLITZ-04: ход кончается по таймеру или после последнего слова лимита. */
+export const isBlitzTurnOver = (turn: BlitzTurn, now: number): boolean => {
+  const deadlineAt = blitzDeadlineAt(turn);
+  const isTimeUp = deadlineAt !== null && now >= deadlineAt;
+
+  return isTimeUp || turn.shownWords.length >= GameConfig.blitzWordsMax;
+};
+
+/** §11, BLITZ-05: победитель серии блица; null — снова поровну. */
+export const blitzRoundWinner = (round: BlitzRound): TeamId | null => {
+  const first = round.turns.find((turn) => turn.team === 'FIRST');
+  const second = round.turns.find((turn) => turn.team === 'SECOND');
+
+  if (first === undefined || second === undefined) return null;
+
+  const firstScore = blitzScore(first);
+  const secondScore = blitzScore(second);
+
+  if (firstScore === secondScore) return null;
+
+  return firstScore > secondScore ? 'FIRST' : 'SECOND';
+};
+
+/**
+ * §11, §12: итог партии. null означает «нужна ещё серия блица»:
+ * балансы равны, а сыгранные серии победителя не выявили.
+ */
+export const resolveGame = (game: Game): GameResult | null => {
+  const first = game.teamStates.FIRST.balance;
+  const second = game.teamStates.SECOND.balance;
+
+  if (first !== second) return first > second ? 'FIRST' : 'SECOND';
+
+  const lastRound = game.blitzRounds[game.blitzRounds.length - 1];
+  const winner = lastRound === undefined ? null : blitzRoundWinner(lastRound);
+
+  if (winner !== null) return winner;
+
+  // §11: больше двух серий не бывает — дальше объявляется ничья.
+  return game.blitzRounds.length >= GameConfig.blitzMaxSeries ? 'DRAW' : null;
+};
+
+export const finishGame = (game: Game, result: GameResult): Game => ({
+  ...game,
+  stage: 'FINISHED',
+  result,
+});
+
+/**
+ * §14, FINAL-07: партия закрыта — счёт вечера растёт у победителя (ничья его
+ * не двигает, §11), а карты витрин возвращаются в колоды вечера, иначе за
+ * несколько партий категории опустеют (см. returnCurseOfferToDecks).
+ */
+export const applyGameToSession = (session: Session, game: Game): Session => {
+  const withFirst = returnCurseOfferToDecks(game.teamStates.FIRST.curseOffer, session.curseDecks);
+  const curseDecks = returnCurseOfferToDecks(game.teamStates.SECOND.curseOffer, withFirst);
+  // Ничья и недоигранная партия счёт вечера не двигают (§11).
+  const winner = game.result === 'FIRST' || game.result === 'SECOND' ? game.result : null;
+
+  return {
+    ...session,
+    curseDecks,
+    game,
+    wins: winner === null ? session.wins : { ...session.wins, [winner]: session.wins[winner] + 1 },
+  };
 };

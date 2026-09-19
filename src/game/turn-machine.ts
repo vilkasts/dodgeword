@@ -7,14 +7,12 @@
  * приложения перестаёт быть особым случаем (§6, JUDGE-08).
  */
 
-import { GameConfig } from './config';
+import { GameConfig, MS_IN_SECOND } from './config';
 import { buyDisarm } from './shop';
 import { scoreBombHit, scoreTurnEnd } from './scoring';
 import type { TurnScore } from './scoring';
 import type { PurchaseError, SimplePurchase } from './shop';
 import type { GameMode, Tempo, Turn, TurnInState, TurnOutcome } from './types';
-
-const MS_IN_SECOND = 1000;
 
 /** Состояния, из которых ведёт простой переход «дальше» (§15). */
 type AdvanceableState =

@@ -144,3 +144,9 @@ export const GameConfig: GameConfigShape = {
     duelMode: false,
   },
 };
+
+/**
+ * Единица времени, а не число правил: конфиг хранит длительности в секундах,
+ * а отметки времени приходят в миллисекундах (Date.now).
+ */
+export const MS_IN_SECOND = 1000;
