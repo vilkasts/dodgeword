@@ -46,6 +46,7 @@
 - **Юнит-тест-раннеры** — решение: без юнит-тестов; позже e2e на **Maestro**.
 - **Аналитика, реклама, crash-репортеры** — §14; приложение не запрашивает ни одного **опасного** разрешения: диалогов у пользователя нет. Единственное, что попадает в манифест Android, — `VIBRATE` от `expo-haptics` (обычное разрешение, выдаётся при установке молча).
 - **`expo-blur`** — заслонка «передай телефон» это отдельный экран, не размытие.
+- **`react-native-draggable-flatlist` и аналоги** — перестановка игроков написана своя на Reanimated + Gesture Handler (`src/components/setup/player-list.tsx`): карточек не больше пяти, а библиотека потребовала бы отдать ей прокрутку экрана и перестроить экран под список.
 
 ---
 
@@ -78,64 +79,69 @@ src/game            →  НИЧЕГО платформенного (ни React, 
 
 ## 4. Структура папок
 
+Дерево — фактическое (сверено 2026-09-20). Пустых «планируемых» папок здесь нет: чего нет в дереве, того нет в проекте.
+
 ```
 dodgeword/
 ├── app.json                  # конфиг Expo: имя, bundle id, plugins; опасных разрешений — ноль
 ├── eas.json                  # профили сборки EAS: development / preview / production
 ├── babel.config.js           # nativewind/babel (jsxImportSource) — не «чистить»
-├── metro.config.js           # withNativeWind — не «чистить»
-├── tailwind.config.js        # ЕДИНСТВЕННОЕ место дизайн-токенов (цвета, шрифты)
+├── metro.config.js           # withNativeWind (+ inlineRem: 16) — не «чистить»
+├── tailwind.config.js        # ЕДИНСТВЕННОЕ место дизайн-токенов (цвета, шрифты, радиусы)
 ├── assets/
-│   ├── word-packs/           # наборы слов: JSON в бандле, отдельно от локалей интерфейса
-│   └── team-names.json       # слова для названий команд и имён игроков: id → формы (§4); переедет в локали
-├── docs/
-│   ├── GAME_RULES.md         # правила игры — источник истины
-│   └── ARCHITECTURE.md       # этот файл
+│   ├── team-names.json       # слова названий команд и имён игроков: id → { plural, singular } (§4); переедет в локали
+│   └── word-packs/
+│       ├── classic.json      # базовый набор, бесплатный
+│       └── movies.json       # ⚠ заглушка тематического набора: закрыт до покупки (§14.1)
+├── docs/                     # PLAN (основной документ), GAME_RULES, HOW_TO_PLAY, SCENARIOS, DESIGN, этот файл
 └── src/
     ├── global.css            # @tailwind base/components/utilities
     ├── app/                  # МАРШРУТЫ expo-router. Тонкие: собрать экран, дёрнуть store
-    │   ├── _layout.tsx       #   корень: провайдеры (БД, i18n), Stack
+    │   ├── _layout.tsx       #   корень: шрифты, i18n, GestureHandlerRootView, Stack
     │   ├── index.tsx         #   главный экран
+    │   ├── settings.tsx      #   заглушка (PLAN 8.2)
     │   ├── setup/            #   подготовка партии (§4)
-    │   ├── game/             #   экраны хода — по одному на состояние автомата §15:
-    │   │                     #   trap-setup, handover, explainer, judge, result
-    │   ├── stats.tsx         #   итоги вечера: счёт побед, звания (§14)
-    │   └── settings.tsx
-    ├── game/                 # ЧИСТЫЕ правила игры (см. слой 3). Планируемый состав:
-    │   │                     #   types.ts      — Game, Turn, Team, TurnState… (§2)
-    │   │                     #   config.ts     — GameConfig + дефолты §3, раскрытие §5
-    │   │                     #   scoring.ts    — подсчёт очков §8
-    │   │                     #   turn-machine.ts — автомат §15
-    │   │                     #   traps.ts      — валидация ловушек §6
-    │   │                     #   shop.ts       — магазин §9
-    │   │                     #   word-selection.ts — подбор слов, реванш §10
-    │   │                     #   invariants.ts — проверки §12
-    │   │                     #   index.ts      — публичный вход
-    │   ├── .gitkeep
+    │   │   ├── team-name.tsx #     барабаны названий, печать «ПРИНЯТО», экран мечей
+    │   │   ├── players.tsx   #     состав, имена, перестановка карточек
+    │   │   └── mode.tsx      #     режим, набор и сложность, жребий
+    │   └── game/index.tsx    #   заглушка: экраны хода — этап 6 (§15)
+    ├── game/                 # ЧИСТЫЕ правила игры (слой 3), без React и платформы
+    │   ├── types.ts          #   Game, Turn, Team, Player, TurnState… (§2)
+    │   ├── config.ts         #   GameConfig: все числа правил (§3)
+    │   ├── content-locks.ts  #   что закрыто до покупки и какие сложности разрешены (§14.1)
+    │   ├── game-flow.ts      #   партия: раунды, финал, блиц (§5, §10, §11)
+    │   ├── invariants.ts     #   проверки §12
+    │   ├── name-lists.ts     #   разбор assets/team-names.json + списки для барабанов
+    │   ├── names.ts          #   сборка названий и имён из идентификаторов (§4)
+    │   ├── scoring.ts        #   подсчёт очков §8
+    │   ├── shop.ts           #   магазин и колоды усложнений §9
+    │   ├── traps.ts          #   валидация ловушек §6
+    │   ├── turn-machine.ts   #   автомат хода §15
+    │   ├── word-packs.ts     #   реестр наборов слов + проверка формы
+    │   ├── word-selection.ts #   подбор слова, сложности, реванш (§10, §14)
+    │   └── index.ts          #   публичный вход
     ├── storage/              # ВСЁ хранение: тонкий слой над AsyncStorage
     │   ├── keys.ts           #   все ключи хранилища в одном месте
     │   ├── json-store.ts     #   версионированные JSON-хелперы; повреждённое = отсутствующее
+    │   ├── session.ts        #   снимок вечера → «Продолжить» (§14)
+    │   ├── settings.ts       #   язык, режим по умолчанию, флаг покупки (§14.1)
     │   ├── used-words.ts     #   использованные слова по наборам + сброс (§14)
-    │   ├── session.ts        #   (планируется, PLAN.md п.6) снимок партии → «Продолжить»
     │   └── index.ts          #   публичный вход; AsyncStorage напрямую не трогает никто
-    ├── store/                # zustand: game-store (текущая партия), settings-store
-    ├── components/           # переиспользуемый UI без бизнес-логики
-    │   └── ui/               #   примитивы: button, timer-display, balance-badge…
-    ├── hooks/                # обще-прикладные хуки: use-timer (по timestamp, §6)…
-    └── i18n/                 # инициализация i18next
-        └── locales/          #   ru.json, en.json — плоские namespace по экранам
+    ├── store/game-store.ts   # zustand: вечер, черновик подготовки, действия хода; единственное место с Math.random/Date.now
+    ├── components/
+    │   ├── ui/               #   примитивы: screen, button, card, chip, input, stepper, dropdown,
+    │   │                     #   timer-bar, stamp-frame, back-button, animal-icon + иконки-SVG
+    │   │                     #   (arrow-left, bomb, cat, check, chevron, close, dice, lock, sword, undo)
+    │   │                     #   svg-colors.ts — единственное место палитры вне tailwind.config.js
+    │   │                     #   animal-shapes.ts — ГЕНЕРИРУЕТСЯ скриптом из превью-канваса
+    │   ├── main/             #   карточки главного экрана
+    │   └── setup/            #   экраны подготовки: барабан имён, печать, слой мечей,
+    │                         #   карточка и список игроков, карточка режима, кнопка-монета,
+    │                         #   предложение дополнения
+    ├── hooks/                # use-app-fonts (шрифты + сплэш), use-timer (§6, от timestamp),
+    │                         # use-haptics (единственная точка тактильного отклика)
+    └── i18n/                 # index.ts + locales/{ru,en}.json — все тексты интерфейса
 ```
-
-**Куда класть новое:**
-
-- Правило игры / формула / проверка → `src/game/<модуль>.ts`
-- Чтение/запись хранилища → `src/storage/<модуль>.ts` (новый ключ — в `keys.ts`)
-- Экран → `src/app/...` (маршрут) + крупные куски в `src/components`
-- Цвет/размер/шрифт → `tailwind.config.js`
-- Надпись → `src/i18n/locales/ru.json` + `en.json`
-- Число из правил игры → `src/game/config.ts`
-
----
 
 ## 5. Конвенции кода
 
