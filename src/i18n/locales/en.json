@@ -153,7 +153,28 @@
       }
     }
   },
-  "trap-setup": {},
+  "trap-setup": {
+    "explaining": "{{team}} explain",
+    "wordLabel": "word for team {{team}}",
+    "hint": "What will {{player}} blurt out first? Mine it!",
+    "hintTeam": "What will the rivals blurt out first? Mine it!",
+    "fieldPlaceholder": "one more nasty word…",
+    "curseChip": "Curse bought: {{curse}}",
+    "next": "Mines ready — pass the phone",
+    "reveal": {
+      "title": "The word is behind the gate",
+      "note": "Open it and start mining. The rivals are looking away right now, right?",
+      "button": "Show the word",
+      "secret": "secret!"
+    },
+    "errors": {
+      "TOO_LONG": "Too long",
+      "MULTIPLE_WORDS": "One word per field",
+      "DUPLICATE": "That bomb word is already there",
+      "SAME_AS_TARGET": "That is the word itself",
+      "EMPTY": "Empty"
+    }
+  },
   "handover": {
     "passTo": "Pass the phone to team",
     "explains": "{{player}} explains",

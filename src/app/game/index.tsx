@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { HandoverStep } from '@/components/game/handover-step';
 import { RoundBanner } from '@/components/game/round-banner';
 import { ShopStep } from '@/components/game/shop-step';
+import { TrapSetupStep } from '@/components/game/trap-setup-step';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { isFirstTurnOfRound, roundUnlock } from '@/game';
@@ -35,6 +36,8 @@ const GameScreen = () => {
   const advance = useGameStore((state) => state.advance);
   const buyCurse = useGameStore((state) => state.buyCurse);
   const buyExtraTrap = useGameStore((state) => state.buyExtraTrap);
+  const reveal = useGameStore((state) => state.reveal);
+  const setBombWords = useGameStore((state) => state.setBombWords);
   // Прочитанная подсказка живёт до конца раунда и только в памяти экрана:
   // §14 запрещает хранить что-либо сверх снимка партии, а перечитать баннер
   // после перезапуска — не потеря.
@@ -59,6 +62,31 @@ const GameScreen = () => {
         onStart={() => setReadBannerRound(game.round)}
       />
     ) : null;
+
+  if (session !== null && game !== null && turn !== null && turn.state === 'TRAP_SETUP') {
+    // §6: ловушки вписывает A, слово принадлежит ходу B — подписи берут обе команды.
+    const explaining = session.teams[turn.explainingTeam];
+
+    return (
+      <>
+        <TrapSetupStep
+          activeCurse={turn.activeCurse}
+          explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
+          explainingTeam={explaining}
+          extraTraps={turn.extraTraps}
+          isRevealed={turn.revealedAt !== null}
+          round={turn.round}
+          targetWord={turn.targetWord}
+          trappingState={game.teamStates[turn.trappingTeam]}
+          trappingTeam={session.teams[turn.trappingTeam]}
+          onChangeBombWords={setBombWords}
+          onNext={advance}
+          onReveal={reveal}
+        />
+        {bannerLayer}
+      </>
+    );
+  }
 
   if (session !== null && game !== null && turn !== null && turn.state === 'SHOP') {
     return (
@@ -95,7 +123,7 @@ const GameScreen = () => {
     );
   }
 
-  // Остальные состояния хода — пункты 6.4…6.7 плана. Заглушка держит
+  // Остальные состояния хода — пункты 6.5…6.7 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>
