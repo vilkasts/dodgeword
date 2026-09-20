@@ -11,6 +11,7 @@ import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
 import { Dropdown } from '@/components/ui/dropdown';
 import { Screen } from '@/components/ui/screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import {
   TEAM_NAME_LISTS,
   WORD_PACKS,
@@ -132,20 +133,17 @@ const ModeScreen = () => {
   return (
     <Screen isScrollable testID="setup-mode">
       <View className="flex-1 gap-3.5">
-        <View className="flex-row items-start gap-3">
-          <BackButton
-            accessibilityLabel={tCommon('back')}
-            testID="setup.btn-back"
-            onPress={onBack}
-          />
-
-          <View className="flex-1 gap-1">
-            <Text className="font-body-extrabold text-label text-cocoa">
-              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-            </Text>
-            <Text className="font-display text-display-md text-ink">{t('title')}</Text>
-          </View>
-        </View>
+        <ScreenHeader
+          action={
+            <BackButton
+              accessibilityLabel={tCommon('back')}
+              testID="setup.btn-back"
+              onPress={onBack}
+            />
+          }
+          label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+          title={t('title')}
+        />
 
         {MODES.map((mode, index) => (
           <ModeCard

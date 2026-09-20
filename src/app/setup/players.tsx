@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Cat } from '@/components/ui/cat';
 import { Screen } from '@/components/ui/screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import { Stepper } from '@/components/ui/stepper';
 import { GameConfig, TEAM_NAME_LISTS, playerDisplayName, teamDisplayName } from '@/game';
 import type { TeamId } from '@/game';
@@ -101,23 +102,19 @@ const PlayersScreen = () => {
   return (
     <Screen isScrollable testID="players">
       <View className="flex-1 gap-4">
-        <View className="flex-row items-start gap-3">
-          <BackButton
-            accessibilityLabel={tCommon('back')}
-            testID="players.btn-back"
-            onPress={onBack}
-          />
-
-          <View className="flex-1 gap-1">
-            <Text className="font-body-extrabold text-label text-cocoa">
-              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-            </Text>
-            {/* Название — приложение после «команде», в именительном падеже (§4). */}
-            <Text className="font-display text-display-md text-ink" testID="players.team-title">
-              {t('title', { team: teamDisplayName(TEAM_NAME_LISTS, draftTeam) })}
-            </Text>
-          </View>
-        </View>
+        {/* Название — приложение после «команде», в именительном падеже (§4). */}
+        <ScreenHeader
+          action={
+            <BackButton
+              accessibilityLabel={tCommon('back')}
+              testID="players.btn-back"
+              onPress={onBack}
+            />
+          }
+          label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+          title={t('title', { team: teamDisplayName(TEAM_NAME_LISTS, draftTeam) })}
+          titleTestID="players.team-title"
+        />
 
         <Card testID="players.count-card">
           <View className="flex-row items-center justify-between">

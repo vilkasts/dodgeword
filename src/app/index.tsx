@@ -8,7 +8,7 @@ import { GameStatusCard } from '@/components/main/game-status-card';
 import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
 import { Screen } from '@/components/ui/screen';
-import { GameConfig, TEAM_NAME_LISTS, teamShortName } from '@/game';
+import { GameConfig, TEAM_NAME_LISTS, teamDisplayName } from '@/game';
 import type { Session } from '@/game';
 import { explainerLabel, useGameStore } from '@/store/game-store';
 
@@ -80,10 +80,10 @@ const Index = () => {
 
         {session !== null && (
           <EveningScoreCard
-            firstName={teamShortName(TEAM_NAME_LISTS, session.teams.FIRST)}
+            firstName={teamDisplayName(TEAM_NAME_LISTS, session.teams.FIRST)}
             firstWins={session.wins.FIRST}
             label={t('eveningScore')}
-            secondName={teamShortName(TEAM_NAME_LISTS, session.teams.SECOND)}
+            secondName={teamDisplayName(TEAM_NAME_LISTS, session.teams.SECOND)}
             secondWins={session.wins.SECOND}
             testID="main.evening-score"
           />
@@ -101,7 +101,7 @@ const Index = () => {
               pending === null
                 ? t('gameOver')
                 : t('turnOf', {
-                    team: teamShortName(
+                    team: teamDisplayName(
                       TEAM_NAME_LISTS,
                       session.teams[pending.currentTurn?.explainingTeam ?? 'FIRST'],
                     ),
@@ -109,9 +109,9 @@ const Index = () => {
                   })
             }
             score={t('gameScore', {
-              first: teamShortName(TEAM_NAME_LISTS, session.teams.FIRST),
+              first: teamDisplayName(TEAM_NAME_LISTS, session.teams.FIRST),
               firstScore: game.teamStates.FIRST.balance,
-              second: teamShortName(TEAM_NAME_LISTS, session.teams.SECOND),
+              second: teamDisplayName(TEAM_NAME_LISTS, session.teams.SECOND),
               secondScore: game.teamStates.SECOND.balance,
             })}
             testID="main.result-card"

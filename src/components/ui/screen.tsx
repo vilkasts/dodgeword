@@ -1,5 +1,12 @@
 import type { FC, ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Тон экрана: заслонка передачи телефона целиком медовая (DESIGN.md). */
@@ -25,6 +32,10 @@ export const SCREEN_PADDING = 24;
 // flexGrow держит короткий экран прежним: распорка `flex-1` работает, кнопка
 // остаётся внизу; прокрутка включается только когда содержимое переросло экран.
 const SCROLL_CONTENT_PADDING = { flexGrow: 1, padding: SCREEN_PADDING };
+const FILL = { flex: 1 };
+// iOS сам экран не поднимает — без этого клавиатура закрывает нижние поля и
+// кнопку (в раунде 5 полей ловушек семь). На Android это делает система.
+const KEYBOARD_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : undefined;
 
 // Единственный способ держать контент вне выреза и системных полос.
 // Вырезы — рантайм-значения устройства, классами не выражаются: это то самое
@@ -48,18 +59,27 @@ export const Screen: FC<ScreenProps> = ({
       }}
       testID={testID}
     >
-      {isScrollable ? (
-        // Отступ уезжает внутрь прокрутки: ScrollView режет по своим границам,
-        // а тени-«наклейки» и наклон карточек выходят за габариты элементов.
-        <ScrollView
-          contentContainerStyle={SCROLL_CONTENT_PADDING}
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
-      ) : (
-        <View className="flex-1 p-6">{children}</View>
-      )}
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={FILL}>
+        {isScrollable ? (
+          // Отступ уезжает внутрь прокрутки: ScrollView режет по своим границам,
+          // а тени-«наклейки» и наклон карточек выходят за габариты элементов.
+          <ScrollView
+            contentContainerStyle={SCROLL_CONTENT_PADDING}
+            // Касание по кнопке при открытой клавиатуре иначе съедается первым
+            // тапом, который её закрывает.
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          // Касание мимо полей убирает клавиатуру; accessible=false — обёртка
+          // не должна становиться отдельным элементом для скринридера.
+          <Pressable accessible={false} className="flex-1 p-6" onPress={Keyboard.dismiss}>
+            {children}
+          </Pressable>
+        )}
+      </KeyboardAvoidingView>
     </View>
   );
 };

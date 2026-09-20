@@ -13,7 +13,7 @@ import {
   cursePrice,
   buyExtraTrap as mayBuyExtraTrap,
   requiredLetterCount,
-  teamShortName,
+  teamDisplayName,
 } from '@/game';
 import type { ActiveCurse, CurseTier, Team, TeamGameState } from '@/game';
 
@@ -107,7 +107,7 @@ export const ShopStep: FC<ShopStepProps> = ({
     <>
       <ShopScreen
         balanceLabel={t('balance', {
-          team: teamShortName(TEAM_NAME_LISTS, team),
+          team: teamDisplayName(TEAM_NAME_LISTS, team),
           points: t('points', { count: teamState.balance }),
         })}
         boughtLabel={

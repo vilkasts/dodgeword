@@ -154,25 +154,30 @@
     }
   },
   "trap-setup": {
-    "explaining": "{{team}} explain",
+    "roundLabel": "ROUND {{round}}",
+    "mining": "{{team}} are mining",
+    "forTeam": "a word for team «{{team}}»",
     "wordLabel": "word for team {{team}}",
     "hint": "What will {{player}} blurt out first? Mine it!",
     "hintTeam": "What will the rivals blurt out first? Mine it!",
     "fieldPlaceholder": "one more nasty word…",
+    "counter": "mines: {{done}} of {{total}}",
+    "emptyOk": "Fewer is fine — empty fields do not count.",
     "curseChip": "Curse bought: {{curse}}",
     "next": "Mines ready — pass the phone",
     "reveal": {
-      "title": "The word is behind the gate",
-      "note": "Open it and start mining. The rivals are looking away right now, right?",
-      "button": "Show the word",
-      "secret": "secret!"
+      "note": "There is no word here — it opens in a card just like this one on the next screen, together with the fields for mines.",
+      "button": "We are ready — show the word",
+      "secret": "secret!",
+      "tease": "Hold on — are you really on team «{{team}}»?",
+      "timerNote": "Hardcore mode: the moment you open the word, you get {{seconds}} seconds for all the mines."
     },
     "errors": {
-      "TOO_LONG": "Too long",
-      "MULTIPLE_WORDS": "One word per field",
-      "DUPLICATE": "That bomb word is already there",
-      "SAME_AS_TARGET": "That is the word itself",
-      "EMPTY": "Empty"
+      "TOO_LONG": "too long",
+      "MULTIPLE_WORDS": "one word",
+      "DUPLICATE": "already there",
+      "SAME_AS_TARGET": "that is the word",
+      "EMPTY": "empty"
     }
   },
   "handover": {
@@ -233,5 +238,11 @@
       "close": "Close",
       "soon": "Purchases are coming in the next update."
     }
+  },
+  "quit": {
+    "title": "End this game?",
+    "note": "The score of this game is lost. The evening score stays — wins already played are counted, and a new game can start right away.",
+    "confirm": "End the game",
+    "close": "Keep playing"
   }
 }

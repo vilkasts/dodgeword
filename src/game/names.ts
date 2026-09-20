@@ -86,10 +86,6 @@ export const teamDisplayName = (lists: TeamNameLists, identity: TeamIdentity): s
     .trim();
 };
 
-/** §4: короткая форма для чипов и счёта — одно существительное («Барсуки»). */
-export const teamShortName = (lists: TeamNameLists, identity: TeamIdentity): string =>
-  lists.nouns[identity.nounId]?.plural ?? '';
-
 /**
  * §4 п.2: имя игрока — зверь его команды и номер: «Барсук 1». Номер закреплён
  * за игроком на весь вечер, зверь следует за названием команды.

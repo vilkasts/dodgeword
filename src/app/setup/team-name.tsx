@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import {
   TEAM_ADJECTIVE_IDS,
   TEAM_ADJECTIVE_TEXTS,
@@ -186,24 +187,20 @@ const TeamNameScreen = () => {
   return (
     <Screen testID="team-name">
       <View className="flex-1 gap-4">
-        <View className="flex-row items-start gap-3">
-          <BackButton
-            accessibilityLabel={tCommon('back')}
-            testID="team-name.btn-back"
-            onPress={onBack}
-          />
-
-          <View className="flex-1 gap-1">
-            <Text className="font-body-extrabold text-label text-cocoa">
-              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-            </Text>
-            {/* Чья очередь — крупно: мелкий чип в углу игроки не замечали. */}
-            <Text className="font-display text-display-md text-ink" testID="team-name.team-title">
-              {t('teamNumber', { index: teamOrder + 1 })}
-            </Text>
-            <Text className="font-body text-base text-cocoa">{t('title')}</Text>
-          </View>
-        </View>
+        {/* Чья очередь — крупно: мелкий чип в углу игроки не замечали. */}
+        <ScreenHeader
+          action={
+            <BackButton
+              accessibilityLabel={tCommon('back')}
+              testID="team-name.btn-back"
+              onPress={onBack}
+            />
+          }
+          label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+          subtitle={t('title')}
+          title={t('teamNumber', { index: teamOrder + 1 })}
+          titleTestID="team-name.team-title"
+        />
 
         <Card testID="team-name.reels" variant="highlighted">
           <View className="flex-row gap-3">

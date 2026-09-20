@@ -1,17 +1,32 @@
 import type { FC, ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { SecretCard } from '@/components/game/secret-card';
+import { SpoilerVeil } from '@/components/game/spoiler-veil';
 import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
 
 type RevealGateProps = {
   /** §2 RevealGate: раскрыта ли шторка; приходит из `turn.revealedAt` экрана. */
   isRevealed: boolean;
-  title: string;
+  /** Заголовок шторки; null — экран уже назвал происходящее в своей шапке. */
+  title: string | null;
   note: string;
+  /**
+   * Вторая строка под первой — предупреждение про таймер (HARDCORE, §3.1).
+   * null — в этом режиме таймера нет и предупреждать не о чем.
+   */
+  timerNote: string | null;
   buttonLabel: string;
-  /** Надпись на чипе рубашки — «секретно!». */
+  /** Надпись на печати рубашки — «секретно!». */
   secretLabel: string;
+  /**
+   * Фраза-проверка под плёнкой: «Так, а ты точно из команды „Ленивые Коты“?».
+   * До касания — рябящий прямоугольник, после — вопрос.
+   */
+  teaseText: string;
   testID: string;
   /**
    * Секрет **функцией**, а не узлом: узел вычислился бы у вызывающего и до
@@ -22,52 +37,103 @@ type RevealGateProps = {
 };
 
 const CAT_SIZE = 110;
-/** Рубашка: точки вместо слова. Блюр из макета не воспроизводим — см. PLAN 6.1.2. */
-const SECRET_PLACEHOLDER = '• • •';
+
+/** Растворение, а не щелчок: глаз успевает увидеть, что слой уходит. */
+const VEIL_FADE_MS = 220;
 
 /**
  * Шторка (§6, «правило шторки»): любой экран с секретом открывается скрытым,
  * показывает его только явное касание, и от этого момента (`revealedAt`)
  * считаются все таймеры экрана — TRAP-08, EXPL-01, JUDGE-01.
  *
- * Сам момент фиксирует экран через `reveal()` в store: шторка тупая, она
- * лишь сообщает о касании.
+ * Дальше ведёт только кнопка. Касание по карточке растворяет плёнку и
+ * показывает проверку «ты точно из нужной команды?» — отклик есть, а секрет
+ * не раскрывается случайным тыком.
  */
 export const RevealGate: FC<RevealGateProps> = ({
   isRevealed,
   title,
   note,
+  timerNote,
   buttonLabel,
   secretLabel,
+  teaseText,
   testID,
   children,
   onReveal,
 }) => {
+  const [isTeaseShown, setTeaseShown] = useState(false);
+  const veilOpacity = useSharedValue(1);
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veilOpacity.get() }));
+
+  const toggleTease = (): void => {
+    const isNextShown = !isTeaseShown;
+    setTeaseShown(isNextShown);
+    // `.set()`, а не `.value =`: React Compiler считает shared value неизменяемым
+    // в теле компонента и присваивание через `.value` отвергает линтом.
+    veilOpacity.set(withTiming(isNextShown ? 0 : 1, { duration: VEIL_FADE_MS }));
+  };
+
   if (isRevealed) return <>{children()}</>;
 
   return (
-    <View className="items-center gap-4" testID={testID}>
-      <Cat mood="covered" size={CAT_SIZE} />
+    // Кнопка прижата к низу, как на всех экранах: палец ждёт её там, а не
+    // посреди экрана, где она оказывалась бы на разной высоте от содержимого.
+    <View className="flex-1 gap-4" testID={testID}>
+      <View className="flex-1 items-center justify-center gap-4">
+        <Cat mood="covered" size={CAT_SIZE} />
 
-      <View className="relative -rotate-1">
-        {/* Тень — отдельным слоем, как в card.tsx: box-shadow NativeWind не переживает. */}
-        <View className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 rounded-card-lg bg-ink" />
-        <View className="items-center rounded-card-lg border-2 border-ink bg-card px-12 py-10">
-          <Text className="font-display text-display-lg text-sand">{SECRET_PLACEHOLDER}</Text>
+        <Pressable className="w-full" testID={`${testID}-card`} onPress={toggleTease}>
+          <SecretCard>
+            <View className="relative w-full">
+              {/* Ширина ровно как у плёнки: текст, вылезший за её край, выдал бы
+                  вопрос ещё до касания. */}
+              <Text
+                className="w-9/10 self-center text-center font-body-bold text-body-xl text-ink"
+                numberOfLines={3}
+              >
+                {teaseText}
+              </Text>
+
+              {/* Плёнка поверх текста, а не стиль текста: фраза остаётся обычным
+                  Text и читается сразу, как только плёнка растворилась.
+                  Отрицательный inset равен padding карточки (px-6 py-6): слой
+                  совпадает с карточкой, и проценты плёнки считаются от неё. */}
+              <Animated.View
+                className="pointer-events-none absolute -inset-6 items-center justify-center"
+                style={veilStyle}
+              >
+                <SpoilerVeil />
+              </Animated.View>
+            </View>
+          </SecretCard>
+
+          {/* Печать висит всегда, в том числе под снятой плёнкой: она говорит не
+              «здесь что-то закрыто», а «этот экран не для чужих глаз». */}
+          <View className="absolute -bottom-3.5 right-4 rotate-2 rounded-full bg-ink px-3.5 py-1.5">
+            <Text className="font-body-extrabold text-body-sm text-butter">{secretLabel}</Text>
+          </View>
+        </Pressable>
+
+        <View className="items-center gap-1.5">
+          {title !== null && (
+            <Text className="text-center font-body-extrabold text-body-lg text-ink">{title}</Text>
+          )}
+          <Text className="text-center font-body text-sm text-cocoa">{note}</Text>
+          {/* Про время — томатным: в этой палитре таймеры и опасность одного
+              цвета (DESIGN.md), и предупреждение не теряется в сером тексте. */}
+          {timerNote !== null && (
+            <Text
+              className="text-center font-body-extrabold text-sm text-tomato-deep"
+              testID={`${testID}-timer-note`}
+            >
+              {timerNote}
+            </Text>
+          )}
         </View>
-        <View className="absolute -bottom-3.5 right-4 rotate-2 rounded-full bg-ink px-3.5 py-1.5">
-          <Text className="font-body-extrabold text-body-sm text-butter">{secretLabel}</Text>
-        </View>
       </View>
 
-      <View className="items-center gap-1.5">
-        <Text className="text-center font-body-extrabold text-body-lg text-ink">{title}</Text>
-        <Text className="text-center font-body text-sm text-cocoa">{note}</Text>
-      </View>
-
-      <View className="w-full">
-        <Button label={buttonLabel} testID={`${testID}-button`} onPress={onReveal} />
-      </View>
+      <Button label={buttonLabel} testID={`${testID}-button`} onPress={onReveal} />
     </View>
   );
 };

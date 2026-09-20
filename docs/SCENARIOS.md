@@ -9,7 +9,7 @@
 - Сквозные тестовые данные: команда **«Киты»** (игроки Дима, Аня) и команда **«Совы»** (игроки Лена, Макс). В описании хода: **A** — ловушечная команда, **B** — объясняющая (§6).
 - Недетерминизм (`random`, `now`) в `src/game` инъецируется аргументами (ARCHITECTURE §3) — в тестах подменяется сидом; сценарии со случайностью помечены 🎲.
 - Тексты кнопок в сценариях — по русской локали; в коде это ключи i18next, а элементы ищутся по `testID` (таблица в конце).
-- В **UI-строках** названия команд и имена игроков всегда в именительном падеже (правила §4): «передай телефон команде „Киты“», не «передай Китам». Проза самих сценариев может склонять свободно — это документация, не интерфейс.
+- В **UI-строках** названия команд показываются полностью, с прилагательным («Грозные Киты»), и всегда в именительном падеже (правила §4): «передай телефон команде „Киты“», не «передай Китам». Проза самих сценариев может склонять свободно — это документация, не интерфейс.
 - Пометка `⚠` — как в правилах: поведение предварительное.
 
 ---
@@ -153,18 +153,39 @@
 
 ---
 
+## 3.1. QUIT — досрочное завершение партии (UI-решение, не из правил)
+
+### QUIT-01. Крестик в шапке хода
+
+- **Дано:** идёт ход, открыт экран хода.
+- **Шаги:** нажать крестик слева в шапке.
+- **Ожидается:** модалка «Завершить партию?» с кнопкой «Завершить партию»; ход и введённые данные на месте.
+
+### QUIT-02. Подтверждение
+
+- **Шаги:** в модалке нажать «Завершить партию».
+- **Ожидается:** главный экран; недоигранной партии нет (кнопки «Продолжить» нет — LAUNCH-01/02); счёт вечера, названия команд и составы целы (§14); использованное слово остаётся использованным (WORDS-01).
+
+### QUIT-03. Отмена
+
+- **Шаги:** в модалке нажать крестик или коснуться мимо карточки.
+- **Ожидается:** возврат на тот же экран хода в прежнем состоянии: шторка раскрыта, если была раскрыта, введённые ловушки на месте, таймер Хардкора идёт от прежней отметки (INV-07).
+
+---
+
 ## 4. TRAP — экран ловушек (§3.1, §6 экран 1)
 
 ### TRAP-01. Отображение (Обычный/Лёгкий)
 
 - **Дано:** р1, режим NORMAL; Совы — A, слово «море».
-- **Ожидается:** «Раунд 1», 3 пустых поля, баланс Сов; слово скрыто шторкой (TRAP-08); **таймера нет**; кнопка «Далее» активируется, когда команда решила закончить (пустые поля допустимы — TRAP-03).
+- **Ожидается:** в шапке «РАУНД 1», «Минируют Хитрые Совы» и подпись «слово для команды „Грозные Киты“» (полные названия, §4), 3 пустых поля; баланса на экране нет (§6); слово скрыто шторкой (TRAP-08); **таймера нет**; кнопка «Далее» активируется, когда команда решила закончить (пустые поля допустимы — TRAP-03).
 
 ### TRAP-02. Таймер в Хардкоре — стартует с раскрытия слова
 
 - **Дано:** режим HARDCORE; экран ловушек открыт, слово ещё за шторкой.
 - **Шаги:** подождать 10 с, затем коснуться шторки.
 - **Ожидается:** до касания таймер не идёт; с момента раскрытия — отсчёт полных 45 с (`trapSetupDurationSec`) от timestamp раскрытия (`revealedAt`).
+- **И до касания:** под текстом шторки вторая строка томатным — «Режим „Хардкор“: как только откроете слово, на все мины будет 45 секунд» (`trap-setup.reveal-timer-note`). В остальных режимах этой строки нет.
 
 ### TRAP-03. Истечение таймера (Хардкор)
 
@@ -195,7 +216,7 @@
 ### TRAP-08. Шторка слова
 
 - **Дано:** экран ловушек только что открыт (после заслонки или магазина).
-- **Ожидается:** слово скрыто шторкой «Нажмите, чтобы увидеть слово»; поля ввода неактивны до раскрытия; касание раскрывает слово (и в HARDCORE запускает таймер — TRAP-02).
+- **Ожидается:** вместо слова — карточка, закрытая мутной плашкой (ни одной читаемой буквы), и печать «секретно!»; полей ввода на экране ещё нет (INV-09: секрет не рендерится до раскрытия). Касание по карточке слово **не** открывает: плашка растворяется и видно проверку «Так, а ты точно из команды „Хитрые Совы“?», повторное касание возвращает плёнку. Печать «секретно!» видна всё время, в том числе при показанной фразе. Слово открывает только кнопка «Мы готовы — открыть слово» внизу экрана — она же запускает таймер в HARDCORE (TRAP-02). Слово появляется в той же карточке, где была плашка.
 
 ---
 
@@ -560,19 +581,20 @@
 
 Конвенция: `<экран>.<элемент>[-<индекс|вариант>]`, kebab-case. Компоненты обязаны выставлять эти testID — по ним пишутся Maestro-флоу.
 
-| Экран            | testID                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Главный          | `main.btn-new-game`, `main.btn-continue`, `main.btn-settings`, `main.result-card`, `main.evening-score`, `main.btn-new-session`                                                                                                                                                                                                                                                                                          |
-| Название команды | `team-name.btn-back`, `team-name.team-title`, `team-name.wheel-adj`, `team-name.wheel-noun`, `team-name.btn-spin`, `team-name.result`, `team-name.animal`, `team-name.btn-next`, `team-name.overlay-ready`, `team-name.overlay-versus`, `team-name.overlay-versus-title`, `team-name.overlay-versus-animal-first`, `team-name.overlay-versus-animal-second`, `team-name.overlay-versus-back`                             |
-| Игроки           | `players.btn-back`, `players.team-title`, `players.list`, `players.count-minus`, `players.count-plus`, `players.card-<i>`, `players.name-<i>`, `players.name-<i>-input`, `players.reset-<i>`, `players.btn-next`                                                                                                                                                                                                         |
-| Режим и старт    | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.coin-hint`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted` |
-| Баннер раунда    | `round.banner-new-rules`                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Магазин          | `shop.round`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-buy`, `shop.btn-extra-trap`, `shop.btn-skip`, `shop.btn-next`, `shop.bought`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                                                                                                                                           |
-| Ловушки          | `trap-setup.round`, `trap-setup.explaining`, `trap-setup.balance`, `trap-setup.reveal`, `trap-setup.word`, `trap-setup.input-<i>`, `trap-setup.timer`, `trap-setup.curse-chip`, `trap-setup.btn-next`                                                                                                                                                                                                                                                                                       |
-| Заслонка         | `handover.btn-reveal`                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Объясняющий      | `explainer.reveal`, `explainer.word`, `explainer.trap-count`, `explainer.curse`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.btn-ready`                                                                                                                                                                                                                               |
-| Судья            | `judge.reveal`, `judge.tempo`, `judge.trap-<i>`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.btn-timeout`, `judge.guess-counter`                                                                                                                                                                                                                                                                       |
-| Итог хода        | `result.outcome`, `result.balance-a/b`, `result.btn-next`                                                                                                                                                                                                                                                                                                                                                                |
-| Финал            | `final.score`, `final.btn-pick-<team>`                                                                                                                                                                                                                                                                                                                                                                                   |
-| Блиц             | `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.timer`, `blitz.score`                                                                                                                                                                                                                                                                                                                                        |
-| Настройки        | `settings.btn-reset-pack-<id>`                                                                                                                                                                                                                                                                                                                                                                                           |
+| Экран             | testID                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Главный           | `main.btn-new-game`, `main.btn-continue`, `main.btn-settings`, `main.result-card`, `main.evening-score`, `main.evening-score-first`, `main.evening-score-second`, `main.btn-new-session`                                                                                                                                                                                                                                 |
+| Название команды  | `team-name.btn-back`, `team-name.team-title`, `team-name.wheel-adj`, `team-name.wheel-noun`, `team-name.btn-spin`, `team-name.result`, `team-name.animal`, `team-name.btn-next`, `team-name.overlay-ready`, `team-name.overlay-versus`, `team-name.overlay-versus-title`, `team-name.overlay-versus-animal-first`, `team-name.overlay-versus-animal-second`, `team-name.overlay-versus-back`                             |
+| Игроки            | `players.btn-back`, `players.team-title`, `players.list`, `players.count-minus`, `players.count-plus`, `players.card-<i>`, `players.name-<i>`, `players.name-<i>-input`, `players.reset-<i>`, `players.btn-next`                                                                                                                                                                                                         |
+| Режим и старт     | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.coin-hint`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted` |
+| Баннер раунда     | `round.banner-new-rules`                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Магазин           | `shop.round`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-buy`, `shop.btn-extra-trap`, `shop.btn-skip`, `shop.btn-next`, `shop.bought`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                                                                                                                                           |
+| Ловушки           | `trap-setup.btn-quit`, `trap-setup.title`, `trap-setup.reveal-timer-note`, `trap-setup.reveal-card`, `trap-setup.counter`, `trap-setup.reveal`, `trap-setup.word`, `trap-setup.input-<i>`, `trap-setup.timer`, `trap-setup.curse-chip`, `trap-setup.btn-next`                                                                                                                                                            |
+| Завершение партии | `quit-dialog`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                        |
+| Заслонка          | `handover.btn-reveal`                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Объясняющий       | `explainer.reveal`, `explainer.word`, `explainer.trap-count`, `explainer.curse`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.btn-ready`                                                                                                                                                                                                                               |
+| Судья             | `judge.reveal`, `judge.tempo`, `judge.trap-<i>`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.btn-timeout`, `judge.guess-counter`                                                                                                                                                                                                                                                                       |
+| Итог хода         | `result.outcome`, `result.balance-a/b`, `result.btn-next`                                                                                                                                                                                                                                                                                                                                                                |
+| Финал             | `final.score`, `final.btn-pick-<team>`                                                                                                                                                                                                                                                                                                                                                                                   |
+| Блиц              | `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.timer`, `blitz.score`                                                                                                                                                                                                                                                                                                                                        |
+| Настройки         | `settings.btn-reset-pack-<id>`                                                                                                                                                                                                                                                                                                                                                                                           |

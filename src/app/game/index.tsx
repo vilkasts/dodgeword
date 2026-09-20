@@ -9,7 +9,7 @@ import { ShopStep } from '@/components/game/shop-step';
 import { TrapSetupStep } from '@/components/game/trap-setup-step';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
-import { isFirstTurnOfRound, roundUnlock } from '@/game';
+import { GameConfig, isFirstTurnOfRound, roundUnlock, turnDeadlineAt } from '@/game';
 import type { Turn } from '@/game';
 import { useGameStore } from '@/store/game-store';
 
@@ -38,6 +38,14 @@ const GameScreen = () => {
   const buyExtraTrap = useGameStore((state) => state.buyExtraTrap);
   const reveal = useGameStore((state) => state.reveal);
   const setBombWords = useGameStore((state) => state.setBombWords);
+  const expireIfDue = useGameStore((state) => state.expireIfDue);
+  const discardGame = useGameStore((state) => state.discardGame);
+
+  // QUIT-02: партия отбрасывается целиком, вечер и счёт побед целы (§14).
+  const onQuit = (): void => {
+    discardGame();
+    router.replace('/');
+  };
   // Прочитанная подсказка живёт до конца раунда и только в памяти экрана:
   // §14 запрещает хранить что-либо сверх снимка партии, а перечитать баннер
   // после перезапуска — не потеря.
@@ -71,16 +79,19 @@ const GameScreen = () => {
       <>
         <TrapSetupStep
           activeCurse={turn.activeCurse}
+          deadlineAt={turnDeadlineAt(turn, session.gameMode)}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           extraTraps={turn.extraTraps}
+          hasTrapTimer={GameConfig.modes[session.gameMode].hasTrapSetupTimer}
           isRevealed={turn.revealedAt !== null}
           round={turn.round}
           targetWord={turn.targetWord}
-          trappingState={game.teamStates[turn.trappingTeam]}
           trappingTeam={session.teams[turn.trappingTeam]}
           onChangeBombWords={setBombWords}
+          onExpire={expireIfDue}
           onNext={advance}
+          onQuit={onQuit}
           onReveal={reveal}
         />
         {bannerLayer}

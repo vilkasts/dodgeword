@@ -1,7 +1,8 @@
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { TrapSetupScreen } from '@/components/game/trap-setup-screen';
 import type { BombWordField } from '@/components/game/trap-setup-screen';
 import {
@@ -9,15 +10,15 @@ import {
   TEAM_NAME_LISTS,
   bombWordCount,
   playerDisplayName,
-  teamShortName,
+  teamDisplayName,
   validateBombWord,
 } from '@/game';
-import type { ActiveCurse, Player, Team, TeamGameState } from '@/game';
+import type { ActiveCurse, Player, Team } from '@/game';
+import { useTimer } from '@/hooks/use-timer';
 
 type TrapSetupStepProps = {
-  /** §6: телефон у ловушечной команды — она вписывает ловушки и судит. */
+  /** §6: телефон у ловушечной команды — она минирует и судит. */
   trappingTeam: Team;
-  trappingState: TeamGameState;
   explainingTeam: Team;
   explainer: Player | null;
   round: number;
@@ -25,9 +26,17 @@ type TrapSetupStepProps = {
   extraTraps: number;
   activeCurse: ActiveCurse | null;
   isRevealed: boolean;
+  /** §6: момент истечения таймера ловушек; null — таймера нет (не HARDCORE или шторка закрыта). */
+  deadlineAt: number | null;
+  /** §3.1: держит ли этот режим таймер ловушек вообще — от этого зависит предупреждение под шторкой. */
+  hasTrapTimer: boolean;
   onReveal: () => void;
+  /** TRAP-03: время вышло — ход уходит дальше с тем, что успели ввести. */
+  onExpire: () => void;
   onChangeBombWords: (bombWords: readonly string[]) => void;
   onNext: () => void;
+  /** Крестик в шапке: партия отбрасывается целиком, вечер цел (QUIT-02). */
+  onQuit: () => void;
 };
 
 /**
@@ -39,7 +48,6 @@ type TrapSetupStepProps = {
  */
 export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   trappingTeam,
-  trappingState,
   explainingTeam,
   explainer,
   round,
@@ -47,13 +55,25 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   extraTraps,
   activeCurse,
   isRevealed,
+  deadlineAt,
+  hasTrapTimer,
   onReveal,
+  onExpire,
   onChangeBombWords,
   onNext,
+  onQuit,
 }) => {
   const { t } = useTranslation('trap-setup');
-  const { t: tRound } = useTranslation('round');
   const { t: tShop } = useTranslation('shop');
+  const { t: tQuit } = useTranslation('quit');
+  const [isQuitAsked, setQuitAsked] = useState(false);
+
+  // Хук держит ссылку на колбэк сам; стабильная обёртка не даёт таймеру
+  // перезапускаться на каждый набранный символ.
+  const { remainingSec } = useTimer({
+    deadlineAt,
+    onExpire: useCallback(() => onExpire(), [onExpire]),
+  });
 
   // §12: норма раунда плюс докупленное; разминирование — забота объясняющего.
   const fieldCount = bombWordCount({ round, extraTraps, isDisarmed: false });
@@ -83,6 +103,9 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
     };
   });
 
+  // TRAP-03: считаются только принятые поля — пустые и отклонённые не в счёт.
+  const acceptedCount = values.filter((_, index) => checkAt(index, values).isValid).length;
+
   const onChangeField = (index: number, value: string): void => {
     const next = values.map((current, i) => (i === index ? value : current));
 
@@ -98,35 +121,54 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
       : playerDisplayName(TEAM_NAME_LISTS, explainingTeam.nounId, explainer);
 
   return (
-    <TrapSetupScreen
-      balanceLabel={tShop('balance', {
-        team: teamShortName(TEAM_NAME_LISTS, trappingTeam),
-        points: tShop('points', { count: trappingState.balance }),
-      })}
-      curseLabel={
-        activeCurse === null
-          ? null
-          : t('curseChip', { curse: tShop(`curses.${activeCurse.curse.id}.name`) })
-      }
-      explainingLabel={t('explaining', {
-        team: teamShortName(TEAM_NAME_LISTS, explainingTeam),
-      })}
-      fieldPlaceholder={t('fieldPlaceholder')}
-      fields={fields}
-      hint={explainerName === null ? t('hintTeam') : t('hint', { player: explainerName })}
-      isRevealed={isRevealed}
-      maxLength={GameConfig.maxBombWordLength}
-      nextLabel={t('next')}
-      revealButtonLabel={t('reveal.button')}
-      revealNote={t('reveal.note')}
-      revealTitle={t('reveal.title')}
-      roundLabel={tRound('label', { round })}
-      secretLabel={t('reveal.secret')}
-      targetWord={targetWord}
-      wordLabel={t('wordLabel', { team: teamShortName(TEAM_NAME_LISTS, explainingTeam) })}
-      onChangeField={onChangeField}
-      onNext={onNext}
-      onReveal={onReveal}
-    />
+    <>
+      <TrapSetupScreen
+        counterLabel={t('counter', { done: acceptedCount, total: fieldCount })}
+        curseLabel={
+          activeCurse === null
+            ? null
+            : t('curseChip', { curse: tShop(`curses.${activeCurse.curse.id}.name`) })
+        }
+        emptyOkNote={t('emptyOk')}
+        fieldPlaceholder={t('fieldPlaceholder')}
+        forLabel={t('forTeam', { team: teamDisplayName(TEAM_NAME_LISTS, explainingTeam) })}
+        fields={fields}
+        hint={explainerName === null ? t('hintTeam') : t('hint', { player: explainerName })}
+        isRevealed={isRevealed}
+        maxLength={GameConfig.maxBombWordLength}
+        miningLabel={t('mining', { team: teamDisplayName(TEAM_NAME_LISTS, trappingTeam) })}
+        nextLabel={t('next')}
+        revealButtonLabel={t('reveal.button')}
+        revealNote={t('reveal.note')}
+        quitLabel={tQuit('confirm')}
+        revealTitle={null}
+        roundLabel={t('roundLabel', { round })}
+        secretLabel={t('reveal.secret')}
+        revealTimerNote={
+          hasTrapTimer ? t('reveal.timerNote', { seconds: GameConfig.trapSetupDurationSec }) : null
+        }
+        timer={
+          deadlineAt === null ? null : { remainingSec, totalSec: GameConfig.trapSetupDurationSec }
+        }
+        targetWord={targetWord}
+        teaseText={t('reveal.tease', { team: teamDisplayName(TEAM_NAME_LISTS, trappingTeam) })}
+        wordLabel={t('wordLabel', { team: teamDisplayName(TEAM_NAME_LISTS, explainingTeam) })}
+        onChangeField={onChangeField}
+        onNext={onNext}
+        onQuit={() => setQuitAsked(true)}
+        onReveal={onReveal}
+      />
+
+      {isQuitAsked && (
+        <QuitGameDialog
+          closeLabel={tQuit('close')}
+          confirmLabel={tQuit('confirm')}
+          note={tQuit('note')}
+          title={tQuit('title')}
+          onClose={() => setQuitAsked(false)}
+          onConfirm={onQuit}
+        />
+      )}
+    </>
   );
 };
