@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { GearIcon } from '@/components/ui/gear-icon';
-import { Screen } from '@/components/ui/screen';
+import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
 import { GameConfig, teamDisplayName } from '@/game';
 import type { Session } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
@@ -151,9 +151,14 @@ const Index = () => {
         )}
 
         {/* Пустая середина экрана: пока вечера нет, её занимает демка, дальше —
-            карточки счёта и партии, ради которых экран и существует. */}
+            карточки счёта и партии, ради которых экран и существует.
+
+            Отрицательные поля выводят её за отступы экрана: демка идёт от края
+            до края, и кот выходит из-за реальной грани, а не из-за рамки
+            компонента. Обрезка здесь же — иначе он был бы виден «за кулисами». */}
         <View
-          className="flex-1 items-center justify-center"
+          className="flex-1 items-center justify-center overflow-hidden"
+          style={{ marginHorizontal: -SCREEN_PADDING }}
           onLayout={(event) => {
             const { width, height } = event.nativeEvent.layout;
 
@@ -167,8 +172,6 @@ const Index = () => {
               availableHeight={demoBox.height}
               availableWidth={demoBox.width}
               labels={{
-                explaining: t('demo.explaining'),
-                targetWord: t('demo.targetWord'),
                 traps: t('demo.traps', { returnObjects: true }),
                 badge: t('demo.badge'),
               }}

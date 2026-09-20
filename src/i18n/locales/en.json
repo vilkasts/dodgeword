@@ -43,8 +43,6 @@
       "close": "Leave it as is"
     },
     "demo": {
-      "explaining": "EXPLAINING",
-      "targetWord": "CAT",
       "traps": ["mew", "fur", "claws", "tail", "whisker"],
       "badge": "Dodged it!"
     }

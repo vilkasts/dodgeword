@@ -1,14 +1,15 @@
 import type { FC } from 'react';
 import { Circle, Path, Svg } from 'react-native-svg';
 
-import { SVG_COLORS } from './svg-colors';
+import { CAT_COLORS, SVG_COLORS } from './svg-colors';
 
 /**
- * Эмоции кота — слоты из DESIGN.md «Кот-маскот». Пока есть два: подмигивает
- * (главный экран) и закрыл глаза лапами (заслонка — «не подглядываю»).
- * Остальные (ошарашенный, в колпаке) появятся вместе со своими экранами.
+ * Эмоции кота — слоты из DESIGN.md «Кот-маскот»: подмигивает (логотип),
+ * закрыл глаза лапами (заслонка — «не подглядываю»), смотрит в оба (демка),
+ * испугался (демка, момент, когда слово прошло впритирку) и стреляет глазами
+ * влево-вправо (демка, пауза на изломе тропы).
  */
-type CatMood = 'wink' | 'covered';
+type CatMood = 'wink' | 'covered' | 'open' | 'scared' | 'look-left' | 'look-right';
 /** Заливка морды: на медовой заслонке белый кот выглядит вырезанным из другого экрана. */
 type CatFill = 'card' | 'butter';
 
@@ -23,10 +24,20 @@ const VIEW_BOX_SIZE = 64;
 const STROKE_WIDTH = 2.5;
 const EAR_LEFT = 'M17 27 L13 10 L27 20';
 const EAR_RIGHT = 'M47 27 L51 10 L37 20';
+// Внутренние уши — те же треугольники, стянутые к своему центру: у живого
+// кота розовеет не всё ухо, а его серединка.
+const EAR_INNER_LEFT = 'M17.8 23.8 L15.4 13.6 L23.8 19.6 Z';
+const EAR_INNER_RIGHT = 'M46.2 23.8 L48.6 13.6 L40.2 19.6 Z';
 const HEAD = { cx: '32', cy: '37', r: '18' };
 const EYE_WINK = 'M24 35 q3 3 6 0';
-const EYE_OPEN = { cx: '41', cy: '34', r: '1.8' };
+const EYE_OPEN = { cx: 41, cy: '34', r: '1.8' };
 const MOUTH_WINK = 'M29 43 q3 3 6 0';
+// Второй глаз для «смотрит в оба»: зеркало открытого.
+const EYE_OPEN_LEFT = { cx: 26, cy: '34', r: '1.8' };
+// Насколько зрачки уезжают в сторону, когда кот озирается.
+const EYE_DART = 0.7;
+// Испуг: глаза остаются открытыми, а рот становится закрашенным кружком «о».
+const MOUTH_SCARED = { cx: '32', cy: '45', r: '2.6' };
 const WHISKER_LEFT = 'M10 38 L20 40';
 const WHISKER_RIGHT = 'M54 38 L44 40';
 
@@ -37,8 +48,21 @@ const PAW_TOES = ['M22 33 v4', 'M24.5 33 v4', 'M38 33 v4', 'M40.5 33 v4'];
 // Рот ниже и мельче: лапы занимают место, где у подмигивающего усы.
 const MOUTH_COVERED = 'M30 45 q2 2 4 0';
 
+const EYE_SHIFT: Record<CatMood, number> = {
+  wink: 0,
+  covered: 0,
+  open: 0,
+  scared: 0,
+  'look-left': -EYE_DART,
+  'look-right': EYE_DART,
+};
+
 export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 'card' }) => {
   const fillColor = SVG_COLORS[fill];
+  // Подмигивает только логотип; всем остальным настроениям открыты оба глаза,
+  // разница лишь в смещении зрачков.
+  const bothEyesOpen = mood !== 'wink';
+  const eyeShift = EYE_SHIFT[mood];
 
   return (
     <Svg
@@ -53,6 +77,10 @@ export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 
     >
       <Path d={EAR_LEFT} />
       <Path d={EAR_RIGHT} />
+      {/* Розовое рисуется до головы: её круг подрезает уши снизу, и граница
+          получается сама, без подгонки треугольников под окружность. */}
+      <Path d={EAR_INNER_LEFT} fill={CAT_COLORS.ear} stroke="none" />
+      <Path d={EAR_INNER_RIGHT} fill={CAT_COLORS.ear} stroke="none" />
       <Circle cx={HEAD.cx} cy={HEAD.cy} fill={fillColor} r={HEAD.r} />
       {mood === 'covered' ? (
         <>
@@ -65,9 +93,32 @@ export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 
         </>
       ) : (
         <>
-          <Path d={EYE_WINK} />
-          <Circle cx={EYE_OPEN.cx} cy={EYE_OPEN.cy} fill={SVG_COLORS.ink} r={EYE_OPEN.r} />
-          <Path d={MOUTH_WINK} />
+          {bothEyesOpen ? (
+            <Circle
+              cx={EYE_OPEN_LEFT.cx + eyeShift}
+              cy={EYE_OPEN_LEFT.cy}
+              fill={SVG_COLORS.ink}
+              r={EYE_OPEN_LEFT.r}
+            />
+          ) : (
+            <Path d={EYE_WINK} />
+          )}
+          <Circle
+            cx={EYE_OPEN.cx + eyeShift}
+            cy={EYE_OPEN.cy}
+            fill={SVG_COLORS.ink}
+            r={EYE_OPEN.r}
+          />
+          {mood === 'scared' ? (
+            <Circle
+              cx={MOUTH_SCARED.cx}
+              cy={MOUTH_SCARED.cy}
+              fill={SVG_COLORS.ink}
+              r={MOUTH_SCARED.r}
+            />
+          ) : (
+            <Path d={MOUTH_WINK} />
+          )}
           <Path d={WHISKER_LEFT} />
           <Path d={WHISKER_RIGHT} />
         </>
