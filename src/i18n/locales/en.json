@@ -34,9 +34,23 @@
     "teamNumber": "Team {{index}}",
     "readyBoth": "The rivals are ready",
     "approved": "APPROVED",
-    "toPlayers": "Players next"
+    "toPlayers": "Players next",
+    "readyBothHint": "It is about to go down"
   },
-  "players": {},
+  "players": {
+    "step": "STEP {{step}} OF {{total}}",
+    "title": "Who is on team “{{team}}”?",
+    "countLabel": "How many of you?",
+    "hintTap": "tap the name to type your own",
+    "hintManual": "name typed by hand",
+    "queueHint": "You explain in turns: {{chain}}. Names live for one evening.",
+    "nextTeam": "Next: team {{index}}",
+    "next": "Next: game mode",
+    "resetLabel": "Restore the default name for player {{number}}",
+    "queueTag": "#{{number}}",
+    "queueSeparator": " → ",
+    "queueAgain": "back to #{{number}}"
+  },
   "setup": {},
   "round": {},
   "shop": {},

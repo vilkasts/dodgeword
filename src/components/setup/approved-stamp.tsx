@@ -14,6 +14,8 @@ type ApprovedStampProps = {
   label: string;
   /** Свободная зона экрана, измеренная onLayout: печать встаёт по её центру. */
   area: { top: number; height: number } | null;
+  /** Крен оттиска: у второй команды — в другую сторону, как и её наклейка. */
+  isTiltedRight: boolean;
   onDone: () => void;
   testID: string;
 };
@@ -36,14 +38,24 @@ const STAMP_HEIGHT = 112;
  * и одобрение — это успех. Печать стоит по центру экрана на прозрачном слое:
  * под ней виден сам экран, и она ничего не перекрывает по вертикали.
  */
-export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, area, onDone, testID }) => {
+export const ApprovedStamp: FC<ApprovedStampProps> = ({
+  label,
+  area,
+  isTiltedRight,
+  onDone,
+  testID,
+}) => {
+  const tilt = isTiltedRight ? -1 : 1;
   const scale = useSharedValue(START_SCALE);
-  const angle = useSharedValue(START_ANGLE);
+  const angle = useSharedValue(START_ANGLE * tilt);
   const opacity = useSharedValue(0);
 
   useEffect(() => {
     opacity.value = withTiming(1, { duration: PRESS_MS, easing: Easing.out(Easing.quad) });
-    angle.value = withTiming(FINAL_ANGLE, { duration: PRESS_MS, easing: Easing.out(Easing.cubic) });
+    angle.value = withTiming(FINAL_ANGLE * tilt, {
+      duration: PRESS_MS,
+      easing: Easing.out(Easing.cubic),
+    });
     scale.value = withSequence(
       withTiming(SETTLE_SCALE, { duration: PRESS_MS, easing: Easing.out(Easing.cubic) }),
       withTiming(1, { duration: SETTLE_MS }),
@@ -52,7 +64,7 @@ export const ApprovedStamp: FC<ApprovedStampProps> = ({ label, area, onDone, tes
     const timer = setTimeout(onDone, AUTO_DISMISS_MS);
 
     return () => clearTimeout(timer);
-  }, [angle, onDone, opacity, scale]);
+  }, [angle, onDone, opacity, scale, tilt]);
 
   const stampStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,

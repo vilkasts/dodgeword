@@ -14,6 +14,12 @@ import type { GameMode, Tempo } from './types';
  */
 const TURN_DURATION_SEC = 60;
 
+/**
+ * §5: раундов в партии. Отдельной константой, потому что от неё зависит не
+ * только длина партии, но и потолок состава команды (§4 п.2).
+ */
+const ROUNDS_TOTAL = 5;
+
 /** §6 экран 2: темп задаёт время хода и множитель цены слова. */
 export type TempoRule = {
   durationSec: number;
@@ -31,6 +37,8 @@ export type GameModeRule = {
 export type GameConfigShape = {
   gameMode: GameMode;
   roundsTotal: number;
+  minPlayersPerTeam: number;
+  maxPlayersPerTeam: number;
   turnDurationSec: number;
   explainerSetupDurationSec: number;
   trapSetupDurationSec: number;
@@ -72,7 +80,15 @@ export const GameConfig: GameConfigShape = {
   /** §3.1: режим выбирается на вечер, это значение по умолчанию. */
   gameMode: 'NORMAL',
   /** §3: последний раунд всегда финал «Реванш» (§10). */
-  roundsTotal: 5,
+  roundsTotal: ROUNDS_TOTAL,
+  /** §4 п.2: меньше двух играть не в кого. */
+  minPlayersPerTeam: 2,
+  /**
+   * §4 п.2: потолок состава — это число раундов, а не отдельное число.
+   * Команда ходит ровно раз в раунд, поэтому при большем составе последние
+   * номера за партию не объяснят ни разу. ⚠ проверить (§16 вопрос 10).
+   */
+  maxPlayersPerTeam: ROUNDS_TOTAL,
   turnDurationSec: TURN_DURATION_SEC,
   /** §6 экран 2: отсчёт от раскрытия слова. ⚠ проверить: хватает ли 10 с. */
   explainerSetupDurationSec: 10,

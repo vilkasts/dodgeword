@@ -8,7 +8,7 @@ import { GameStatusCard } from '@/components/main/game-status-card';
 import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
 import { Screen } from '@/components/ui/screen';
-import { GameConfig, shortTeamName } from '@/game';
+import { GameConfig, TEAM_NAME_LISTS, teamShortName } from '@/game';
 import type { Session } from '@/game';
 import { explainerLabel, useGameStore } from '@/store/game-store';
 
@@ -80,10 +80,10 @@ const Index = () => {
 
         {session !== null && (
           <EveningScoreCard
-            firstName={shortTeamName(session.teams.FIRST.name)}
+            firstName={teamShortName(TEAM_NAME_LISTS, session.teams.FIRST)}
             firstWins={session.wins.FIRST}
             label={t('eveningScore')}
-            secondName={shortTeamName(session.teams.SECOND.name)}
+            secondName={teamShortName(TEAM_NAME_LISTS, session.teams.SECOND)}
             secondWins={session.wins.SECOND}
             testID="main.evening-score"
           />
@@ -101,16 +101,17 @@ const Index = () => {
               pending === null
                 ? t('gameOver')
                 : t('turnOf', {
-                    team: shortTeamName(
-                      session.teams[pending.currentTurn?.explainingTeam ?? 'FIRST'].name,
+                    team: teamShortName(
+                      TEAM_NAME_LISTS,
+                      session.teams[pending.currentTurn?.explainingTeam ?? 'FIRST'],
                     ),
                     player: explainerLabel(session, pending.currentTurn?.explainingTeam ?? 'FIRST'),
                   })
             }
             score={t('gameScore', {
-              first: shortTeamName(session.teams.FIRST.name),
+              first: teamShortName(TEAM_NAME_LISTS, session.teams.FIRST),
               firstScore: game.teamStates.FIRST.balance,
-              second: shortTeamName(session.teams.SECOND.name),
+              second: teamShortName(TEAM_NAME_LISTS, session.teams.SECOND),
               secondScore: game.teamStates.SECOND.balance,
             })}
             testID="main.result-card"

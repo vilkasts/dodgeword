@@ -1,166 +1,234 @@
 {
-  "adjectives": [
-    "Грозные",
-    "Бешеные",
-    "Хитрые",
-    "Пушистые",
-    "Наглые",
-    "Сонные",
-    "Весёлые",
-    "Вредные",
-    "Быстрые",
-    "Ленивые",
-    "Дерзкие",
-    "Мудрые",
-    "Шумные",
-    "Тихие",
-    "Добрые",
-    "Хмурые",
-    "Бодрые",
-    "Упрямые",
-    "Скромные",
-    "Отважные",
-    "Смешные",
-    "Колючие",
-    "Мягкие",
-    "Голодные",
-    "Румяные",
-    "Лохматые",
-    "Блестящие",
-    "Загадочные",
-    "Неуловимые",
-    "Суровые",
-    "Нежные",
-    "Важные"
-  ],
-  "nouns": [
-    {
-      "id": "whale",
-      "text": "Киты"
+  "templates": {
+    "team": "{{adjective}} {{noun}}",
+    "player": "{{noun}} {{number}}"
+  },
+  "adjectives": {
+    "fierce": {
+      "plural": "Грозные"
     },
-    {
-      "id": "hedgehog",
-      "text": "Ежи"
+    "rabid": {
+      "plural": "Бешеные"
     },
-    {
-      "id": "owl",
-      "text": "Совы"
+    "sly": {
+      "plural": "Хитрые"
     },
-    {
-      "id": "badger",
-      "text": "Барсуки"
+    "fluffy": {
+      "plural": "Пушистые"
     },
-    {
-      "id": "otter",
-      "text": "Выдры"
+    "cheeky": {
+      "plural": "Наглые"
     },
-    {
-      "id": "beaver",
-      "text": "Бобры"
+    "sleepy": {
+      "plural": "Сонные"
     },
-    {
-      "id": "fox",
-      "text": "Лисы"
+    "merry": {
+      "plural": "Весёлые"
     },
-    {
-      "id": "wolf",
-      "text": "Волки"
+    "pesky": {
+      "plural": "Вредные"
     },
-    {
-      "id": "raccoon",
-      "text": "Еноты"
+    "swift": {
+      "plural": "Быстрые"
     },
-    {
-      "id": "ferret",
-      "text": "Хорьки"
+    "lazy": {
+      "plural": "Ленивые"
     },
-    {
-      "id": "seal",
-      "text": "Тюлени"
+    "bold": {
+      "plural": "Дерзкие"
     },
-    {
-      "id": "walrus",
-      "text": "Моржи"
+    "wise": {
+      "plural": "Мудрые"
     },
-    {
-      "id": "penguin",
-      "text": "Пингвины"
+    "loud": {
+      "plural": "Шумные"
     },
-    {
-      "id": "pelican",
-      "text": "Пеликаны"
+    "quiet": {
+      "plural": "Тихие"
     },
-    {
-      "id": "octopus",
-      "text": "Осьминоги"
+    "kind": {
+      "plural": "Добрые"
     },
-    {
-      "id": "crab",
-      "text": "Крабы"
+    "grumpy": {
+      "plural": "Хмурые"
     },
-    {
-      "id": "jerboa",
-      "text": "Тушканчики"
+    "peppy": {
+      "plural": "Бодрые"
     },
-    {
-      "id": "marmot",
-      "text": "Сурки"
+    "stubborn": {
+      "plural": "Упрямые"
     },
-    {
-      "id": "sloth",
-      "text": "Ленивцы"
+    "modest": {
+      "plural": "Скромные"
     },
-    {
-      "id": "armadillo",
-      "text": "Броненосцы"
+    "brave": {
+      "plural": "Отважные"
     },
-    {
-      "id": "llama",
-      "text": "Ламы"
+    "funny": {
+      "plural": "Смешные"
     },
-    {
-      "id": "alpaca",
-      "text": "Альпаки"
+    "prickly": {
+      "plural": "Колючие"
     },
-    {
-      "id": "capybara",
-      "text": "Капибары"
+    "soft": {
+      "plural": "Мягкие"
     },
-    {
-      "id": "mongoose",
-      "text": "Мангусты"
+    "hungry": {
+      "plural": "Голодные"
     },
-    {
-      "id": "lemur",
-      "text": "Лемуры"
+    "rosy": {
+      "plural": "Румяные"
     },
-    {
-      "id": "panda",
-      "text": "Панды"
+    "shaggy": {
+      "plural": "Лохматые"
     },
-    {
-      "id": "koala",
-      "text": "Коалы"
+    "shiny": {
+      "plural": "Блестящие"
     },
-    {
-      "id": "porcupine",
-      "text": "Дикобразы"
+    "mysterious": {
+      "plural": "Загадочные"
     },
-    {
-      "id": "platypus",
-      "text": "Утконосы"
+    "elusive": {
+      "plural": "Неуловимые"
     },
-    {
-      "id": "rhino",
-      "text": "Носороги"
+    "stern": {
+      "plural": "Суровые"
     },
-    {
-      "id": "hippo",
-      "text": "Бегемоты"
+    "tender": {
+      "plural": "Нежные"
     },
-    {
-      "id": "lynx",
-      "text": "Рыси"
+    "pompous": {
+      "plural": "Важные"
     }
-  ]
+  },
+  "nouns": {
+    "whale": {
+      "plural": "Киты",
+      "singular": "Кит"
+    },
+    "hedgehog": {
+      "plural": "Ежи",
+      "singular": "Ёж"
+    },
+    "owl": {
+      "plural": "Совы",
+      "singular": "Сова"
+    },
+    "badger": {
+      "plural": "Барсуки",
+      "singular": "Барсук"
+    },
+    "otter": {
+      "plural": "Выдры",
+      "singular": "Выдра"
+    },
+    "beaver": {
+      "plural": "Бобры",
+      "singular": "Бобр"
+    },
+    "fox": {
+      "plural": "Лисы",
+      "singular": "Лиса"
+    },
+    "wolf": {
+      "plural": "Волки",
+      "singular": "Волк"
+    },
+    "raccoon": {
+      "plural": "Еноты",
+      "singular": "Енот"
+    },
+    "ferret": {
+      "plural": "Хорьки",
+      "singular": "Хорёк"
+    },
+    "seal": {
+      "plural": "Тюлени",
+      "singular": "Тюлень"
+    },
+    "walrus": {
+      "plural": "Моржи",
+      "singular": "Морж"
+    },
+    "penguin": {
+      "plural": "Пингвины",
+      "singular": "Пингвин"
+    },
+    "pelican": {
+      "plural": "Пеликаны",
+      "singular": "Пеликан"
+    },
+    "octopus": {
+      "plural": "Осьминоги",
+      "singular": "Осьминог"
+    },
+    "crab": {
+      "plural": "Крабы",
+      "singular": "Краб"
+    },
+    "jerboa": {
+      "plural": "Тушканчики",
+      "singular": "Тушканчик"
+    },
+    "marmot": {
+      "plural": "Сурки",
+      "singular": "Сурок"
+    },
+    "sloth": {
+      "plural": "Ленивцы",
+      "singular": "Ленивец"
+    },
+    "armadillo": {
+      "plural": "Броненосцы",
+      "singular": "Броненосец"
+    },
+    "llama": {
+      "plural": "Ламы",
+      "singular": "Лама"
+    },
+    "alpaca": {
+      "plural": "Альпаки",
+      "singular": "Альпака"
+    },
+    "capybara": {
+      "plural": "Капибары",
+      "singular": "Капибара"
+    },
+    "mongoose": {
+      "plural": "Мангусты",
+      "singular": "Мангуст"
+    },
+    "lemur": {
+      "plural": "Лемуры",
+      "singular": "Лемур"
+    },
+    "panda": {
+      "plural": "Панды",
+      "singular": "Панда"
+    },
+    "koala": {
+      "plural": "Коалы",
+      "singular": "Коала"
+    },
+    "porcupine": {
+      "plural": "Дикобразы",
+      "singular": "Дикобраз"
+    },
+    "platypus": {
+      "plural": "Утконосы",
+      "singular": "Утконос"
+    },
+    "rhino": {
+      "plural": "Носороги",
+      "singular": "Носорог"
+    },
+    "hippo": {
+      "plural": "Бегемоты",
+      "singular": "Бегемот"
+    },
+    "lynx": {
+      "plural": "Рыси",
+      "singular": "Рысь"
+    }
+  }
 }

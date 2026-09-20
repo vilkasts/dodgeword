@@ -34,9 +34,23 @@
     "teamNumber": "Команда {{index}}",
     "readyBoth": "Соперники готовы",
     "approved": "ПРИНЯТО",
-    "toPlayers": "Дальше — игроки"
+    "toPlayers": "Дальше — игроки",
+    "readyBothHint": "Ща буит мясо"
   },
-  "players": {},
+  "players": {
+    "step": "ШАГ {{step}} ИЗ {{total}}",
+    "title": "Кто в команде «{{team}}»?",
+    "countLabel": "Сколько вас?",
+    "hintTap": "тапни по имени — впиши своё",
+    "hintManual": "имя вписано вручную",
+    "queueHint": "Объясняете по кругу: {{chain}}. Имена живут один вечер.",
+    "nextTeam": "Дальше: команда {{index}}",
+    "next": "Дальше: режим игры",
+    "resetLabel": "Вернуть имя по умолчанию игроку {{number}}",
+    "queueTag": "№{{number}}",
+    "queueSeparator": " → ",
+    "queueAgain": "снова №{{number}}"
+  },
   "setup": {},
   "round": {},
   "shop": {},

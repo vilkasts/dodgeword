@@ -1,130 +1,165 @@
 /**
- * Генераторы имён (§4): барабаны названий команд и случайные имена игроков.
+ * Имена (§4): название команды и имена её игроков.
  *
- * Списки приходят аргументами (данные игры — assets/team-names.json и
- * assets/player-names.json), случайность инъецируется (ARCHITECTURE §3).
+ * Игра хранит **идентификаторы**, а не готовые строки: команда — это пара
+ * `adjectiveId` + `nounId`, игрок — только номер (плюс вписанное вручную имя).
+ * Строка собирается на показ, поэтому смена названия команды переименовывает
+ * и игроков: «Отважные Киты» с «Китом 1» становятся «Зрелыми Утками» с
+ * «Уткой 1», и нигде не остаётся устаревшего текста.
  *
- * §4: прилагательные и существительные — во множественном числе, поэтому
- * согласовывать род не нужно: «Бешеные Ежи», «Бешеные Совы».
+ * Род нигде не нужен: прилагательное встречается только во множественном
+ * числе, в названии команды (§4 п.1), а имя игрока — существительное плюс
+ * номер. Это та самая причина, по которой барабаны держат множественное
+ * число: согласовывать нечего, морфологии нет.
+ *
+ * Формы слов и **порядок** приходят из данных (`assets/team-names.json`,
+ * позже — из локали): шаблон `{{noun}} {{number}}` в другом языке может
+ * выглядеть иначе, и это правка файла, а не кода.
+ *
+ * Проверено одноразовым скриптом (SETUP-05/06/07): «Дерзкие» + «Барсуки» →
+ * «Дерзкие Барсуки»; игроки той же команды → «Барсук 1», «Барсук 2»; смена
+ * зверя переименовывает всех разом; вписанное имя перекрывает сборку.
+ * Перестановка (SETUP-12): «Бобр 1, Бобр 2, Игорь, Бобр 4» — Игорь наверх →
+ * «Игорь, Бобр 2, Бобр 3, Бобр 4», номера снова 1…4, вписанное имя едет с ним.
  */
 
 import type { Player } from './types';
 
-const NAME_SEPARATOR = ' ';
 const FIRST_PLAYER_NUMBER = 1;
+const ADJECTIVE_TOKEN = '{{adjective}}';
+const NOUN_TOKEN = '{{noun}}';
+const NUMBER_TOKEN = '{{number}}';
 
 /**
- * Существительное барабана: английский `id` для кода (по нему подбирается
- * иконка зверя) и русский `text` для показа. Русские слова — данные игры,
- * идентификаторы — код, и смешивать их в одном значении не стоит.
+ * Зверь команды. `id` общий для всех языков (по нему же ищется иконка),
+ * формы — свойство конкретного языка. Регистр слов — тоже: «Кит 1» пишется с
+ * большой буквы средствами данных, а не `toUpperCase` в коде.
  */
 export type TeamNoun = {
-  id: string;
-  text: string;
+  /** Множественное число для названия команды: «Киты». */
+  plural: string;
+  /** Единственное число для имени игрока: «Кит». */
+  singular: string;
+};
+
+/** Прилагательное нужно только команде, а значит только во множественном. */
+export type TeamAdjective = {
+  plural: string;
+};
+
+/** Шаблоны сборки: порядок слов в языке — данные, а не код. */
+export type NameTemplates = {
+  team: string;
+  player: string;
 };
 
 export type TeamNameLists = {
-  adjectives: readonly string[];
-  nouns: readonly TeamNoun[];
+  templates: NameTemplates;
+  adjectives: Readonly<Record<string, TeamAdjective>>;
+  nouns: Readonly<Record<string, TeamNoun>>;
+};
+
+/** Кто есть кто: команда — прилагательное плюс зверь (§4 п.1). */
+export type TeamIdentity = {
+  adjectiveId: string;
+  nounId: string;
 };
 
 const pick = <T>(items: readonly T[], random: () => number): T | undefined =>
   items[Math.floor(random() * items.length)];
 
-/** §4: короткая форма для чипов и счёта — одно существительное («Киты»). */
-export const shortTeamName = (fullName: string): string => {
-  const parts = fullName.split(NAME_SEPARATOR);
+export const adjectiveIds = (lists: TeamNameLists): readonly string[] =>
+  Object.keys(lists.adjectives);
 
-  return parts[parts.length - 1] ?? fullName;
+export const nounIds = (lists: TeamNameLists): readonly string[] => Object.keys(lists.nouns);
+
+/** §4 п.1: «Дерзкие Барсуки» — обе части во множественном числе. */
+export const teamDisplayName = (lists: TeamNameLists, identity: TeamIdentity): string => {
+  const adjective = lists.adjectives[identity.adjectiveId];
+  const noun = lists.nouns[identity.nounId];
+
+  if (adjective === undefined || noun === undefined) return '';
+
+  return lists.templates.team
+    .replace(ADJECTIVE_TOKEN, adjective.plural)
+    .replace(NOUN_TOKEN, noun.plural)
+    .trim();
 };
 
-/** §4 п.1, SETUP-05: прилагательное + существительное, оба из списков. */
-export const spinTeamName = (lists: TeamNameLists, random: () => number): string => {
-  const adjective = pick(lists.adjectives, random) ?? '';
-  const noun = pick(lists.nouns, random)?.text ?? '';
+/** §4: короткая форма для чипов и счёта — одно существительное («Барсуки»). */
+export const teamShortName = (lists: TeamNameLists, identity: TeamIdentity): string =>
+  lists.nouns[identity.nounId]?.plural ?? '';
 
-  return [adjective, noun].filter((part) => part.length > 0).join(NAME_SEPARATOR);
+/**
+ * §4 п.2: имя игрока — зверь его команды и номер: «Барсук 1». Номер закреплён
+ * за игроком на весь вечер, зверь следует за названием команды.
+ * Вписанное вручную имя перекрывает сборку.
+ */
+export const playerDisplayName = (lists: TeamNameLists, nounId: string, player: Player): string => {
+  if (player.customName !== null) return player.customName;
+
+  const noun = lists.nouns[nounId];
+
+  if (noun === undefined) return '';
+
+  return lists.templates.player
+    .replace(NOUN_TOKEN, noun.singular)
+    .replace(NUMBER_TOKEN, String(player.number))
+    .trim();
 };
 
 /**
- * §4 п.1, SETUP-06: названия двух команд не могут совпасть — при совпадении
- * барабаны крутятся заново.
- *
- * Перекрут гарантированно заканчивается: если выпало занятое название,
- * существительное берётся из списка без занятого, поэтому совпасть уже нечему.
- * Цикл «крутить, пока не совпадёт» здесь означал бы риск зависшего экрана.
+ * §4 п.1, SETUP-05/06: барабаны выдают пару «прилагательное + зверь».
+ * Занятое соперником в выбор не попадает — двух одинаковых команд не бывает.
  */
-export const spinDistinctTeamName = (
+export const spinTeamIdentity = (
   lists: TeamNameLists,
   random: () => number,
-  takenName: string,
-): string => {
-  const candidate = spinTeamName(lists, random);
+  taken: { adjectives?: readonly string[]; nouns?: readonly string[] } = {},
+): TeamIdentity => {
+  // Список кончился — лучше повтор, чем команда без названия.
+  const free = (ids: readonly string[], used: readonly string[]): readonly string[] => {
+    const rest = ids.filter((id) => !used.includes(id));
 
-  if (candidate !== takenName) return candidate;
+    return rest.length > 0 ? rest : ids;
+  };
 
-  const takenNoun = shortTeamName(takenName);
-  const freeNouns = lists.nouns.filter((noun) => noun.text !== takenNoun);
-
-  return spinTeamName({ adjectives: lists.adjectives, nouns: freeNouns }, random);
+  return {
+    adjectiveId: pick(free(adjectiveIds(lists), taken.adjectives ?? []), random) ?? '',
+    nounId: pick(free(nounIds(lists), taken.nouns ?? []), random) ?? '',
+  };
 };
 
 /**
- * §4 п.2: случайное имя, по возможности не повторяющее уже занятые в команде —
- * игрок опознаётся как «№2 · Ёжик», и два Ёжика ломают это обращение.
+ * §4 п.2, SETUP-07: состав с постоянными номерами №1…№N.
+ * Номер задаёт очередь объясняющих и не меняется никогда.
  */
-export const randomPlayerName = (
-  names: readonly string[],
-  random: () => number,
-  takenNames: readonly string[] = [],
-): string => {
-  const free = names.filter((name) => !takenNames.includes(name));
-  const pool = free.length > 0 ? free : names;
-
-  return pick(pool, random) ?? '';
-};
+export const createPlayers = (count: number): readonly Player[] =>
+  Array.from({ length: count }, (_, index) => ({
+    number: FIRST_PLAYER_NUMBER + index,
+    customName: null,
+  }));
 
 /**
- * §4 п.2, SETUP-07: карточки игроков с постоянными номерами №1…№N
- * и случайными именами.
+ * §4 п.2, SETUP-12: игрок переезжает на другую позицию, и номера раздаются
+ * заново по порядку — номер означает место в очереди объясняющих, а не самого
+ * игрока. Вписанное имя едет вместе с ним.
  */
-export const createPlayers = (
-  count: number,
-  names: readonly string[],
-  random: () => number,
-): readonly Player[] => {
-  const players: Player[] = [];
-
-  for (let index = 0; index < count; index += 1) {
-    players.push({
-      number: FIRST_PLAYER_NUMBER + index,
-      name: randomPlayerName(
-        names,
-        random,
-        players.map((player) => player.name),
-      ),
-    });
-  }
-
-  return players;
-};
-
-/** §4 п.2, SETUP-07: кубик меняет только имя — номер игрока неизменен. */
-export const rerollPlayerName = (
+export const movePlayer = (
   players: readonly Player[],
-  number: number,
-  names: readonly string[],
-  random: () => number,
+  from: number,
+  to: number,
 ): readonly Player[] => {
-  const takenNames = players
-    .filter((player) => player.number !== number)
-    .map((player) => player.name);
+  if (from === to) return players;
 
-  return players.map((player) =>
-    player.number === number
-      ? { ...player, name: randomPlayerName(names, random, takenNames) }
-      : player,
-  );
+  const next = [...players];
+  const [moved] = next.splice(from, 1);
+
+  if (moved === undefined) return players;
+
+  next.splice(to, 0, moved);
+
+  return next.map((player, index) => ({ ...player, number: FIRST_PLAYER_NUMBER + index }));
 };
 
 /** §4 п.2, SETUP-08: ручной ввод; пустое имя отклоняется, прежнее остаётся. */
@@ -138,17 +173,10 @@ export const renamePlayer = (
   if (trimmed.length === 0) return players;
 
   return players.map((player) =>
-    player.number === number ? { ...player, name: trimmed } : player,
+    player.number === number ? { ...player, customName: trimmed } : player,
   );
 };
 
-/**
- * Идентификатор зверя по названию команды: «Грозные Киты» → `whale`.
- * null — существительное не из списка (например, список пополнили, а связь
- * с ним ещё не добавили).
- */
-export const teamNounId = (lists: TeamNameLists, fullName: string): string | null => {
-  const noun = shortTeamName(fullName);
-
-  return lists.nouns.find((item) => item.text === noun)?.id ?? null;
-};
+/** §4 п.2: вернуть игроку имя по умолчанию — «Барсук 2» вместо вписанного. */
+export const resetPlayerName = (players: readonly Player[], number: number): readonly Player[] =>
+  players.map((player) => (player.number === number ? { ...player, customName: null } : player));

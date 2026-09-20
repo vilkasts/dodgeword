@@ -16,7 +16,7 @@ import type { Game, GameMode, Session, TeamId } from '@/game';
  * `startedAt`, а остаток времени считается от `Date.now()` (§6, JUDGE-08).
  */
 
-const SESSION_VERSION = 1;
+const SESSION_VERSION = 3;
 
 const TEAM_IDS: readonly TeamId[] = ['FIRST', 'SECOND'];
 const GAME_MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];
@@ -42,15 +42,20 @@ const isTeam = (value: unknown): boolean => {
 
   if (team === null) return false;
 
+  // Имена не хранятся строками (§4): у команды лежат идентификаторы, у игрока
+  // номер и вписанное вручную имя, которого может и не быть.
   return (
     typeof team.id === 'string' &&
-    typeof team.name === 'string' &&
+    typeof team.adjectiveId === 'string' &&
+    typeof team.nounId === 'string' &&
     Array.isArray(team.players) &&
     team.players.every((player) => {
       const fields = asFields(player);
 
       return (
-        fields !== null && typeof fields.number === 'number' && typeof fields.name === 'string'
+        fields !== null &&
+        typeof fields.number === 'number' &&
+        (fields.customName === null || typeof fields.customName === 'string')
       );
     })
   );

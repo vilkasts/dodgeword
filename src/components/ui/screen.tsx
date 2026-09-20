@@ -13,7 +13,9 @@ type ScreenProps = {
 // содержимого (onLayout) идут от внутренней рамки — разница ровно в него.
 export const SCREEN_PADDING = 24;
 // contentContainerStyle не принимает className — отсюда инлайн с константой.
-const SCROLL_CONTENT_PADDING = { padding: SCREEN_PADDING };
+// flexGrow держит короткий экран прежним: распорка `flex-1` работает, кнопка
+// остаётся внизу; прокрутка включается только когда содержимое переросло экран.
+const SCROLL_CONTENT_PADDING = { flexGrow: 1, padding: SCREEN_PADDING };
 
 // Единственный способ держать контент вне выреза и системных полос.
 // Вырезы — рантайм-значения устройства, классами не выражаются: это то самое

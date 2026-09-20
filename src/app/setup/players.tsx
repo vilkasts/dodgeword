@@ -1,29 +1,184 @@
 import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 
+import { PlayerCard } from '@/components/setup/player-card';
+import { PlayerList } from '@/components/setup/player-list';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Cat } from '@/components/ui/cat';
 import { Screen } from '@/components/ui/screen';
+import { Stepper } from '@/components/ui/stepper';
+import { GameConfig, TEAM_NAME_LISTS, playerDisplayName, teamDisplayName } from '@/game';
+import type { TeamId } from '@/game';
+import { useGameStore } from '@/store/game-store';
 
-// Заглушка: настоящий экран игроков — пункт 5.3 плана. Существует, чтобы
-// работала кнопка «Дальше» экрана барабанов (SETUP-01).
-const PlayersStub = () => {
-  const { t } = useTranslation('common');
+const SETUP_STEP = 2;
+const SETUP_STEPS_TOTAL = 3;
+const TEAMS_TOTAL = 2;
+const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
+const FIRST_TEAM_ORDER = 0;
+const FIRST_PLAYER_NUMBER = 1;
+const CAT_SIZE = 34;
+
+const PlayersScreen = () => {
+  const { t } = useTranslation('players');
+  const { t: tCommon } = useTranslation('common');
   const router = useRouter();
 
+  const setup = useGameStore((state) => state.setup);
+  const setPlayerCount = useGameStore((state) => state.setPlayerCount);
+  const resetPlayerName = useGameStore((state) => state.resetPlayerName);
+  const movePlayer = useGameStore((state) => state.movePlayer);
+  const renamePlayer = useGameStore((state) => state.renamePlayer);
+
+  const [teamOrder, setTeamOrder] = useState(FIRST_TEAM_ORDER);
+  // Правка идёт по одному имени: номер редактируемого игрока и его черновик.
+  const [editedNumber, setEditedNumber] = useState<number | null>(null);
+  const [draftName, setDraftName] = useState('');
+
+  const team = TEAM_ORDER[teamOrder] ?? 'FIRST';
+  const isLastTeam = teamOrder + 1 >= TEAMS_TOTAL;
+
+  const onStartEdit = useCallback((number: number, name: string) => {
+    setEditedNumber(number);
+    setDraftName(name);
+  }, []);
+
+  /** Пустое имя отклоняется (SETUP-08): прежнее остаётся, карточка закрывается. */
+  const onSubmitEdit = useCallback(() => {
+    if (editedNumber === null) return;
+
+    const trimmed = draftName.trim();
+
+    if (trimmed.length > 0) renamePlayer(team, editedNumber, trimmed);
+
+    setEditedNumber(null);
+  }, [draftName, editedNumber, renamePlayer, team]);
+
+  const onNext = useCallback(() => {
+    if (!isLastTeam) {
+      setTeamOrder(teamOrder + 1);
+
+      return;
+    }
+
+    router.push('/setup/mode');
+  }, [isLastTeam, router, teamOrder]);
+
+  /** Возврат как на шаге названий: к первой команде, затем к барабанам. */
+  const onBack = useCallback((): boolean => {
+    if (teamOrder > FIRST_TEAM_ORDER) {
+      setTeamOrder(teamOrder - 1);
+
+      return true;
+    }
+
+    if (router.canGoBack()) router.back();
+    else router.replace('/setup/team-name');
+
+    return true;
+  }, [router, teamOrder]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBack);
+
+    return () => subscription.remove();
+  }, [onBack]);
+
+  if (setup === null) return null;
+
+  const draftTeam = setup.teams[team];
+  // Цепочка очереди собирается по составу: при трёх игроках это «№1 → №2 →
+  // №3 → снова №1». Стрелка и «№» — тоже строки локали (в другом языке «#»).
+  const queueChain = [
+    ...draftTeam.players.map((player) => t('queueTag', { number: player.number })),
+    t('queueAgain', { number: draftTeam.players[0]?.number ?? FIRST_PLAYER_NUMBER }),
+  ].join(t('queueSeparator'));
+
   return (
-    <Screen testID="players">
-      <View className="flex-1 justify-center gap-4">
-        <Text className="font-display text-display-sm text-ink">{t('comingSoon')}</Text>
+    <Screen isScrollable testID="players">
+      <View className="flex-1 gap-4">
+        <View className="flex-row items-start gap-3">
+          <BackButton
+            accessibilityLabel={tCommon('back')}
+            testID="players.btn-back"
+            onPress={onBack}
+          />
+
+          <View className="flex-1 gap-1">
+            <Text className="font-body-extrabold text-label text-cocoa">
+              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            </Text>
+            {/* Название — приложение после «команде», в именительном падеже (§4). */}
+            <Text className="font-display text-display-md text-ink" testID="players.team-title">
+              {t('title', { team: teamDisplayName(TEAM_NAME_LISTS, draftTeam) })}
+            </Text>
+          </View>
+        </View>
+
+        <Card testID="players.count-card">
+          <View className="flex-row items-center justify-between">
+            <Text className="font-body-extrabold text-base text-ink">{t('countLabel')}</Text>
+            <Stepper
+              max={GameConfig.maxPlayersPerTeam}
+              min={GameConfig.minPlayersPerTeam}
+              testID="players.count"
+              value={draftTeam.players.length}
+              onChange={(count) => setPlayerCount(team, count)}
+            />
+          </View>
+        </Card>
+
+        <PlayerList
+          players={draftTeam.players}
+          renderCard={(player) => {
+            const name = playerDisplayName(TEAM_NAME_LISTS, draftTeam.nounId, player);
+
+            return (
+              <PlayerCard
+                canReset={player.customName !== null}
+                draftName={draftName}
+                hint={player.customName === null ? t('hintTap') : t('hintManual')}
+                isEditing={editedNumber === player.number}
+                name={name}
+                nameTestID={`players.name-${player.number}`}
+                number={player.number}
+                resetLabel={t('resetLabel', { number: player.number })}
+                resetTestID={`players.reset-${player.number}`}
+                testID={`players.card-${player.number}`}
+                onChangeDraft={setDraftName}
+                onPressName={() => onStartEdit(player.number, name)}
+                onReset={() => resetPlayerName(team, player.number)}
+                onSubmitDraft={onSubmitEdit}
+              />
+            );
+          }}
+          testID="players.list"
+          onMove={(from, to) => movePlayer(team, from, to)}
+        />
+
+        <View className="flex-row items-start gap-2.5 px-1">
+          <View className="shrink-0">
+            <Cat size={CAT_SIZE} />
+          </View>
+          <Text className="flex-1 font-body text-body-sm text-cocoa">
+            {t('queueHint', { chain: queueChain })}
+          </Text>
+        </View>
+
+        <View className="flex-1" />
+
         <Button
-          label={t('back')}
-          testID="players.btn-back"
-          variant="secondary"
-          onPress={router.back}
+          label={isLastTeam ? t('next') : t('nextTeam', { index: teamOrder + 2 })}
+          testID="players.btn-next"
+          onPress={onNext}
         />
       </View>
     </Screen>
   );
 };
 
-export default PlayersStub;
+export default PlayersScreen;

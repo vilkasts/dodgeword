@@ -3,7 +3,6 @@ import { create } from 'zustand';
 import {
   CLASSIC_PACK,
   GameConfig,
-  PLAYER_NAMES,
   TEAM_NAME_LISTS,
   advanceIfExpired,
   advanceTurn,
@@ -23,23 +22,24 @@ import {
   finalChooser,
   finishGame,
   finishIfExpired,
+  createPlayers,
+  movePlayer as movePlayerInList,
   guessWord,
   hitBombWord,
   isFinalRound,
   pickTurnWord,
+  playerDisplayName,
   planNextTurn,
-  randomPlayerName,
   refillCurseOfferSlot,
   registerWrongGuess,
   renamePlayer as renamePlayerInList,
-  rerollPlayerName as rerollPlayerNameInList,
+  resetPlayerName as resetPlayerNameInList,
   resolveGame,
   revealTurn,
   revengeWordFor,
   selectTempo as selectTempoInTurn,
   setFinalOrder,
-  spinDistinctTeamName,
-  spinTeamName,
+  spinTeamIdentity,
   startTurn,
   timeoutTurn,
   wordPackById,
@@ -54,6 +54,7 @@ import type {
   PurchaseError,
   Session,
   TeamId,
+  TeamIdentity,
   Tempo,
   Turn,
   TurnContext,
@@ -86,10 +87,11 @@ import {
 export const random = (): number => Math.random();
 export const now = (): number => Date.now();
 
-/** §4 п.2: меньше двух игроков в команде не бывает (SETUP-02). */
-export const MIN_PLAYERS_PER_TEAM = 2;
-
 const COIN_HEADS = 0.5;
+
+/** §4 п.2, SETUP-02: состав держится в границах правил, а не пожеланий экрана. */
+const clampPlayerCount = (count: number): number =>
+  Math.min(GameConfig.maxPlayersPerTeam, Math.max(GameConfig.minPlayersPerTeam, count));
 
 /**
  * Запись в хранилище не влияет на игру: это кэш удобств, и отказ AsyncStorage
@@ -116,7 +118,7 @@ const assertRulesHold = (session: Session): void => {
  * превращается в вечер одним движением на «Начать» (SETUP-01).
  */
 export type SetupDraft = {
-  teams: ByTeam<{ name: string; players: readonly Player[] }>;
+  teams: ByTeam<TeamIdentity & { players: readonly Player[] }>;
   gameMode: GameMode;
   wordPackId: string;
   /** §4 п.4: результат монетки; null — ещё не бросали. */
@@ -125,28 +127,23 @@ export type SetupDraft = {
 
 export type StartGameResult = 'STARTED' | 'PACK_EXHAUSTED';
 
-const takenNames = (players: readonly Player[]): readonly string[] =>
-  players.map((player) => player.name);
-
-/** Меняет размер состава, не трогая уже введённые имена (SETUP-07/08). */
+/**
+ * Меняет размер состава, не трогая вписанные имена (SETUP-07/08): новые
+ * игроки получают только следующие номера, имя у них собирается на показ.
+ */
 const resizePlayers = (players: readonly Player[], count: number): readonly Player[] => {
   if (count <= players.length) return players.slice(0, count);
 
   const grown = [...players];
 
-  while (grown.length < count) {
-    grown.push({
-      number: grown.length + 1,
-      name: randomPlayerName(PLAYER_NAMES, random, takenNames(grown)),
-    });
-  }
+  while (grown.length < count) grown.push({ number: grown.length + 1, customName: null });
 
   return grown;
 };
 
-const newDraftTeam = (name: string): SetupDraft['teams']['FIRST'] => ({
-  name,
-  players: resizePlayers([], MIN_PLAYERS_PER_TEAM),
+const newDraftTeam = (identity: TeamIdentity): SetupDraft['teams']['FIRST'] => ({
+  ...identity,
+  players: createPlayers(GameConfig.minPlayersPerTeam),
 });
 
 /**
@@ -193,8 +190,10 @@ export type GameStore = {
   respinTeamName: (team: TeamId) => void;
   /** SETUP-02: степпер состава, минимум два игрока. */
   setPlayerCount: (team: TeamId, count: number) => void;
-  /** SETUP-07: кубик меняет только имя, номер остаётся. */
-  rerollPlayer: (team: TeamId, number: number) => void;
+  /** SETUP-07: вернуть имя по умолчанию — «Барсук 2» вместо вписанного. */
+  resetPlayerName: (team: TeamId, number: number) => void;
+  /** SETUP-12: перестановка игроков; номера раздаются заново по порядку. */
+  movePlayer: (team: TeamId, from: number, to: number) => void;
   /** SETUP-08: ручной ввод; пустое имя отклоняется. */
   renamePlayer: (team: TeamId, number: number, name: string) => void;
   /** §3.1: режим выбирается на вечер и запоминается как значение по умолчанию. */
@@ -374,13 +373,19 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     startSetup: () => {
-      const firstName = spinTeamName(TEAM_NAME_LISTS, random);
+      const first = newDraftTeam(spinTeamIdentity(TEAM_NAME_LISTS, random));
+      const second = newDraftTeam(
+        spinTeamIdentity(TEAM_NAME_LISTS, random, {
+          adjectives: [first.adjectiveId],
+          nouns: [first.nounId],
+        }),
+      );
 
       set({
         setup: {
           teams: {
-            FIRST: newDraftTeam(firstName),
-            SECOND: newDraftTeam(spinDistinctTeamName(TEAM_NAME_LISTS, random, firstName)),
+            FIRST: first,
+            SECOND: second,
           },
           gameMode: GameConfig.gameMode,
           wordPackId: CLASSIC_PACK.id,
@@ -393,16 +398,18 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     respinTeamName: (team) =>
       patchSetup((draft) => {
-        const otherName = draft.teams[team === 'FIRST' ? 'SECOND' : 'FIRST'].name;
+        const other = draft.teams[team === 'FIRST' ? 'SECOND' : 'FIRST'];
+        // Имена игроков нигде не записаны: сменится зверь — сменятся и они.
+        const identity = spinTeamIdentity(TEAM_NAME_LISTS, random, {
+          adjectives: [other.adjectiveId],
+          nouns: [other.nounId],
+        });
 
         return {
           ...draft,
           teams: {
             ...draft.teams,
-            [team]: {
-              ...draft.teams[team],
-              name: spinDistinctTeamName(TEAM_NAME_LISTS, random, otherName),
-            },
+            [team]: { ...draft.teams[team], ...identity },
           },
         };
       }),
@@ -410,13 +417,19 @@ export const useGameStore = create<GameStore>((set, get) => {
     setPlayerCount: (team, count) =>
       patchTeam(team, (draftTeam) => ({
         ...draftTeam,
-        players: resizePlayers(draftTeam.players, Math.max(MIN_PLAYERS_PER_TEAM, count)),
+        players: resizePlayers(draftTeam.players, clampPlayerCount(count)),
       })),
 
-    rerollPlayer: (team, number) =>
+    movePlayer: (team, from, to) =>
       patchTeam(team, (draftTeam) => ({
         ...draftTeam,
-        players: rerollPlayerNameInList(draftTeam.players, number, PLAYER_NAMES, random),
+        players: movePlayerInList(draftTeam.players, from, to),
+      })),
+
+    resetPlayerName: (team, number) =>
+      patchTeam(team, (draftTeam) => ({
+        ...draftTeam,
+        players: resetPlayerNameInList(draftTeam.players, number),
       })),
 
     renamePlayer: (team, number, name) =>
@@ -710,7 +723,9 @@ export const explainerLabel = (session: Session, team: TeamId): string => {
   const number = explainerFor(session.teams[team], teamState);
   const player = session.teams[team].players.find((item) => item.number === number);
 
-  return player === undefined ? '' : `№${player.number} · ${player.name}`;
+  if (player === undefined) return '';
+
+  return `№${player.number} · ${playerDisplayName(TEAM_NAME_LISTS, session.teams[team].nounId, player)}`;
 };
 
 // ─── Действия хода (§6, §15) ─────────────────────────────────────────────

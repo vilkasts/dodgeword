@@ -13,8 +13,15 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
-import { TEAM_NAME_LISTS, TEAM_NOUN_TEXTS, shortTeamName, teamNounId } from '@/game';
-import type { TeamId } from '@/game';
+import {
+  TEAM_ADJECTIVE_IDS,
+  TEAM_ADJECTIVE_TEXTS,
+  TEAM_NAME_LISTS,
+  TEAM_NOUN_IDS,
+  TEAM_NOUN_TEXTS,
+  teamDisplayName,
+} from '@/game';
+import type { TeamId, TeamIdentity } from '@/game';
 import { useGameStore } from '@/store/game-store';
 
 const SETUP_STEP = 1;
@@ -31,20 +38,17 @@ const NOUN_SPIN = { steps: 17, durationMs: 1500 };
 const ANIMAL_SIZE = 108;
 const ANIMAL_FADE_MS = 260;
 
-/** Название — «прилагательное + существительное»; барабанам нужны позиции обоих слов. */
-const wordIndexes = (name: string): { adjective: number; noun: number } => {
-  const noun = shortTeamName(name);
-  const adjective = name.slice(0, name.length - noun.length).trim();
+/** Барабанам нужны позиции слов — ищутся по идентификаторам, не по тексту. */
+const wordIndexes = (identity: TeamIdentity): { adjective: number; noun: number } => ({
+  adjective: Math.max(0, TEAM_ADJECTIVE_IDS.indexOf(identity.adjectiveId)),
+  noun: Math.max(0, TEAM_NOUN_IDS.indexOf(identity.nounId)),
+});
 
-  return {
-    adjective: Math.max(0, TEAM_NAME_LISTS.adjectives.indexOf(adjective)),
-    noun: Math.max(0, TEAM_NOUN_TEXTS.indexOf(noun)),
-  };
-};
+const EMPTY_IDENTITY: TeamIdentity = { adjectiveId: '', nounId: '' };
 
-/** Название команды по её порядку на шаге — из store, а не из замыкания экрана. */
-const teamNameAt = (order: number): string =>
-  useGameStore.getState().setup?.teams[TEAM_ORDER[order] ?? 'FIRST'].name ?? '';
+/** Команда по её порядку на шаге — из store, а не из замыкания экрана. */
+const teamIdentityAt = (order: number): TeamIdentity =>
+  useGameStore.getState().setup?.teams[TEAM_ORDER[order] ?? 'FIRST'] ?? EMPTY_IDENTITY;
 
 const TeamNameScreen = () => {
   const { t } = useTranslation('team-name');
@@ -63,13 +67,13 @@ const TeamNameScreen = () => {
   const [spinToken, setSpinToken] = useState(0);
 
   const team = TEAM_ORDER[teamOrder] ?? 'FIRST';
-  const name = setup?.teams[team].name ?? '';
+  const identity = setup?.teams[team] ?? EMPTY_IDENTITY;
 
   /**
    * Название показывается только после остановки барабанов: пока они крутятся,
    * наклейка с готовым названием выдавала бы результат заранее.
    */
-  const [settledName, setSettledName] = useState(name);
+  const [settledIdentity, setSettledIdentity] = useState(identity);
   const [isSpinning, setIsSpinning] = useState(false);
   // Счётчик доехавших барабанов — в ref: он не влияет на разметку.
   const spinningReels = useRef(0);
@@ -87,7 +91,7 @@ const TeamNameScreen = () => {
 
     // Название берётся из store, а не из замыкания: к моменту остановки
     // команда могла смениться, и актуально только состояние черновика.
-    setSettledName(useGameStore.getState().setup?.teams[team].name ?? '');
+    setSettledIdentity(useGameStore.getState().setup?.teams[team] ?? EMPTY_IDENTITY);
     setIsSpinning(false);
   }, [team]);
 
@@ -99,7 +103,7 @@ const TeamNameScreen = () => {
   /** Переход к уже выбранному названию: барабаны встают на него без прокрутки. */
   const showTeam = useCallback((order: number) => {
     setTeamOrder(order);
-    setSettledName(teamNameAt(order));
+    setSettledIdentity(teamIdentityAt(order));
   }, []);
 
   // Штамп «ПРИНЯТО» — обеим командам; после второй следом идёт экран мечей.
@@ -176,7 +180,8 @@ const TeamNameScreen = () => {
 
   if (setup === null) return null;
 
-  const indexes = wordIndexes(name);
+  const indexes = wordIndexes(identity);
+  const settledName = teamDisplayName(TEAM_NAME_LISTS, settledIdentity);
 
   return (
     <Screen testID="team-name">
@@ -204,7 +209,7 @@ const TeamNameScreen = () => {
           <View className="flex-row gap-3">
             <NameReel
               durationMs={ADJECTIVE_SPIN.durationMs}
-              items={TEAM_NAME_LISTS.adjectives}
+              items={TEAM_ADJECTIVE_TEXTS}
               spinSteps={ADJECTIVE_SPIN.steps}
               spinToken={spinToken}
               targetIndex={indexes.adjective}
@@ -224,7 +229,8 @@ const TeamNameScreen = () => {
         </Card>
 
         <View className="items-center">
-          <View className="relative -rotate-1">
+          {/* Наклейки команд кренятся в разные стороны — как и на слое мечей. */}
+          <View className={`relative ${teamOrder === FIRST_TEAM_ORDER ? '-rotate-1' : 'rotate-1'}`}>
             <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
             <View className="rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
               <Text className="font-display text-display-sm text-ink" testID="team-name.result">
@@ -257,9 +263,9 @@ const TeamNameScreen = () => {
           }}
         >
           {!isSpinning && (
-            <Animated.View entering={FadeIn.duration(ANIMAL_FADE_MS)} key={settledName}>
+            <Animated.View entering={FadeIn.duration(ANIMAL_FADE_MS)} key={settledIdentity.nounId}>
               <AnimalIcon
-                animalId={teamNounId(TEAM_NAME_LISTS, settledName) ?? ''}
+                animalId={settledIdentity.nounId}
                 size={ANIMAL_SIZE}
                 testID="team-name.animal"
               />
@@ -278,6 +284,7 @@ const TeamNameScreen = () => {
       {isReadyShown && (
         <ApprovedStamp
           area={freeArea}
+          isTiltedRight={teamOrder !== FIRST_TEAM_ORDER}
           label={t('approved')}
           testID="team-name.overlay-ready"
           onDone={onReadyDone}
@@ -288,9 +295,13 @@ const TeamNameScreen = () => {
         <VersusOverlay
           actionLabel={t('toPlayers')}
           backLabel={tCommon('back')}
-          caption={t('readyBoth')}
-          firstName={setup.teams.FIRST.name}
-          secondName={setup.teams.SECOND.name}
+          hint={t('readyBothHint')}
+          stepLabel={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+          title={t('readyBoth')}
+          firstAnimalId={setup.teams.FIRST.nounId}
+          firstName={teamDisplayName(TEAM_NAME_LISTS, setup.teams.FIRST)}
+          secondAnimalId={setup.teams.SECOND.nounId}
+          secondName={teamDisplayName(TEAM_NAME_LISTS, setup.teams.SECOND)}
           testID="team-name.overlay-versus"
           onBack={onBack}
           onNext={() => router.push('/setup/players')}
