@@ -29,6 +29,8 @@ const DEFAULT_SPIN_STEPS = 14;
 const DEFAULT_DURATION_MS = 1200;
 /** Мягкий выход без длинного хвоста: лента именно доезжает, а не дёргается. */
 const SPIN_EASING = Easing.bezier(0.15, 0.6, 0.15, 1);
+/** Токен, с которого барабан начинает жизнь: всё, что больше, — прокрутка. */
+const FIRST_SHOW_TOKEN = 0;
 
 const wrap = (index: number, length: number): number => ((index % length) + length) % length;
 
@@ -70,7 +72,10 @@ export const NameReel: FC<NameReelProps> = ({
 }) => {
   const [strip, setStrip] = useState(() => buildStrip(items, targetIndex, 0));
   const travel = useSharedValue(0);
-  const lastToken = useRef(spinToken);
+  // Ноль означает «ещё не крутили»: барабан с ненулевым токеном прокручивается
+  // на первом же показе. Отсюда первая команда получает ту же анимацию, что и
+  // вторая, — без этого лента молча вставала на готовое слово.
+  const lastToken = useRef(FIRST_SHOW_TOKEN);
   const lastTarget = useRef(targetIndex);
   // Колбэк живёт в ref: иначе новая стрелка от экрана перезапускала бы прокрутку.
   const onSettledRef = useRef(onSettled);

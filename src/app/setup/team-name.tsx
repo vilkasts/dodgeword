@@ -16,6 +16,7 @@ import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TEAM_ADJECTIVE_IDS, TEAM_NOUN_IDS, teamDisplayName } from '@/game';
 import type { TeamId, TeamIdentity } from '@/game';
+import { useHaptics } from '@/hooks/use-haptics';
 import { useTeamNameLists, useTeamNameTexts } from '@/hooks/use-team-names';
 import { useGameStore } from '@/store/game-store';
 
@@ -25,6 +26,10 @@ const TEAMS_TOTAL = 2;
 const REELS_TOTAL = 2;
 const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
 const FIRST_TEAM_ORDER = 0;
+/** Первая прокрутка стартует сразу: ноль означал бы показ без анимации. */
+const FIRST_SPIN_TOKEN = 1;
+/** Пробел держит высоту наклейки, пока названия ещё нет. */
+const NAME_PLACEHOLDER = ' ';
 
 // Барабаны идут в разном темпе и встают не разом — так это выглядит живее,
 // чем два синхронных колеса. Правый крутится дольше и проматывает больше слов.
@@ -49,6 +54,7 @@ const TeamNameScreen = () => {
   const { t } = useTranslation('team-name');
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
+  const { tap } = useHaptics();
   const teamNames = useTeamNameLists();
   const reelTexts = useTeamNameTexts();
 
@@ -61,7 +67,8 @@ const TeamNameScreen = () => {
   // повторный проход показывает выбранное название, а не крутит заново.
   const [spunOrder, setSpunOrder] = useState(FIRST_TEAM_ORDER);
   // Токен прокрутки: барабанам важно не название, а факт «крутанули ещё раз».
-  const [spinToken, setSpinToken] = useState(0);
+  // Начинается с единицы: первая команда крутит барабаны сразу на входе.
+  const [spinToken, setSpinToken] = useState(FIRST_SPIN_TOKEN);
 
   const team = TEAM_ORDER[teamOrder] ?? 'FIRST';
   const identity = setup?.teams[team] ?? EMPTY_IDENTITY;
@@ -70,10 +77,10 @@ const TeamNameScreen = () => {
    * Название показывается только после остановки барабанов: пока они крутятся,
    * наклейка с готовым названием выдавала бы результат заранее.
    */
-  const [settledIdentity, setSettledIdentity] = useState(identity);
-  const [isSpinning, setIsSpinning] = useState(false);
+  const [settledIdentity, setSettledIdentity] = useState(EMPTY_IDENTITY);
+  const [isSpinning, setIsSpinning] = useState(true);
   // Счётчик доехавших барабанов — в ref: он не влияет на разметку.
-  const spinningReels = useRef(0);
+  const spinningReels = useRef(REELS_TOTAL);
 
   const startSpin = useCallback(() => {
     spinningReels.current = REELS_TOTAL;
@@ -92,10 +99,15 @@ const TeamNameScreen = () => {
     setIsSpinning(false);
   }, [team]);
 
+  /**
+   * Толчок только по кнопке: первая прокрутка запускается сама при входе на
+   * шаг, и хаптика там читалась бы как вибрация «ни с чего».
+   */
   const onSpin = useCallback(() => {
+    tap();
     respinTeamName(team);
     startSpin();
-  }, [respinTeamName, startSpin, team]);
+  }, [respinTeamName, startSpin, tap, team]);
 
   /** Переход к уже выбранному названию: барабаны встают на него без прокрутки. */
   const showTeam = useCallback((order: number) => {
@@ -230,9 +242,9 @@ const TeamNameScreen = () => {
             key={teamOrder === FIRST_TEAM_ORDER ? 'tilt-left' : 'tilt-right'}
           >
             <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
-            <View className="rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
+            <View className="min-w-plate items-center rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
               <Text className="font-display text-display-sm text-ink" testID="team-name.result">
-                {settledName}
+                {settledName === '' ? NAME_PLACEHOLDER : settledName}
               </Text>
             </View>
           </View>

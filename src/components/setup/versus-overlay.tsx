@@ -45,15 +45,24 @@ const CLASH_SIZE = { height: 190, width: 190 };
 /** Тот же размер, что и в свободной зоне экрана названий: зверь не мелкий. */
 const ANIMAL_SIZE = 108;
 /*
- * Искры бьют от места удара, поэтому по вертикали они вдвое ближе к клинкам,
- * чем углы поля: у края поля они читались как рамка, а не как удар.
+ * Шесть линий по бокам — рассечённый воздух: мечи идут навстречу друг другу
+ * быстро, и штрихи держатся ровно столько, сколько длится их разгон. На ударе
+ * они гаснут — дальше лететь уже нечему.
+ *
+ * Средние стоят по половине высоты поля, а не строго по центру: штрих высотой
+ * 3 съезжает вниз на полтора пикселя, и на фоне клинка это незаметно, зато
+ * обходится без отдельного токена ради полуторапиксельной поправки.
  */
-const SPARKS = [
-  '-left-2 top-3.5',
-  '-right-2 top-3.5',
-  'bottom-3.5 -left-2',
-  'bottom-3.5 -right-2',
+const AIR_LINES = [
+  '-left-2 top-17.5',
+  '-right-2 top-17.5',
+  'left-3 top-1/2',
+  'right-3 top-1/2',
+  'bottom-17.5 -left-2',
+  'bottom-17.5 -right-2',
 ] as const;
+/** Штрихи успевают погаснуть к самому удару, а не после него. */
+const AIR_FADE_MS = 90;
 
 type NamePlateProps = {
   name: string;
@@ -115,7 +124,7 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
   const { clash } = useHaptics();
   const slide = useSharedValue(SLIDE_DISTANCE);
   const shake = useSharedValue(0);
-  const sparkOpacity = useSharedValue(0);
+  const airOpacity = useSharedValue(1);
 
   useEffect(() => {
     slide.value = withTiming(0, { duration: SLIDE_IN_MS, easing: Easing.out(Easing.cubic) });
@@ -127,12 +136,9 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
         withTiming(0, { duration: SHAKE_STEP_MS }),
       ),
     );
-    sparkOpacity.value = withDelay(
-      CLASH_DELAY_MS,
-      withSequence(
-        withTiming(1, { duration: SHAKE_STEP_MS }),
-        withTiming(0, { duration: SHAKE_STEP_MS * 4 }),
-      ),
+    airOpacity.value = withDelay(
+      CLASH_DELAY_MS - AIR_FADE_MS,
+      withTiming(0, { duration: AIR_FADE_MS }),
     );
 
     // Хаптика идёт по тому же расписанию, что и тряска: на JS-потоке по
@@ -140,7 +146,7 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
     const timer = setTimeout(clash, CLASH_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [clash, shake, slide, sparkOpacity]);
+  }, [airOpacity, clash, shake, slide]);
 
   // Порядок важен: сначала поворот, потом сдвиг — тогда меч едет вдоль
   // собственного клинка, как выпад, а не по экрану вбок.
@@ -151,7 +157,7 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
     transform: [{ rotate: `${SWORD_ANGLE}deg` }, { translateY: slide.value }],
   }));
   const clashStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
-  const sparkStyle = useAnimatedStyle(() => ({ opacity: sparkOpacity.value }));
+  const airStyle = useAnimatedStyle(() => ({ opacity: airOpacity.value }));
 
   return (
     <View className="absolute inset-0 gap-4 bg-butter p-6" testID={testID}>
@@ -169,9 +175,11 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
         </View>
       </View>
 
-      {/* Свободное место делится между блоками, а не задаётся отступами:
-          композиция сама ужимается на невысоком экране. */}
-      <View className="flex-1 items-center justify-between py-2">
+      {/* Тройка стоит плотной группой по центру, а не растянута по высоте:
+          иначе просвет до мечей зависел бы от экрана. Своего просвета у группы
+          нет — наклейки подтянуты вплотную и заходят на поле мечей (см. -my-5
+          ниже). */}
+      <View className="flex-1 items-center justify-center">
         <NamePlate
           animalId={firstAnimalId}
           animalTestID={`${testID}-animal-first`}
@@ -182,16 +190,24 @@ export const VersusOverlay: FC<VersusOverlayProps> = ({
         />
 
         {/* Мечи лежат друг на друге и повёрнуты в разные стороны: центр вида
-            приходится на середину клинка, поэтому скрещиваются они лезвиями. */}
+            приходится на середину клинка, поэтому скрещиваются они лезвиями.
+
+            Поле 190 заметно больше самих клинков, и пустота в нём лежит
+            неравномерно: точка поворота — середина клинка, а не середина меча,
+            поэтому после наклона в 38 градусов навершия уходят вниз, а острия
+            не достают до верха. Чернила занимают 64…155, то есть сверху пусто
+            64, снизу 35. Отсюда разные поля: сверху срезаем 36, снизу 8 —
+            просветы до рисунка выравниваются на 28 и 27. Равные поля дали бы
+            44 сверху и 15 снизу, и мечи липли бы к нижней наклейке. */}
         <Animated.View
-          className="relative items-center justify-center"
+          className="relative -mb-2 -mt-9 items-center justify-center"
           style={[clashStyle, CLASH_SIZE]}
         >
-          {SPARKS.map((position) => (
+          {AIR_LINES.map((position) => (
             <Animated.View
               className={`absolute h-0.75 w-7 rounded-full bg-ink ${position}`}
               key={position}
-              style={sparkStyle}
+              style={airStyle}
             />
           ))}
           <Animated.View className="absolute" style={leftSwordStyle}>
