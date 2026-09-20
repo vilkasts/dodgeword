@@ -41,6 +41,12 @@
       "note": "Teams, names and the evening score will be reset. Used words stay used.",
       "confirm": "Reset the score",
       "close": "Leave it as is"
+    },
+    "demo": {
+      "explaining": "EXPLAINING",
+      "targetWord": "CAT",
+      "traps": ["mew", "fur", "claws", "tail", "whisker"],
+      "badge": "Dodged it!"
     }
   },
   "team-name": {

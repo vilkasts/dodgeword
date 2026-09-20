@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { EveningScoreCard } from '@/components/main/evening-score-card';
+import { DodgeDemo } from '@/components/main/dodge-demo';
 import { GameStatusCard } from '@/components/main/game-status-card';
 import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
@@ -28,6 +29,8 @@ const Index = () => {
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
   const [dialog, setDialog] = useState<MainDialog | null>(null);
+  // Размер свободной середины: демка ужимается под него, а не наоборот.
+  const [demoBox, setDemoBox] = useState({ width: 0, height: 0 });
   const teamNames = useTeamNameLists();
 
   const session = useGameStore((state) => state.session);
@@ -147,7 +150,31 @@ const Index = () => {
           />
         )}
 
-        <View className="flex-1" />
+        {/* Пустая середина экрана: пока вечера нет, её занимает демка, дальше —
+            карточки счёта и партии, ради которых экран и существует. */}
+        <View
+          className="flex-1 items-center justify-center"
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+
+            setDemoBox((current) =>
+              current.width === width && current.height === height ? current : { width, height },
+            );
+          }}
+        >
+          {session === null && demoBox.width > 0 && (
+            <DodgeDemo
+              availableHeight={demoBox.height}
+              availableWidth={demoBox.width}
+              labels={{
+                explaining: t('demo.explaining'),
+                targetWord: t('demo.targetWord'),
+                traps: t('demo.traps', { returnObjects: true }),
+                badge: t('demo.badge'),
+              }}
+            />
+          )}
+        </View>
 
         <View className="gap-3.5">
           {pending !== null && (
