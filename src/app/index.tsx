@@ -103,19 +103,6 @@ const Index = () => {
           />
         )}
 
-        {/* Сброс живёт под карточкой счёта, а не в подвале экрана: кнопка
-            относится к ней одной, и рядом понятно, что именно обнулится. */}
-        {session !== null && (
-          <View className="flex-row justify-end">
-            <Button
-              label={t('resetScore')}
-              testID="main.btn-reset-score"
-              variant="ghost"
-              onPress={() => setDialog('RESET_SCORE')}
-            />
-          </View>
-        )}
-
         {session !== null && game !== null && (
           <GameStatusCard
             label={pending === null ? t('lastGame') : t('unfinishedGame')}
@@ -148,6 +135,20 @@ const Index = () => {
             testID="main.result-card"
             tone={pending === null ? 'calm' : 'alert'}
           />
+        )}
+
+        {/* Сброс стоит под обеими карточками вечера, а не в подвале экрана:
+            он относится к ним, и рядом понятно, что именно обнулится. Ниже
+            карточки партии, потому что выше он разрывал их пару. */}
+        {session !== null && (
+          <View className="flex-row justify-end">
+            <Button
+              label={t('resetScore')}
+              testID="main.btn-reset-score"
+              variant="ghost"
+              onPress={() => setDialog('RESET_SCORE')}
+            />
+          </View>
         )}
 
         {/* Пустая середина экрана: пока вечера нет, её занимает демка, дальше —
