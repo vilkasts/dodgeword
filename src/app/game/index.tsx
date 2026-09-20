@@ -33,6 +33,8 @@ const GameScreen = () => {
 
   const session = useGameStore((state) => state.session);
   const advance = useGameStore((state) => state.advance);
+  const buyCurse = useGameStore((state) => state.buyCurse);
+  const buyExtraTrap = useGameStore((state) => state.buyExtraTrap);
   // Прочитанная подсказка живёт до конца раунда и только в памяти экрана:
   // §14 запрещает хранить что-либо сверх снимка партии, а перечитать баннер
   // после перезапуска — не потеря.
@@ -62,9 +64,13 @@ const GameScreen = () => {
     return (
       <>
         <ShopStep
+          activeCurse={turn.activeCurse}
+          extraTraps={turn.extraTraps}
           round={turn.round}
           team={session.teams[turn.trappingTeam]}
           teamState={game.teamStates[turn.trappingTeam]}
+          onBuyCurse={buyCurse}
+          onBuyExtraTrap={buyExtraTrap}
           onLeave={advance}
         />
         {bannerLayer}

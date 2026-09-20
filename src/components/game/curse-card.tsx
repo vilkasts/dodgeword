@@ -1,6 +1,8 @@
 import type { FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
+
 type CurseCardProps = {
   name: string;
   /** Описание с оборота — «понятно без чтения правил» (§9 «Вид карты»). */
@@ -10,8 +12,13 @@ type CurseCardProps = {
   /** Подсказка на лице карты: «нажми, чтобы перевернуть». */
   flipHint: string;
   isOpen: boolean;
+  /** «Купить за 3» — показывается только на обороте (§9 «Вид карты»). */
+  buyLabel: string;
+  /** SHOP-09: не хватает очков или усложнение за ход уже куплено. */
+  isBuyDisabled: boolean;
   testID: string;
   onPress: () => void;
+  onBuy: () => void;
 };
 
 /** §9: подложка цены темнеет с категорией — 1 успокаивает, 3 предупреждает. */
@@ -52,9 +59,12 @@ export const CurseCard: FC<CurseCardFullProps> = ({
   priceLabel,
   flipHint,
   isOpen,
+  buyLabel,
+  isBuyDisabled,
   tier,
   testID,
   onPress,
+  onBuy,
 }) =>
   isOpen ? (
     <View className="relative -rotate-1" key="open">
@@ -69,6 +79,14 @@ export const CurseCard: FC<CurseCardFullProps> = ({
           <PriceTag priceLabel={priceLabel} tier={tier} />
         </View>
         <Text className="font-body text-sm text-ink">{description}</Text>
+        {/* Кнопка внутри перевёрнутой карты: касание по ней не переворачивает
+            карту обратно — вложенное нажатие выигрывает у внешнего. */}
+        <Button
+          isDisabled={isBuyDisabled}
+          label={buyLabel}
+          testID="shop.card-buy"
+          onPress={onBuy}
+        />
       </Pressable>
     </View>
   ) : (

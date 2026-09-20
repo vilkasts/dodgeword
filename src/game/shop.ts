@@ -221,6 +221,12 @@ export type PurchaseError =
 /**
  * Результат покупки. Функции чистые, поэтому UI зовёт их и для того, чтобы
  * понять, активна ли кнопка (SHOP-09), и для самой покупки.
+ *
+ * Проверено одноразовым скриптом: SHOP-04 (баланс 4 − карта 3 = 1, вторая
+ * покупка за ход — CURSE_ALREADY_BOUGHT), SHOP-05 (1 буква для
+ * FORBIDDEN_LETTER, 2 для TWO_LETTERS, пусто — LETTERS_REQUIRED),
+ * SHOP-08 (3 → 2 → 1, третья докупка — EXTRA_TRAPS_LIMIT),
+ * SHOP-09 (баланс 1: категория 1 доступна, категория 3 — NOT_ENOUGH_POINTS).
  */
 export type PurchaseResult<TPurchase> =
   { isAllowed: true; purchase: TPurchase } | { isAllowed: false; error: PurchaseError };
@@ -252,6 +258,25 @@ export type CursePurchase = {
   balanceAfter: number;
 };
 
+/**
+ * §9, SHOP-09: можно ли вообще покупать эту карту — всё, кроме выбора букв.
+ * Отдельно от buyCurse, потому что кнопка «Купить» активна **до** того, как
+ * буквы выбраны: сначала нажимают её, и только потом появляется выбор.
+ * null — препятствий нет.
+ */
+export const canBuyCurse = ({
+  curse,
+  balance,
+  round,
+  hasBoughtCurse,
+}: Omit<CursePurchaseInput, 'letters'>): PurchaseError | null => {
+  if (round < GameConfig.unlocksAtRound.shop) return 'LOCKED_UNTIL_ROUND';
+  if (hasBoughtCurse) return 'CURSE_ALREADY_BOUGHT';
+  if (cursePrice(curse) > balance) return 'NOT_ENOUGH_POINTS';
+
+  return null;
+};
+
 /** §9, SHOP-04/05/09: покупка усложнения. */
 export const buyCurse = ({
   curse,
@@ -260,12 +285,12 @@ export const buyCurse = ({
   round,
   hasBoughtCurse,
 }: CursePurchaseInput): PurchaseResult<CursePurchase> => {
-  if (round < GameConfig.unlocksAtRound.shop) return refuse('LOCKED_UNTIL_ROUND');
-  if (hasBoughtCurse) return refuse('CURSE_ALREADY_BOUGHT');
+  const blocked = canBuyCurse({ curse, balance, round, hasBoughtCurse });
+
+  if (blocked !== null) return refuse(blocked);
 
   const price = cursePrice(curse);
 
-  if (price > balance) return refuse('NOT_ENOUGH_POINTS');
   if (letters.length !== requiredLetterCount(curse.id)) return refuse('LETTERS_REQUIRED');
 
   return {

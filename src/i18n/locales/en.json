@@ -87,6 +87,21 @@
     "points_other": "{{count}} points",
     "next": "On to the mines",
     "skip": "Skip the shop",
+    "buy": "Buy for {{price}}",
+    "bought": "Bought: {{curse}}",
+    "extraTrap": {
+      "title": "One more bomb word · {{points}}",
+      "note": "+1 slot for a mine, {{count}} at most",
+      "buy": "Buy one more bomb word slot"
+    },
+    "letters": {
+      "alphabet": "abcdefghijklmnopqrstuvwxyz",
+      "note_one": "Pick a letter — the rivals will not be able to start words with it.",
+      "note_few": "Pick {{count}} letters — the rivals will not be able to start words with them.",
+      "note_many": "Pick {{count}} letters — the rivals will not be able to start words with them.",
+      "note_other": "Pick {{count}} letters — the rivals will not be able to start words with them.",
+      "cancel": "Changed our mind"
+    },
     "curses": {
       "NO_HANDS": {
         "name": "Hands behind your back",
