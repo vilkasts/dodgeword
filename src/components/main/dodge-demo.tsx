@@ -224,7 +224,7 @@ export const DodgeDemo: FC<DodgeDemoProps> = ({ labels, availableWidth, availabl
         {/* Надпись центрируется слоем во всю сцену, а не отступом: ширина у неё
             своя в каждом языке, и посчитанный left увёл бы её вбок. */}
         <Animated.View className="absolute inset-0 items-center justify-center" style={badgeStyle}>
-          <View className="-translate-x-4 -rotate-2 rounded-full border-2 border-ink bg-honey px-4 py-2">
+          <View className="-translate-x-4 -rotate-7 rounded-full border-2 border-ink bg-honey px-4 py-2">
             <Text className="font-display text-body-lg text-ink">{labels.badge}</Text>
           </View>
         </Animated.View>
