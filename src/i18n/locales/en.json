@@ -75,7 +75,69 @@
       }
     }
   },
-  "shop": {},
+  "shop": {
+    "title": "Curse shop",
+    "subtitle": "One curse per turn. Tap a card to flip it. No timer here, breathe out.",
+    "flipHint": "tap to flip",
+    "note": "Skip and the cards wait for the next round. A bought card goes to the pile and stays there until its tier runs out.",
+    "balance": "{{team}} · {{points}}",
+    "points_one": "{{count}} point",
+    "points_few": "{{count}} points",
+    "points_many": "{{count}} points",
+    "points_other": "{{count}} points",
+    "next": "On to the mines",
+    "skip": "Skip the shop",
+    "curses": {
+      "NO_HANDS": {
+        "name": "Hands behind your back",
+        "description": "No gestures, no waving. Hands back, words only."
+      },
+      "ONE_LEG": {
+        "name": "On one leg",
+        "description": "Explain standing on one leg. Falling over is your own problem."
+      },
+      "WHISPER": {
+        "name": "Whisper",
+        "description": "Whisper only. Your team will have to lean in."
+      },
+      "BACK_TURNED": {
+        "name": "Back turned",
+        "description": "Turn your back on your team and explain to the wall."
+      },
+      "FORBIDDEN_LETTER": {
+        "name": "Forbidden letter",
+        "description": "The rivals pick a letter — no words starting with it."
+      },
+      "NOUNS_ONLY": {
+        "name": "Nouns only",
+        "description": "No verbs, no adjectives. Bare nouns and nothing else."
+      },
+      "THREE_WORDS": {
+        "name": "Three words",
+        "description": "Every hint is three words at most. Short and to the point."
+      },
+      "IN_QUESTIONS": {
+        "name": "In questions",
+        "description": "Every hint has to be a question. Statements are banned, right?"
+      },
+      "THREE_GUESSES": {
+        "name": "Three guesses",
+        "description": "The guessers get three answers in total. Third miss means time is up. Harsh? Harsh."
+      },
+      "ONE_WORD_HINTS": {
+        "name": "One word hints",
+        "description": "Every hint is exactly one word. No more, no less."
+      },
+      "SILENT_START": {
+        "name": "Silent start",
+        "description": "The first ten seconds are silent. Gestures allowed, sounds not."
+      },
+      "TWO_LETTERS": {
+        "name": "Two letters",
+        "description": "The rivals pick two letters at once, and both are banned."
+      }
+    }
+  },
   "trap-setup": {},
   "handover": {
     "passTo": "Pass the phone to team",

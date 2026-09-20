@@ -3,17 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { HandoverScreen } from '@/components/game/handover-screen';
+import { HandoverStep } from '@/components/game/handover-step';
 import { RoundBanner } from '@/components/game/round-banner';
+import { ShopStep } from '@/components/game/shop-step';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
-import {
-  TEAM_NAME_LISTS,
-  isFirstTurnOfRound,
-  playerDisplayName,
-  roundUnlock,
-  teamDisplayName,
-} from '@/game';
+import { isFirstTurnOfRound, roundUnlock } from '@/game';
 import type { Turn } from '@/game';
 import { useGameStore } from '@/store/game-store';
 
@@ -23,12 +18,15 @@ import { useGameStore } from '@/store/game-store';
  * «назад» возвращала бы к уже прожитому состоянию (к ловушкам после того, как
  * телефон уехал к объясняющему). Поэтому состояние выбирает, что рисовать,
  * а не куда переходить.
+ *
+ * Сам маршрут только выбирает шаг и отдаёт ему данные партии — сборка
+ * подписей и состояние показа живут в шагах (ARCHITECTURE §4, «маршруты
+ * тонкие»).
  */
 const isHandover = (state: Turn['state']): boolean =>
   state === 'HANDOVER_TO_EXPLAINER' || state === 'HANDOVER_TO_JUDGE';
 
 const GameScreen = () => {
-  const { t } = useTranslation('handover');
   const { t: tRound } = useTranslation('round');
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
@@ -60,27 +58,30 @@ const GameScreen = () => {
       />
     ) : null;
 
+  if (session !== null && game !== null && turn !== null && turn.state === 'SHOP') {
+    return (
+      <>
+        <ShopStep
+          round={turn.round}
+          team={session.teams[turn.trappingTeam]}
+          teamState={game.teamStates[turn.trappingTeam]}
+          onLeave={advance}
+        />
+        {bannerLayer}
+      </>
+    );
+  }
+
   if (session !== null && turn !== null && isHandover(turn.state)) {
     // §6: телефон едет к объясняющей команде, к конкретному игроку;
     // к судье — ко всей ловушечной команде, судит любой её игрок.
     const isToExplainer = turn.state === 'HANDOVER_TO_EXPLAINER';
-    const team = session.teams[isToExplainer ? turn.explainingTeam : turn.trappingTeam];
-    const explainer = team.players.find((player) => player.number === turn.explainer) ?? null;
 
     return (
       <>
-        <HandoverScreen
-          explainerLine={
-            isToExplainer && explainer !== null
-              ? t('explains', {
-                  player: playerDisplayName(TEAM_NAME_LISTS, team.nounId, explainer),
-                })
-              : null
-          }
-          note={isToExplainer ? t('noteExplainer') : t('noteJudge')}
-          passToLabel={t('passTo')}
-          tapLabel={t('tap')}
-          teamName={teamDisplayName(TEAM_NAME_LISTS, team)}
+        <HandoverStep
+          explainerNumber={isToExplainer ? turn.explainer : null}
+          team={session.teams[isToExplainer ? turn.explainingTeam : turn.trappingTeam]}
           onPass={advance}
         />
         {bannerLayer}
@@ -88,7 +89,7 @@ const GameScreen = () => {
     );
   }
 
-  // Остальные состояния хода — пункты 6.3…6.7 плана. Заглушка держит
+  // Остальные состояния хода — пункты 6.4…6.7 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>

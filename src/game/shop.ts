@@ -52,6 +52,9 @@ const CURSE_TIERS: { [Id in CurseId]: CurseTier } = {
 /** Ключи CURSE_TIERS — это ровно CurseId, отсюда приведение типа. */
 const ALL_CURSE_IDS = Object.keys(CURSE_TIERS) as readonly CurseId[];
 
+/** §9: порядок категорий в витрине — от дешёвой к дорогой. */
+export const CURSE_TIERS_ORDER: readonly CurseTier[] = [1, 2, 3];
+
 /** §9: цена усложнения в очках равна номеру категории. */
 export const cursePrice = (curse: Curse): number => curse.tier;
 
