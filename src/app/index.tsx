@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { EveningScoreCard } from '@/components/main/evening-score-card';
 import { GameStatusCard } from '@/components/main/game-status-card';
 import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { GearIcon } from '@/components/ui/gear-icon';
 import { Screen } from '@/components/ui/screen';
 import { GameConfig, TEAM_NAME_LISTS, teamDisplayName } from '@/game';
 import type { Session } from '@/game';
@@ -16,9 +18,13 @@ import { explainerLabel, useGameStore } from '@/store/game-store';
 const unfinishedGame = (session: Session): Session['game'] =>
   session.game !== null && session.game.stage !== 'FINISHED' ? session.game : null;
 
+/** Какое подтверждение открыто; null — экран без диалога. */
+type MainDialog = 'NEW_GAME' | 'RESET_SCORE';
+
 const Index = () => {
   const { t } = useTranslation('main');
   const router = useRouter();
+  const [dialog, setDialog] = useState<MainDialog | null>(null);
 
   const session = useGameStore((state) => state.session);
   const isRestored = useGameStore((state) => state.isRestored);
@@ -44,25 +50,19 @@ const Index = () => {
       return;
     }
 
-    Alert.alert(t('newGameConfirmTitle'), t('newGameConfirmMessage'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('newGameConfirmAccept'),
-        style: 'destructive',
-        onPress: () => {
-          discardGame();
-          goToSetup();
-        },
-      },
-    ]);
-  }, [discardGame, goToSetup, session, t]);
+    setDialog('NEW_GAME');
+  }, [goToSetup, session]);
 
-  const onNewSession = useCallback(() => {
-    Alert.alert(t('newSessionConfirmTitle'), t('newSessionConfirmMessage'), [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('newSessionConfirmAccept'), style: 'destructive', onPress: endSession },
-    ]);
-  }, [endSession, t]);
+  const onConfirmNewGame = useCallback(() => {
+    setDialog(null);
+    discardGame();
+    goToSetup();
+  }, [discardGame, goToSetup]);
+
+  const onConfirmResetScore = useCallback(() => {
+    setDialog(null);
+    endSession();
+  }, [endSession]);
 
   const game = session === null ? null : session.game;
   const pending = session === null ? null : unfinishedGame(session);
@@ -87,6 +87,19 @@ const Index = () => {
             secondWins={session.wins.SECOND}
             testID="main.evening-score"
           />
+        )}
+
+        {/* Сброс живёт под карточкой счёта, а не в подвале экрана: кнопка
+            относится к ней одной, и рядом понятно, что именно обнулится. */}
+        {session !== null && (
+          <View className="flex-row justify-end">
+            <Button
+              label={t('resetScore')}
+              testID="main.btn-reset-score"
+              variant="ghost"
+              onPress={() => setDialog('RESET_SCORE')}
+            />
+          </View>
         )}
 
         {session !== null && game !== null && (
@@ -135,25 +148,40 @@ const Index = () => {
             variant={pending === null ? 'primary' : 'secondary'}
             onPress={onNewGame}
           />
+          {/* Настройки — такая же кнопка, белая: нижняя строка-ссылка терялась
+              рядом с двумя крупными кнопками. */}
+          <Button
+            icon={<GearIcon />}
+            label={t('settings')}
+            testID="main.btn-settings"
+            variant="secondary"
+            onPress={() => router.push('/settings')}
+          />
         </View>
 
-        <View className="flex-row justify-between px-2 pt-1.5">
-          {session === null ? (
-            // Распорка: без неё единственная кнопка уехала бы к левому краю.
-            <View />
-          ) : (
-            <Pressable className="p-2" testID="main.btn-new-session" onPress={onNewSession}>
-              <Text className="font-body-bold text-sm text-cocoa">{t('newSession')}</Text>
-            </Pressable>
-          )}
-          <Pressable
-            className="p-2"
-            testID="main.btn-settings"
-            onPress={() => router.push('/settings')}
-          >
-            <Text className="font-body-bold text-sm text-cocoa">{t('settings')}</Text>
-          </Pressable>
-        </View>
+        {dialog === 'NEW_GAME' && (
+          <ConfirmDialog
+            closeLabel={t('newGameConfirm.close')}
+            confirmLabel={t('newGameConfirm.confirm')}
+            note={t('newGameConfirm.note')}
+            testID="main.new-game-dialog"
+            title={t('newGameConfirm.title')}
+            onClose={() => setDialog(null)}
+            onConfirm={onConfirmNewGame}
+          />
+        )}
+
+        {dialog === 'RESET_SCORE' && (
+          <ConfirmDialog
+            closeLabel={t('resetScoreConfirm.close')}
+            confirmLabel={t('resetScoreConfirm.confirm')}
+            note={t('resetScoreConfirm.note')}
+            testID="main.reset-score-dialog"
+            title={t('resetScoreConfirm.title')}
+            onClose={() => setDialog(null)}
+            onConfirm={onConfirmResetScore}
+          />
+        )}
 
         {/* До чтения снимка не показываем ни «Продолжить», ни счёт: иначе кнопки мигают. */}
         {!isRestored && <View className="absolute inset-0 bg-butter" testID="main.loading" />}

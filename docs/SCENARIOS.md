@@ -38,7 +38,7 @@
 
 - **Дано:** как LAUNCH-03.
 - **Шаги:** нажать «Новая игра».
-- **Ожидается:** подтверждение «Текущая партия будет потеряна»; согласие → экран подготовки, снимок старой партии удалён.
+- **Ожидается:** своя модалка (`main.new-game-dialog`, не системный `Alert`): «Начать новую партию?» и пояснение, что партия потеряется, а счёт вечера останется; одна кнопка «Начать заново», отказ — крестик или касание мимо карточки. Согласие → экран подготовки, снимок старой партии удалён.
 
 ---
 
@@ -546,9 +546,9 @@
 - **Дано:** сыграны 3 партии: Киты, Киты, Совы.
 - **Ожидается:** счёт вечера «Киты 2 : 1 Совы» виден на главном экране и после каждой партии; ничья (BLITZ-06) счёт не двигает.
 
-### EVENING-02. Новый вечер
+### EVENING-02. Сброс счёта вечера
 
-- **Шаги:** нажать «Новый вечер» → подтвердить.
+- **Шаги:** нажать «Сбросить счёт» под карточкой счёта → подтвердить в модалке (`main.reset-score-dialog`).
 - **Ожидается:** имена игроков, названия команд и счёт вечера сброшены; **использованные слова сохранены** (WORDS-01); главный экран как LAUNCH-01.
 
 ### EVENING-03. Звания вечера (желательно, §14)
@@ -583,7 +583,7 @@
 
 | Экран             | testID                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Главный           | `main.btn-new-game`, `main.btn-continue`, `main.btn-settings`, `main.result-card`, `main.evening-score`, `main.evening-score-first`, `main.evening-score-second`, `main.btn-new-session`                                                                                                                                                                                                                                 |
+| Главный           | `main.btn-new-game`, `main.btn-continue`, `main.btn-settings`, `main.result-card`, `main.evening-score`, `main.evening-score-first`, `main.evening-score-second`, `main.btn-reset-score`, `main.new-game-dialog`, `main.reset-score-dialog`                                                                                                                                                                              |
 | Название команды  | `team-name.btn-back`, `team-name.team-title`, `team-name.wheel-adj`, `team-name.wheel-noun`, `team-name.btn-spin`, `team-name.result`, `team-name.animal`, `team-name.btn-next`, `team-name.overlay-ready`, `team-name.overlay-versus`, `team-name.overlay-versus-title`, `team-name.overlay-versus-animal-first`, `team-name.overlay-versus-animal-second`, `team-name.overlay-versus-back`                             |
 | Игроки            | `players.btn-back`, `players.team-title`, `players.list`, `players.count-minus`, `players.count-plus`, `players.card-<i>`, `players.name-<i>`, `players.name-<i>-input`, `players.reset-<i>`, `players.btn-next`                                                                                                                                                                                                         |
 | Режим и старт     | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.coin-hint`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted` |

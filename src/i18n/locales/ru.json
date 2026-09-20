@@ -16,14 +16,19 @@
     "turnOf": "Ходят {{team}} — объясняет {{player}}",
     "gameOver": "Партия сыграна",
     "continueGame": "Продолжить партию",
-    "newSession": "Новый вечер",
-    "cancel": "Отмена",
-    "newGameConfirmTitle": "Начать новую партию?",
-    "newGameConfirmMessage": "Текущая партия будет потеряна.",
-    "newGameConfirmAccept": "Начать заново",
-    "newSessionConfirmTitle": "Начать новый вечер?",
-    "newSessionConfirmMessage": "Команды, имена и счёт вечера будут сброшены. Использованные слова останутся.",
-    "newSessionConfirmAccept": "Новый вечер"
+    "resetScore": "Сбросить счёт",
+    "newGameConfirm": {
+      "title": "Начать новую партию?",
+      "note": "Текущая партия будет потеряна. Счёт вечера останется — сыгранные победы уже записаны.",
+      "confirm": "Начать заново",
+      "close": "Не сейчас"
+    },
+    "resetScoreConfirm": {
+      "title": "Сбросить счёт вечера?",
+      "note": "Команды, имена и счёт вечера будут сброшены. Использованные слова останутся.",
+      "confirm": "Сбросить счёт",
+      "close": "Оставить как есть"
+    }
   },
   "team-name": {
     "step": "ШАГ {{step}} ИЗ {{total}}",

@@ -16,14 +16,19 @@
     "turnOf": "{{team}} are up — {{player}} explains",
     "gameOver": "Game over",
     "continueGame": "Continue game",
-    "newSession": "New evening",
-    "cancel": "Cancel",
-    "newGameConfirmTitle": "Start a new game?",
-    "newGameConfirmMessage": "The current game will be lost.",
-    "newGameConfirmAccept": "Start over",
-    "newSessionConfirmTitle": "Start a new evening?",
-    "newSessionConfirmMessage": "Teams, names and tonight’s score will be reset. Used words stay.",
-    "newSessionConfirmAccept": "New evening"
+    "resetScore": "Reset the score",
+    "newGameConfirm": {
+      "title": "Start a new game?",
+      "note": "The current game will be lost. The evening score stays — the wins already played are recorded.",
+      "confirm": "Start over",
+      "close": "Not now"
+    },
+    "resetScoreConfirm": {
+      "title": "Reset the evening score?",
+      "note": "Teams, names and the evening score will be reset. Used words stay used.",
+      "confirm": "Reset the score",
+      "close": "Leave it as is"
+    }
   },
   "team-name": {
     "step": "STEP {{step}} OF {{total}}",

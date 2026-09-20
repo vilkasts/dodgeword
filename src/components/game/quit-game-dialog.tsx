@@ -1,8 +1,6 @@
 import type { FC } from 'react';
-import { Text, View } from 'react-native';
 
-import { Button } from '@/components/ui/button';
-import { ModalCard } from '@/components/ui/modal-card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type QuitGameDialogProps = {
   title: string;
@@ -17,6 +15,9 @@ type QuitGameDialogProps = {
  * Подтверждение выхода из партии (UI-решение, как LAUNCH-04): партия
  * отбрасывается целиком, а вечер и счёт побед остаются — §14 разрешает
  * терять только текущую партию.
+ *
+ * Своей разметки у диалога нет, вся она в `ConfirmDialog`: этот файл живёт
+ * ради имени и закреплённого `testID`, на который ссылаются сценарии.
  */
 export const QuitGameDialog: FC<QuitGameDialogProps> = ({
   title,
@@ -26,12 +27,13 @@ export const QuitGameDialog: FC<QuitGameDialogProps> = ({
   onConfirm,
   onClose,
 }) => (
-  <ModalCard closeLabel={closeLabel} testID="quit-dialog" onClose={onClose}>
-    <View className="gap-2 pr-12">
-      <Text className="font-display text-display-sm text-ink">{title}</Text>
-      <Text className="font-body text-body-md text-cocoa">{note}</Text>
-    </View>
-
-    <Button label={confirmLabel} testID="quit-dialog-confirm" onPress={onConfirm} />
-  </ModalCard>
+  <ConfirmDialog
+    closeLabel={closeLabel}
+    confirmLabel={confirmLabel}
+    note={note}
+    testID="quit-dialog"
+    title={title}
+    onClose={onClose}
+    onConfirm={onConfirm}
+  />
 );

@@ -1,10 +1,12 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 type ButtonVariant = 'primary' | 'success' | 'secondary' | 'ghost';
 
 type ButtonProps = {
   label: string;
+  /** Иконка слева от подписи; без неё кнопка выглядит как прежде. */
+  icon?: ReactNode;
   onPress: () => void;
   testID: string;
   variant?: ButtonVariant;
@@ -37,6 +39,7 @@ const DISABLED_LABEL = 'text-base text-sand';
 
 export const Button: FC<ButtonProps> = ({
   label,
+  icon,
   onPress,
   testID,
   variant = 'primary',
@@ -57,11 +60,14 @@ export const Button: FC<ButtonProps> = ({
         testID={testID}
         onPress={onPress}
       >
-        <Text
-          className={`font-body-extrabold ${isDisabled ? DISABLED_LABEL : labelByVariant[variant]}`}
-        >
-          {label}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          {icon}
+          <Text
+            className={`font-body-extrabold ${isDisabled ? DISABLED_LABEL : labelByVariant[variant]}`}
+          >
+            {label}
+          </Text>
+        </View>
       </Pressable>
     </View>
   );
