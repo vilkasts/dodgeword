@@ -55,7 +55,13 @@
   "round": {},
   "shop": {},
   "trap-setup": {},
-  "handover": {},
+  "handover": {
+    "passTo": "Pass the phone to team",
+    "explains": "{{player}} explains",
+    "noteExplainer": "Everyone else, eyes down. The cat is not peeking either.",
+    "noteJudge": "The judge is about to see the bomb words. Explainer, study the ceiling.",
+    "tap": "Tap once the phone has arrived"
+  },
   "explainer": {},
   "judge": {},
   "result": {},

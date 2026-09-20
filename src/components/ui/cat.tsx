@@ -3,11 +3,22 @@ import { Circle, Path, Svg } from 'react-native-svg';
 
 import { SVG_COLORS } from './svg-colors';
 
+/**
+ * Эмоции кота — слоты из DESIGN.md «Кот-маскот». Пока есть два: подмигивает
+ * (главный экран) и закрыл глаза лапами (заслонка — «не подглядываю»).
+ * Остальные (ошарашенный, в колпаке) появятся вместе со своими экранами.
+ */
+type CatMood = 'wink' | 'covered';
+/** Заливка морды: на медовой заслонке белый кот выглядит вырезанным из другого экрана. */
+type CatFill = 'card' | 'butter';
+
 type CatProps = {
   size?: number;
+  mood?: CatMood;
+  fill?: CatFill;
 };
 
-// Геометрия — из макета Main канваса (DESIGN.md «Кот-маскот»).
+// Геометрия — из макетов Main и Handover канваса (DESIGN.md «Кот-маскот»).
 const VIEW_BOX_SIZE = 64;
 const STROKE_WIDTH = 2.5;
 const EAR_LEFT = 'M17 27 L13 10 L27 20';
@@ -15,33 +26,52 @@ const EAR_RIGHT = 'M47 27 L51 10 L37 20';
 const HEAD = { cx: '32', cy: '37', r: '18' };
 const EYE_WINK = 'M24 35 q3 3 6 0';
 const EYE_OPEN = { cx: '41', cy: '34', r: '1.8' };
-const MOUTH = 'M29 43 q3 3 6 0';
+const MOUTH_WINK = 'M29 43 q3 3 6 0';
 const WHISKER_LEFT = 'M10 38 L20 40';
 const WHISKER_RIGHT = 'M54 38 L44 40';
 
-/**
- * Подмигивающий кот главного экрана. Остальные эмоции (закрыл глаза лапами,
- * ошарашенный, в колпаке) появятся вместе со своими экранами — DESIGN.md
- * описывает их как слоты, а не как готовый набор.
- */
-export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE }) => (
-  <Svg
-    fill="none"
-    height={size}
-    stroke={SVG_COLORS.ink}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    strokeWidth={STROKE_WIDTH}
-    viewBox={`0 0 ${VIEW_BOX_SIZE} ${VIEW_BOX_SIZE}`}
-    width={size}
-  >
-    <Path d={EAR_LEFT} />
-    <Path d={EAR_RIGHT} />
-    <Circle cx={HEAD.cx} cy={HEAD.cy} fill={SVG_COLORS.card} r={HEAD.r} />
-    <Path d={EYE_WINK} />
-    <Circle cx={EYE_OPEN.cx} cy={EYE_OPEN.cy} fill={SVG_COLORS.ink} r={EYE_OPEN.r} />
-    <Path d={MOUTH} />
-    <Path d={WHISKER_LEFT} />
-    <Path d={WHISKER_RIGHT} />
-  </Svg>
-);
+// Лапы поверх глаз: два круга с парой штрихов-пальцев на каждом.
+const PAW_LEFT = { cx: '24', cy: '35', r: '6.5' };
+const PAW_RIGHT = { cx: '40', cy: '35', r: '6.5' };
+const PAW_TOES = ['M22 33 v4', 'M24.5 33 v4', 'M38 33 v4', 'M40.5 33 v4'];
+// Рот ниже и мельче: лапы занимают место, где у подмигивающего усы.
+const MOUTH_COVERED = 'M30 45 q2 2 4 0';
+
+export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 'card' }) => {
+  const fillColor = SVG_COLORS[fill];
+
+  return (
+    <Svg
+      fill="none"
+      height={size}
+      stroke={SVG_COLORS.ink}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={STROKE_WIDTH}
+      viewBox={`0 0 ${VIEW_BOX_SIZE} ${VIEW_BOX_SIZE}`}
+      width={size}
+    >
+      <Path d={EAR_LEFT} />
+      <Path d={EAR_RIGHT} />
+      <Circle cx={HEAD.cx} cy={HEAD.cy} fill={fillColor} r={HEAD.r} />
+      {mood === 'covered' ? (
+        <>
+          <Circle cx={PAW_LEFT.cx} cy={PAW_LEFT.cy} fill={fillColor} r={PAW_LEFT.r} />
+          <Circle cx={PAW_RIGHT.cx} cy={PAW_RIGHT.cy} fill={fillColor} r={PAW_RIGHT.r} />
+          {PAW_TOES.map((toe) => (
+            <Path d={toe} key={toe} />
+          ))}
+          <Path d={MOUTH_COVERED} />
+        </>
+      ) : (
+        <>
+          <Path d={EYE_WINK} />
+          <Circle cx={EYE_OPEN.cx} cy={EYE_OPEN.cy} fill={SVG_COLORS.ink} r={EYE_OPEN.r} />
+          <Path d={MOUTH_WINK} />
+          <Path d={WHISKER_LEFT} />
+          <Path d={WHISKER_RIGHT} />
+        </>
+      )}
+    </Svg>
+  );
+};
