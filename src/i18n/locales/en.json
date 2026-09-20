@@ -1,7 +1,20 @@
 {
   "common": {
     "comingSoon": "This screen is still in the works",
-    "back": "Back"
+    "back": "Back",
+    "addon": {
+      "title": "Locked",
+      "note": "This category is part of the add-on. One purchase opens everything at once — there are no separate ones.",
+      "items": {
+        "packs": "Themed word packs: “Movies” and more",
+        "hard": "Hard words — for those already bored",
+        "traps": "New trap sets and everything released later"
+      },
+      "buy": "Buy the add-on",
+      "close": "Close",
+      "soon": "Purchases are coming in the next update."
+    },
+    "appName": "Dodgeword!"
   },
   "main": {
     "tagline": "One wrong word and — boom! 💥 no hard feelings",
@@ -197,7 +210,34 @@
   "result": {},
   "final": {},
   "blitz": {},
-  "settings": {},
+  "settings": {
+    "label": "THE APP",
+    "title": "Settings",
+    "back": "Back",
+    "languageLabel": "LANGUAGE",
+    "languages": {
+      "ru": "Русский",
+      "en": "English"
+    },
+    "howToPlay": "How to play",
+    "packs": {
+      "label": "WORD PACKS",
+      "progress": "{{used}} of {{total}} played",
+      "locked": "opens with the add-on",
+      "reset": "Reset"
+    },
+    "resetConfirm": {
+      "title": "Reset the pack?",
+      "note": "Played words go back into rotation and will come up again. The evening and game scores are untouched.",
+      "confirm": "Reset the pack",
+      "close": "Leave it as is"
+    },
+    "howToPlaySoon": {
+      "note": "The player rules have not moved in here yet — for now they live in the head of whoever explained last time.",
+      "confirm": "Got it",
+      "close": "Close"
+    }
+  },
   "setup-mode": {
     "step": "STEP {{step}} OF {{total}}",
     "title": "How much does it hurt?",
@@ -230,19 +270,7 @@
     "coinResult": "“{{team}}” go first",
     "start": "May the best team win!",
     "packExhausted": "The pack has no unused words left — reset it in the settings.",
-    "difficultyLabel": "WORD DIFFICULTY",
-    "addon": {
-      "title": "Locked",
-      "note": "This category is part of the add-on. One purchase opens everything at once — there are no separate ones.",
-      "items": {
-        "packs": "Themed word packs: “Movies” and more",
-        "hard": "Hard words — for those already bored",
-        "traps": "New trap sets and everything released later"
-      },
-      "buy": "Buy the add-on",
-      "close": "Close",
-      "soon": "Purchases are coming in the next update."
-    }
+    "difficultyLabel": "WORD DIFFICULTY"
   },
   "quit": {
     "title": "End this game?",

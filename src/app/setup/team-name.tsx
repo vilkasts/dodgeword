@@ -14,15 +14,9 @@ import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import {
-  TEAM_ADJECTIVE_IDS,
-  TEAM_ADJECTIVE_TEXTS,
-  TEAM_NAME_LISTS,
-  TEAM_NOUN_IDS,
-  TEAM_NOUN_TEXTS,
-  teamDisplayName,
-} from '@/game';
+import { TEAM_ADJECTIVE_IDS, TEAM_NOUN_IDS, teamDisplayName } from '@/game';
 import type { TeamId, TeamIdentity } from '@/game';
+import { useTeamNameLists, useTeamNameTexts } from '@/hooks/use-team-names';
 import { useGameStore } from '@/store/game-store';
 
 const SETUP_STEP = 1;
@@ -55,6 +49,8 @@ const TeamNameScreen = () => {
   const { t } = useTranslation('team-name');
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
+  const teamNames = useTeamNameLists();
+  const reelTexts = useTeamNameTexts();
 
   const setup = useGameStore((state) => state.setup);
   const respinTeamName = useGameStore((state) => state.respinTeamName);
@@ -182,7 +178,7 @@ const TeamNameScreen = () => {
   if (setup === null) return null;
 
   const indexes = wordIndexes(identity);
-  const settledName = teamDisplayName(TEAM_NAME_LISTS, settledIdentity);
+  const settledName = teamDisplayName(teamNames, settledIdentity);
 
   return (
     <Screen testID="team-name">
@@ -206,7 +202,7 @@ const TeamNameScreen = () => {
           <View className="flex-row gap-3">
             <NameReel
               durationMs={ADJECTIVE_SPIN.durationMs}
-              items={TEAM_ADJECTIVE_TEXTS}
+              items={reelTexts.adjectives}
               spinSteps={ADJECTIVE_SPIN.steps}
               spinToken={spinToken}
               targetIndex={indexes.adjective}
@@ -215,7 +211,7 @@ const TeamNameScreen = () => {
             />
             <NameReel
               durationMs={NOUN_SPIN.durationMs}
-              items={TEAM_NOUN_TEXTS}
+              items={reelTexts.nouns}
               spinSteps={NOUN_SPIN.steps}
               spinToken={spinToken}
               targetIndex={indexes.noun}
@@ -301,9 +297,9 @@ const TeamNameScreen = () => {
           stepLabel={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
           title={t('readyBoth')}
           firstAnimalId={setup.teams.FIRST.nounId}
-          firstName={teamDisplayName(TEAM_NAME_LISTS, setup.teams.FIRST)}
+          firstName={teamDisplayName(teamNames, setup.teams.FIRST)}
           secondAnimalId={setup.teams.SECOND.nounId}
-          secondName={teamDisplayName(TEAM_NAME_LISTS, setup.teams.SECOND)}
+          secondName={teamDisplayName(teamNames, setup.teams.SECOND)}
           testID="team-name.overlay-versus"
           onBack={onBack}
           onNext={() => router.push('/setup/players')}

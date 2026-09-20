@@ -1,0 +1,247 @@
+{
+  "id": "classic",
+  "name": "Classic",
+  "language": "en",
+  "words": [
+    {
+      "text": "house",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "cat",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "dog",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "table",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "chair",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "window",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "door",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "bread",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "milk",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "apple",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "water",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "sun",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "moon",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "star",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "tree",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "flower",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "grass",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "forest",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "river",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "sea",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "friendship",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "holiday",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "gift",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "wedding",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "vacation",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "journey",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "adventure",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "surprise",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "secret",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "gossip",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "queue",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "delay",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "alarm",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "schedule",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "salary",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "discount",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "tip",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "loan",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "savings",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "change",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "conscience",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "justice",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "responsibility",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "inspiration",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "nostalgia",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "melancholy",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "envy",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "pride",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "shame",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "doubt",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "intuition",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "imagination",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "patience",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "stubbornness",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "naivety",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "hypocrisy",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "compromise",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "reputation",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "authority",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "tradition",
+      "difficulty": "HARD"
+    }
+  ]
+}

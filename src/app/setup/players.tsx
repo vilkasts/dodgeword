@@ -12,8 +12,9 @@ import { Cat } from '@/components/ui/cat';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Stepper } from '@/components/ui/stepper';
-import { GameConfig, TEAM_NAME_LISTS, playerDisplayName, teamDisplayName } from '@/game';
+import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
 import type { TeamId } from '@/game';
+import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useGameStore } from '@/store/game-store';
 
 const SETUP_STEP = 2;
@@ -25,6 +26,7 @@ const FIRST_PLAYER_NUMBER = 1;
 const CAT_SIZE = 34;
 
 const PlayersScreen = () => {
+  const teamNames = useTeamNameLists();
   const { t } = useTranslation('players');
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
@@ -112,7 +114,7 @@ const PlayersScreen = () => {
             />
           }
           label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-          title={t('title', { team: teamDisplayName(TEAM_NAME_LISTS, draftTeam) })}
+          title={t('title', { team: teamDisplayName(teamNames, draftTeam) })}
           titleTestID="players.team-title"
         />
 
@@ -132,7 +134,7 @@ const PlayersScreen = () => {
         <PlayerList
           players={draftTeam.players}
           renderCard={(player) => {
-            const name = playerDisplayName(TEAM_NAME_LISTS, draftTeam.nounId, player);
+            const name = playerDisplayName(teamNames, draftTeam.nounId, player);
 
             return (
               <PlayerCard

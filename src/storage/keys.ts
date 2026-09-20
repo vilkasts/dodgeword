@@ -7,6 +7,10 @@ export const StorageKeys = {
   settings: 'settings',
   /** Снимок текущей/последней партии и счёта вечера — для «Продолжить». */
   session: 'session',
-  /** Использованные слова набора; живут до ручного сброса набора (§14). */
-  usedWords: (packId: string): string => `used-words:${packId}`,
+  /**
+   * Использованные слова набора; живут до ручного сброса набора (§14).
+   * Язык в ключе обязателен: под одним `id` в разных языках лежат разные
+   * слова, и общий ключ гасил бы «дом» вместе с house.
+   */
+  usedWords: (packId: string, language: string): string => `used-words:${packId}:${language}`,
 } as const;

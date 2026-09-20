@@ -10,8 +10,9 @@ import { Cat } from '@/components/ui/cat';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { GearIcon } from '@/components/ui/gear-icon';
 import { Screen } from '@/components/ui/screen';
-import { GameConfig, TEAM_NAME_LISTS, teamDisplayName } from '@/game';
+import { GameConfig, teamDisplayName } from '@/game';
 import type { Session } from '@/game';
+import { useTeamNameLists } from '@/hooks/use-team-names';
 import { explainerLabel, useGameStore } from '@/store/game-store';
 
 /** LAUNCH-03: партия считается недоигранной, пока она не дошла до конца. */
@@ -23,8 +24,11 @@ type MainDialog = 'NEW_GAME' | 'RESET_SCORE';
 
 const Index = () => {
   const { t } = useTranslation('main');
+  // Название игры — общий namespace: оно одно на всё приложение и на сторы.
+  const { t: tCommon } = useTranslation('common');
   const router = useRouter();
   const [dialog, setDialog] = useState<MainDialog | null>(null);
+  const teamNames = useTeamNameLists();
 
   const session = useGameStore((state) => state.session);
   const isRestored = useGameStore((state) => state.isRestored);
@@ -73,17 +77,24 @@ const Index = () => {
         <View className="flex-row items-center gap-3.5 pt-3">
           <Cat />
           <View className="gap-0.5">
-            <Text className="-rotate-2 font-display text-display-md text-ink">Dodgeword</Text>
+            {/* Название — такой же перевод, как всё остальное: по-русски игра
+                зовётся иначе, и логотип обязан меняться вместе с языком. */}
+            <Text
+              className="-rotate-2 font-display text-display-md text-ink"
+              testID="main.app-name"
+            >
+              {tCommon('appName')}
+            </Text>
             <Text className="font-body text-sm text-cocoa">{t('tagline')}</Text>
           </View>
         </View>
 
         {session !== null && (
           <EveningScoreCard
-            firstName={teamDisplayName(TEAM_NAME_LISTS, session.teams.FIRST)}
+            firstName={teamDisplayName(teamNames, session.teams.FIRST)}
             firstWins={session.wins.FIRST}
             label={t('eveningScore')}
-            secondName={teamDisplayName(TEAM_NAME_LISTS, session.teams.SECOND)}
+            secondName={teamDisplayName(teamNames, session.teams.SECOND)}
             secondWins={session.wins.SECOND}
             testID="main.evening-score"
           />
@@ -115,16 +126,20 @@ const Index = () => {
                 ? t('gameOver')
                 : t('turnOf', {
                     team: teamDisplayName(
-                      TEAM_NAME_LISTS,
+                      teamNames,
                       session.teams[pending.currentTurn?.explainingTeam ?? 'FIRST'],
                     ),
-                    player: explainerLabel(session, pending.currentTurn?.explainingTeam ?? 'FIRST'),
+                    player: explainerLabel(
+                      teamNames,
+                      session,
+                      pending.currentTurn?.explainingTeam ?? 'FIRST',
+                    ),
                   })
             }
             score={t('gameScore', {
-              first: teamDisplayName(TEAM_NAME_LISTS, session.teams.FIRST),
+              first: teamDisplayName(teamNames, session.teams.FIRST),
               firstScore: game.teamStates.FIRST.balance,
-              second: teamDisplayName(TEAM_NAME_LISTS, session.teams.SECOND),
+              second: teamDisplayName(teamNames, session.teams.SECOND),
               secondScore: game.teamStates.SECOND.balance,
             })}
             testID="main.result-card"

@@ -127,6 +127,14 @@
       "w": 800,
       "x": 2350,
       "y": 1928
+    },
+    "Settings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Настройки: язык",
+      "w": 390,
+      "x": 1880,
+      "y": 1928
     }
   },
   "createdOnFiles": {
@@ -170,7 +178,8 @@
     "Blitz.dc.html",
     "GameEnd.dc.html",
     "Style.dc.html",
-    "CurseIcons.dc.html"
+    "CurseIcons.dc.html",
+    "Settings.dc.html"
   ],
   "pages": [],
   "title": "Dodgeword — дизайн экранов"

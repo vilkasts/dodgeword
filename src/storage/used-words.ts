@@ -19,20 +19,31 @@ const isWordList = (value: unknown): value is string[] =>
 // помеченное использованным, должно сравниваться ровно так же, как его
 // сравнивает подбор слов, иначе «Море» и «море» разойдутся.
 
-export const getUsedWords = async (packId: string): Promise<ReadonlySet<string>> => {
-  const words = await loadJson(StorageKeys.usedWords(packId), USED_WORDS_VERSION, isWordList);
+export const getUsedWords = async (
+  packId: string,
+  language: string,
+): Promise<ReadonlySet<string>> => {
+  const words = await loadJson(
+    StorageKeys.usedWords(packId, language),
+    USED_WORDS_VERSION,
+    isWordList,
+  );
   return new Set(words ?? []);
 };
 
-export const markWordsUsed = async (packId: string, words: readonly string[]): Promise<void> => {
-  const used = new Set(await getUsedWords(packId));
+export const markWordsUsed = async (
+  packId: string,
+  language: string,
+  words: readonly string[],
+): Promise<void> => {
+  const used = new Set(await getUsedWords(packId, language));
   for (const word of words) {
     used.add(normalizeWord(word));
   }
-  await saveJson(StorageKeys.usedWords(packId), USED_WORDS_VERSION, [...used]);
+  await saveJson(StorageKeys.usedWords(packId, language), USED_WORDS_VERSION, [...used]);
 };
 
 /** Сброс набора: вручную из настроек или по предложению, когда слова кончились (§14). */
-export const resetUsedWords = async (packId: string): Promise<void> => {
-  await removeJson(StorageKeys.usedWords(packId));
+export const resetUsedWords = async (packId: string, language: string): Promise<void> => {
+  await removeJson(StorageKeys.usedWords(packId, language));
 };

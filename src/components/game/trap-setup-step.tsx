@@ -7,13 +7,13 @@ import { TrapSetupScreen } from '@/components/game/trap-setup-screen';
 import type { BombWordField } from '@/components/game/trap-setup-screen';
 import {
   GameConfig,
-  TEAM_NAME_LISTS,
   bombWordCount,
   playerDisplayName,
   teamDisplayName,
   validateBombWord,
 } from '@/game';
 import type { ActiveCurse, Player, Team } from '@/game';
+import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
 type TrapSetupStepProps = {
@@ -64,6 +64,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   onQuit,
 }) => {
   const { t } = useTranslation('trap-setup');
+  const teamNames = useTeamNameLists();
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
   const [isQuitAsked, setQuitAsked] = useState(false);
@@ -116,9 +117,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   };
 
   const explainerName =
-    explainer === null
-      ? null
-      : playerDisplayName(TEAM_NAME_LISTS, explainingTeam.nounId, explainer);
+    explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer);
 
   return (
     <>
@@ -131,12 +130,12 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         }
         emptyOkNote={t('emptyOk')}
         fieldPlaceholder={t('fieldPlaceholder')}
-        forLabel={t('forTeam', { team: teamDisplayName(TEAM_NAME_LISTS, explainingTeam) })}
+        forLabel={t('forTeam', { team: teamDisplayName(teamNames, explainingTeam) })}
         fields={fields}
         hint={explainerName === null ? t('hintTeam') : t('hint', { player: explainerName })}
         isRevealed={isRevealed}
         maxLength={GameConfig.maxBombWordLength}
-        miningLabel={t('mining', { team: teamDisplayName(TEAM_NAME_LISTS, trappingTeam) })}
+        miningLabel={t('mining', { team: teamDisplayName(teamNames, trappingTeam) })}
         nextLabel={t('next')}
         revealButtonLabel={t('reveal.button')}
         revealNote={t('reveal.note')}
@@ -151,8 +150,8 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
           deadlineAt === null ? null : { remainingSec, totalSec: GameConfig.trapSetupDurationSec }
         }
         targetWord={targetWord}
-        teaseText={t('reveal.tease', { team: teamDisplayName(TEAM_NAME_LISTS, trappingTeam) })}
-        wordLabel={t('wordLabel', { team: teamDisplayName(TEAM_NAME_LISTS, explainingTeam) })}
+        teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, trappingTeam) })}
+        wordLabel={t('wordLabel', { team: teamDisplayName(teamNames, explainingTeam) })}
         onChangeField={onChangeField}
         onNext={onNext}
         onQuit={() => setQuitAsked(true)}

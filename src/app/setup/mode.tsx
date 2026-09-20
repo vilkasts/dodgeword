@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { AddonOffer } from '@/components/setup/addon-offer';
+import { AddonOffer } from '@/components/ui/addon-offer';
 import { CoinButton } from '@/components/setup/coin-button';
 import { ModeCard } from '@/components/setup/mode-card';
 import { BackButton } from '@/components/ui/back-button';
@@ -12,14 +12,10 @@ import { Card } from '@/components/ui/card';
 import { Dropdown } from '@/components/ui/dropdown';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import {
-  TEAM_NAME_LISTS,
-  WORD_PACKS,
-  isDifficultyLocked,
-  isPackLocked,
-  teamDisplayName,
-} from '@/game';
+import { isDifficultyLocked, isPackLocked, teamDisplayName } from '@/game';
 import type { GameMode, WordDifficulty } from '@/game';
+import { useTeamNameLists } from '@/hooks/use-team-names';
+import { useWordPacks } from '@/hooks/use-word-packs';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useGameStore } from '@/store/game-store';
 
@@ -48,6 +44,8 @@ const DIFFICULTY_IDS: readonly DifficultyId[] = ['SIMPLE', 'MEDIUM', 'HARD', MIX
 const difficultyId = (difficulty: WordDifficulty | null): DifficultyId => difficulty ?? MIX;
 
 const ModeScreen = () => {
+  const teamNames = useTeamNameLists();
+  const wordPacks = useWordPacks();
   const { t } = useTranslation('setup-mode');
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
@@ -178,7 +176,7 @@ const ModeScreen = () => {
             {/* Тематика — это и есть набор слов: «Классика», дальше добавятся. */}
             <Dropdown
               label={t('packLabel')}
-              options={WORD_PACKS.map((pack) => ({
+              options={wordPacks.map((pack) => ({
                 id: pack.id,
                 label: pack.name,
                 isLocked: isPackLocked(pack.id, isAddonUnlocked),
@@ -202,7 +200,7 @@ const ModeScreen = () => {
           testID="setup.coin-hint"
         >
           {isCoinSettled
-            ? t('coinResult', { team: teamDisplayName(TEAM_NAME_LISTS, setup.teams[firstTeam]) })
+            ? t('coinResult', { team: teamDisplayName(teamNames, setup.teams[firstTeam]) })
             : t('coinHint')}
         </Animated.Text>
 
@@ -227,13 +225,13 @@ const ModeScreen = () => {
 
       {isOfferShown && (
         <AddonOffer
-          buyLabel={t('addon.buy')}
-          closeLabel={t('addon.close')}
-          items={ADDON_ITEMS.map((item) => t(`addon.items.${item}`))}
-          note={t('addon.note')}
-          soonLabel={isPurchaseSoonShown ? t('addon.soon') : null}
+          buyLabel={tCommon('addon.buy')}
+          closeLabel={tCommon('addon.close')}
+          items={ADDON_ITEMS.map((item) => tCommon(`addon.items.${item}`))}
+          note={tCommon('addon.note')}
+          soonLabel={isPurchaseSoonShown ? tCommon('addon.soon') : null}
           testID="setup.addon-offer"
-          title={t('addon.title')}
+          title={tCommon('addon.title')}
           onBuy={onBuyAddon}
           onClose={onCloseOffer}
         />

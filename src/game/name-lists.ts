@@ -1,19 +1,34 @@
 /**
  * Списки имён (§4): данные игры в `assets/`, не тексты интерфейса.
  *
- * Файл устроен так, каким он переедет в локаль: идентификатор — общий для всех
+ * Файл устроен по правилу ARCHITECTURE §3.1: идентификатор — общий для всех
  * языков контракт, а формы слов, их регистр и **порядок** в шаблоне — свойство
- * языка.
+ * языка. Отсюда верхний уровень файла — язык, и только под ним слова.
  *
- * Машина проверяет только форму файла: что поля на месте и непусты. Что
- * «Дерзкие» действительно множественное число, а «Кит» — единственное,
- * проверить нечем — это забота автора списка.
+ * Машина проверяет две вещи: форму файла (поля на месте и непусты) и
+ * **совпадение идентификаторов между языками**. Второе важнее первого: по
+ * `nounId` ищется иконка зверя, и язык, где зверь потерялся, показал бы
+ * команду без картинки. Что «Дерзкие» действительно множественное число, а
+ * «Кит» — единственное, проверить нечем: это забота автора списка.
+ *
+ * Проверено одноразовым скриптом 2026-09-20 (14 утверждений, все прошли):
+ * состав и порядок идентификаторов ru = en (32 прилагательных, 32 зверя);
+ * `nounIds` совпадают с ключами `ANIMAL_SHAPES`; SETUP-05 «Дерзкие Барсуки» /
+ * «Bold Badgers» из одной пары id; SETUP-07 «Барсук 2» / «Badger 2»; SETUP-08
+ * вписанное имя перекрывает обе сборки; SETUP-06 жребий при `random = 0.5`
+ * даёт `peppy` + `jerboa` независимо от языка, занятое в выбор не попадает;
+ * подписи барабанов идут в порядке идентификаторов, по 32 в каждом языке.
  */
 
 import teamNames from '@/assets/team-names.json';
 
 import type { TeamNameLists } from './names';
 import { adjectiveIds, nounIds } from './names';
+import type { PackLanguage } from './types';
+
+const LANGUAGES: readonly PackLanguage[] = ['ru', 'en'];
+/** Эталон идентификаторов: с ним сверяются остальные языки. */
+const REFERENCE_LANGUAGE: PackLanguage = 'ru';
 
 const isFilledString = (value: unknown): boolean => typeof value === 'string' && value.length > 0;
 
@@ -56,22 +71,55 @@ const isTeamNameLists = (value: unknown): value is TeamNameLists => {
   );
 };
 
-/** §4 п.1: списки для барабанов и для сборки имён игроков. */
-export const TEAM_NAME_LISTS: TeamNameLists = ((): TeamNameLists => {
-  if (!isTeamNameLists(teamNames))
-    throw new Error('Список названий команд повреждён: team-names.json');
+const isSameIds = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length && left.every((id, index) => id === right[index]);
 
-  return teamNames;
+/** Списки по языкам; кривой файл — ошибка сборки, а не игровая ситуация. */
+const LISTS_BY_LANGUAGE: Readonly<Record<PackLanguage, TeamNameLists>> = ((): Readonly<
+  Record<PackLanguage, TeamNameLists>
+> => {
+  const source = teamNames as Record<string, unknown>;
+  const parsed = {} as Record<PackLanguage, TeamNameLists>;
+
+  for (const language of LANGUAGES) {
+    const lists = source[language];
+
+    if (!isTeamNameLists(lists))
+      throw new Error(`Список названий команд повреждён: team-names.json, язык ${language}`);
+
+    parsed[language] = lists;
+  }
+
+  const reference = parsed[REFERENCE_LANGUAGE];
+
+  for (const language of LANGUAGES) {
+    // Порядок тоже сверяется, а не только состав: барабан ищет индекс по id, и
+    // при разном порядке одна и та же команда прокручивалась бы по-разному.
+    const sameAdjectives = isSameIds(adjectiveIds(reference), adjectiveIds(parsed[language]));
+    const sameNouns = isSameIds(nounIds(reference), nounIds(parsed[language]));
+
+    if (!sameAdjectives || !sameNouns)
+      throw new Error(`Идентификаторы языка ${language} разошлись с ${REFERENCE_LANGUAGE}`);
+  }
+
+  return parsed;
 })();
 
-/** Порядок барабанов — порядок ключей в файле; индекс барабана ищется по id. */
-export const TEAM_ADJECTIVE_IDS: readonly string[] = adjectiveIds(TEAM_NAME_LISTS);
-export const TEAM_NOUN_IDS: readonly string[] = nounIds(TEAM_NAME_LISTS);
+/** §4 п.1: списки для барабанов и для сборки имён игроков. */
+export const teamNameLists = (language: PackLanguage): TeamNameLists => LISTS_BY_LANGUAGE[language];
 
-/** Тексты для барабанов — множественное число, порядок как в списке. */
-export const TEAM_ADJECTIVE_TEXTS: readonly string[] = TEAM_ADJECTIVE_IDS.map(
-  (id) => TEAM_NAME_LISTS.adjectives[id]?.plural ?? '',
+/**
+ * Идентификаторы общие для всех языков — сверено выше, поэтому берутся у
+ * эталона. Порядок барабанов — порядок ключей в файле.
+ */
+export const TEAM_ADJECTIVE_IDS: readonly string[] = adjectiveIds(
+  LISTS_BY_LANGUAGE[REFERENCE_LANGUAGE],
 );
-export const TEAM_NOUN_TEXTS: readonly string[] = TEAM_NOUN_IDS.map(
-  (id) => TEAM_NAME_LISTS.nouns[id]?.plural ?? '',
-);
+export const TEAM_NOUN_IDS: readonly string[] = nounIds(LISTS_BY_LANGUAGE[REFERENCE_LANGUAGE]);
+
+/** Тексты для барабанов — множественное число выбранного языка, порядок как в списке. */
+export const teamAdjectiveTexts = (language: PackLanguage): readonly string[] =>
+  TEAM_ADJECTIVE_IDS.map((id) => teamNameLists(language).adjectives[id]?.plural ?? '');
+
+export const teamNounTexts = (language: PackLanguage): readonly string[] =>
+  TEAM_NOUN_IDS.map((id) => teamNameLists(language).nouns[id]?.plural ?? '');

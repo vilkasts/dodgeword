@@ -8,14 +8,22 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.vilkasts.dodgeword",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleDisplayName": "Dodgeword!"
+      }
     },
     "android": {
       "package": "com.vilkasts.dodgeword",
       "predictiveBackGestureEnabled": false
     },
+    "locales": {
+      "ru": "./assets/native-locales/ru.json",
+      "en": "./assets/native-locales/en.json"
+    },
     "plugins": [
       "expo-router",
+      "./plugins/with-localized-app-name",
       [
         "expo-splash-screen",
         {

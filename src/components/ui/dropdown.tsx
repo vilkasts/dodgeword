@@ -1,4 +1,4 @@
-import { type FC, useState } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { CheckIcon } from './check-icon';
@@ -8,6 +8,8 @@ import { LockIcon } from './lock-icon';
 export type DropdownOption = {
   id: string;
   label: string;
+  /** Значок слева от подписи — флажок языка; без него строка как прежде. */
+  icon?: ReactNode;
   /** Закрыто до покупки (§14.1): выбрать нельзя, нажатие зовёт предложение. */
   isLocked?: boolean;
 };
@@ -58,9 +60,12 @@ export const Dropdown: FC<DropdownProps> = ({
       >
         <View className="gap-0.5">
           <Text className="font-body-extrabold text-label text-cocoa">{label}</Text>
-          <Text className="font-display text-body-lg text-ink" testID={`${testID}-value`}>
-            {selected?.label ?? ''}
-          </Text>
+          <View className="flex-row items-center gap-2.5">
+            {selected?.icon}
+            <Text className="font-display text-body-lg text-ink" testID={`${testID}-value`}>
+              {selected?.label ?? ''}
+            </Text>
+          </View>
         </View>
 
         {/*
@@ -105,7 +110,12 @@ export const Dropdown: FC<DropdownProps> = ({
                   setIsOpen(false);
                 }}
               >
-                <Text className={labelClass(isLocked)}>{option.label}</Text>
+                {/* Значок и подпись — одна группа: иначе `justify-between`
+                    развёл бы их по разным краям строки. */}
+                <View className="flex-1 flex-row items-center gap-2.5">
+                  {option.icon}
+                  <Text className={labelClass(isLocked)}>{option.label}</Text>
+                </View>
                 {isLocked && <LockIcon size={LOCK_SIZE} />}
                 {isSelected && !isLocked && <CheckIcon size={CHECK_SIZE} />}
               </Pressable>

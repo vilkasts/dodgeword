@@ -1,0 +1,71 @@
+{
+  "id": "movies",
+  "name": "Movies",
+  "language": "en",
+  "words": [
+    {
+      "text": "Titanic",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Terminator",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Avatar",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Pirates",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Comedy",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Director",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Script",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Premiere",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Dubbing",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Stuntman",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Clapperboard",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Credits",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Storyboard",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "Editor",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "Casting",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "Spoiler",
+      "difficulty": "HARD"
+    }
+  ]
+}

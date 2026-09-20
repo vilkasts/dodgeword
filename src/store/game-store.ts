@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 
 import {
-  CLASSIC_PACK,
+  CLASSIC_PACK_ID,
   GameConfig,
-  TEAM_NAME_LISTS,
+  TEAM_ADJECTIVE_IDS,
+  TEAM_NOUN_IDS,
   advanceIfExpired,
   advanceTurn,
   applyGameToSession,
@@ -44,6 +45,7 @@ import {
   startTurn,
   timeoutTurn,
   wordPackById,
+  wordPacksFor,
 } from '@/game';
 import type {
   ByTeam,
@@ -55,7 +57,9 @@ import type {
   PurchaseError,
   Session,
   TeamId,
+  PackLanguage,
   TeamIdentity,
+  TeamNameLists,
   Tempo,
   Turn,
   TurnContext,
@@ -67,10 +71,15 @@ import {
   getUsedWords,
   loadSession,
   markWordsUsed,
+  resetUsedWords,
   saveSession,
   loadSettings,
   updateSettings,
 } from '@/storage';
+import type { AppLanguage } from '@/storage';
+
+// Тип языка переэкспортируется: экраны ходят в store, а не в слой хранения.
+export type { AppLanguage };
 
 /**
  * Состояние вечера (§14) и единственная граница между чистыми правилами и
@@ -91,6 +100,15 @@ export const random = (): number => Math.random();
 export const now = (): number => Date.now();
 
 const COIN_HEADS = 0.5;
+
+/** До первого сообщения от слоя приложения — язык-запасной, как и у i18n. */
+const FALLBACK_PACK_LANGUAGE: PackLanguage = 'en';
+
+/**
+ * Идентификаторы для жребия названий: они общие для всех языков, поэтому
+ * store обходится без языка вовсе (§4 п.1, ARCHITECTURE §3.1).
+ */
+const TEAM_NAME_IDS = { adjectives: TEAM_ADJECTIVE_IDS, nouns: TEAM_NOUN_IDS };
 
 /** §4 п.2, SETUP-02: состав держится в границах правил, а не пожеланий экрана. */
 const clampPlayerCount = (count: number): number =>
@@ -158,19 +176,20 @@ const newDraftTeam = (identity: TeamIdentity): SetupDraft['teams']['FIRST'] => (
  */
 const takeWord = async (
   wordPackId: string,
+  language: PackLanguage,
   revengeWord: string | null,
   difficulties: readonly WordDifficulty[],
 ): Promise<string | null> => {
-  const pack = wordPackById(wordPackId);
+  const pack = wordPackById(wordPackId, language);
 
   if (pack === null) return null;
 
-  const usedWords = await getUsedWords(wordPackId);
+  const usedWords = await getUsedWords(wordPackId, language);
   const pick = pickTurnWord({ pack, usedWords, random, revengeWord, difficulties });
 
   if (!pick.isAvailable) return null;
 
-  await markWordsUsed(wordPackId, [pick.word]);
+  await markWordsUsed(wordPackId, language, [pick.word]);
 
   return pick.word;
 };
@@ -182,6 +201,16 @@ export type GameStore = {
   isRestored: boolean;
   /** §14.1: куплено ли дополнение `unlockAll`; до восстановления — false. */
   isAddonUnlocked: boolean;
+  /** Выбранный язык интерфейса; null — берём язык устройства (SETTINGS-01). */
+  language: AppLanguage | null;
+  /** SETTINGS-02: сколько слов набора уже сыграно; ключ — id набора. */
+  usedWordCounts: Readonly<Record<string, number>>;
+  /**
+   * Язык данных: из него берутся слова и по нему разводятся использованные.
+   * Приходит из слоя приложения (`_layout`), потому что превращать локаль
+   * i18next в язык данных — не дело store (ARCHITECTURE §3).
+   */
+  packLanguage: PackLanguage;
   /** null — подготовка не идёт. */
   setup: SetupDraft | null;
 
@@ -191,8 +220,16 @@ export type GameStore = {
   commit: (session: Session) => void;
   /** LAUNCH-04: «Новая игра» поверх недоигранной — партия отбрасывается, вечер цел. */
   discardGame: () => void;
-  /** EVENING-02: «Новый вечер» — имена, команды и счёт сбрасываются (§14). */
+  /** EVENING-02: сброс счёта вечера — имена, команды и счёт уходят (§14). */
   endSession: () => void;
+  /** SETTINGS-01: выбор языка; применяет его к i18n вызывающий (`_layout`). */
+  setLanguage: (language: AppLanguage) => void;
+  /** SETTINGS-02: пересчёт счётчиков для экрана настроек. */
+  refreshUsedWordCounts: () => Promise<void>;
+  /** SETTINGS-02: сброс набора — слова возвращаются в оборот (§14). */
+  resetWordPack: (packId: string) => Promise<void>;
+  /** Язык данных сменился: дальше слова берутся из набора этого языка. */
+  setPackLanguage: (language: PackLanguage) => void;
 
   /** SETUP-01: начало подготовки — обе команды уже с названиями и составами. */
   startSetup: () => void;
@@ -336,6 +373,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     const revengeWord = revengeFor(game, plan);
     const targetWord = await takeWord(
       session.wordPackId,
+      get().packLanguage,
       revengeWord,
       allowedDifficulties(session.difficulty, get().isAddonUnlocked),
     );
@@ -364,13 +402,21 @@ export const useGameStore = create<GameStore>((set, get) => {
     session: null,
     isRestored: false,
     isAddonUnlocked: false,
+    language: null,
+    usedWordCounts: {},
+    packLanguage: FALLBACK_PACK_LANGUAGE,
     setup: null,
     finalChooserTeam: null,
 
     restore: async () => {
       const [restored, settings] = await Promise.all([loadSession(), loadSettings()]);
 
-      set({ session: restored, isRestored: true, isAddonUnlocked: settings.isAddonUnlocked });
+      set({
+        session: restored,
+        isRestored: true,
+        isAddonUnlocked: settings.isAddonUnlocked,
+        language: settings.language,
+      });
     },
 
     commit: (session) => {
@@ -387,15 +433,45 @@ export const useGameStore = create<GameStore>((set, get) => {
       commit({ ...session, game: null });
     },
 
+    refreshUsedWordCounts: async () => {
+      const language = get().packLanguage;
+      const counts = await Promise.all(
+        wordPacksFor(language).map(
+          async (pack) => [pack.id, (await getUsedWords(pack.id, language)).size] as const,
+        ),
+      );
+
+      set({ usedWordCounts: Object.fromEntries(counts) });
+    },
+
+    resetWordPack: async (packId) => {
+      await resetUsedWords(packId, get().packLanguage);
+      // Счётчик перечитывается, а не обнуляется вслепую: так экран показывает
+      // то, что действительно лежит в хранилище.
+      await get().refreshUsedWordCounts();
+    },
+
+    setPackLanguage: (packLanguage) => {
+      if (get().packLanguage === packLanguage) return;
+
+      set({ packLanguage });
+    },
+
+    setLanguage: (language) => {
+      set({ language });
+      // Настройки — кеш удобства: не записались, экран всё равно уже переключён.
+      void updateSettings({ language }).catch(() => undefined);
+    },
+
     endSession: () => {
       set({ session: null, setup: null });
       persist(null);
     },
 
     startSetup: () => {
-      const first = newDraftTeam(spinTeamIdentity(TEAM_NAME_LISTS, random));
+      const first = newDraftTeam(spinTeamIdentity(TEAM_NAME_IDS, random));
       const second = newDraftTeam(
-        spinTeamIdentity(TEAM_NAME_LISTS, random, {
+        spinTeamIdentity(TEAM_NAME_IDS, random, {
           adjectives: [first.adjectiveId],
           nouns: [first.nounId],
         }),
@@ -408,7 +484,7 @@ export const useGameStore = create<GameStore>((set, get) => {
             SECOND: second,
           },
           gameMode: GameConfig.gameMode,
-          wordPackId: CLASSIC_PACK.id,
+          wordPackId: CLASSIC_PACK_ID,
           difficulty: null,
           firstTeam: null,
         },
@@ -421,7 +497,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       patchSetup((draft) => {
         const other = draft.teams[team === 'FIRST' ? 'SECOND' : 'FIRST'];
         // Имена игроков нигде не записаны: сменится зверь — сменятся и они.
-        const identity = spinTeamIdentity(TEAM_NAME_LISTS, random, {
+        const identity = spinTeamIdentity(TEAM_NAME_IDS, random, {
           adjectives: [other.adjectiveId],
           nouns: [other.nounId],
         });
@@ -500,6 +576,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const plan = planNextTurn(game, teams);
       const targetWord = await takeWord(
         setup.wordPackId,
+        get().packLanguage,
         null,
         allowedDifficulties(setup.difficulty, get().isAddonUnlocked),
       );
@@ -744,8 +821,13 @@ export const useGameStore = create<GameStore>((set, get) => {
   };
 });
 
-/** §4: «Объясняет №2 · Аня» — номер и имя показываются вместе (SETUP-09). */
-export const explainerLabel = (session: Session, team: TeamId): string => {
+/**
+ * §4: «Объясняет №2 · Аня» — номер и имя показываются вместе (SETUP-09).
+ *
+ * Списки приходят аргументом: строка собирается на показ, а язык знает только
+ * слой приложения (`useTeamNameLists`), store о нём не осведомлён.
+ */
+export const explainerLabel = (lists: TeamNameLists, session: Session, team: TeamId): string => {
   const teamState = session.game?.teamStates[team];
 
   if (teamState === undefined) return '';
@@ -755,7 +837,7 @@ export const explainerLabel = (session: Session, team: TeamId): string => {
 
   if (player === undefined) return '';
 
-  return `№${player.number} · ${playerDisplayName(TEAM_NAME_LISTS, session.teams[team].nounId, player)}`;
+  return `№${player.number} · ${playerDisplayName(lists, session.teams[team].nounId, player)}`;
 };
 
 // ─── Действия хода (§6, §15) ─────────────────────────────────────────────

@@ -8,7 +8,6 @@ import type { ShopCard } from '@/components/game/shop-screen';
 import {
   CURSE_TIERS_ORDER,
   GameConfig,
-  TEAM_NAME_LISTS,
   canBuyCurse,
   cursePrice,
   buyExtraTrap as mayBuyExtraTrap,
@@ -16,6 +15,7 @@ import {
   teamDisplayName,
 } from '@/game';
 import type { ActiveCurse, CurseTier, Team, TeamGameState } from '@/game';
+import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type ShopStepProps = {
   /** §9: покупает ловушечная команда — она же держит телефон (SHOP-01). */
@@ -49,6 +49,7 @@ export const ShopStep: FC<ShopStepProps> = ({
   onLeave,
 }) => {
   const { t } = useTranslation('shop');
+  const teamNames = useTeamNameLists();
   const { t: tRound } = useTranslation('round');
   // SHOP-03: одновременно открыта не больше одной карты.
   const [openTier, setOpenTier] = useState<CurseTier | null>(null);
@@ -107,7 +108,7 @@ export const ShopStep: FC<ShopStepProps> = ({
     <>
       <ShopScreen
         balanceLabel={t('balance', {
-          team: teamDisplayName(TEAM_NAME_LISTS, team),
+          team: teamDisplayName(teamNames, team),
           points: t('points', { count: teamState.balance }),
         })}
         boughtLabel={

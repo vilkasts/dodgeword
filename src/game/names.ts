@@ -107,9 +107,12 @@ export const playerDisplayName = (lists: TeamNameLists, nounId: string, player: 
 /**
  * §4 п.1, SETUP-05/06: барабаны выдают пару «прилагательное + зверь».
  * Занятое соперником в выбор не попадает — двух одинаковых команд не бывает.
+ *
+ * Берёт идентификаторы, а не списки слов: жребий выпадает одинаково на любом
+ * языке, и знать про формы слов ему незачем.
  */
 export const spinTeamIdentity = (
-  lists: TeamNameLists,
+  ids: { adjectives: readonly string[]; nouns: readonly string[] },
   random: () => number,
   taken: { adjectives?: readonly string[]; nouns?: readonly string[] } = {},
 ): TeamIdentity => {
@@ -121,8 +124,8 @@ export const spinTeamIdentity = (
   };
 
   return {
-    adjectiveId: pick(free(adjectiveIds(lists), taken.adjectives ?? []), random) ?? '',
-    nounId: pick(free(nounIds(lists), taken.nouns ?? []), random) ?? '',
+    adjectiveId: pick(free(ids.adjectives, taken.adjectives ?? []), random) ?? '',
+    nounId: pick(free(ids.nouns, taken.nouns ?? []), random) ?? '',
   };
 };
 
