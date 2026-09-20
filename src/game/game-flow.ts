@@ -5,6 +5,11 @@
  * Модуль решает, **чья** очередь и **что** открыто в этом раунде; какое слово
  * загадать — дело word-selection.ts (§14), поэтому наружу отдаётся план хода,
  * а не готовый Turn.
+ *
+ * Проверено одноразовым скриптом (ROUND-01): раскрытие правил по раундам —
+ * р1 → null, р2 → TEMPO, р3 → SHOP, р4 → DISARM, р5 → FINAL; первым ходом
+ * раунда считается момент, пока в rounds[N].turns пусто (в том числе когда
+ * записи о раунде ещё нет).
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
@@ -132,6 +137,12 @@ export const explainerFor = (team: Team, state: TeamGameState): number => {
 /** Ходы, уже сыгранные в текущем раунде. */
 const currentRoundTurns = (game: Game): readonly FinishedTurn[] =>
   game.rounds.find((round) => round.number === game.round)?.turns ?? [];
+
+/**
+ * §5, ROUND-01: идёт ли первый ход раунда — момент, перед которым
+ * показывается подсказка «Новое в этом раунде».
+ */
+export const isFirstTurnOfRound = (game: Game): boolean => currentRoundTurns(game).length === 0;
 
 export type NextTurnPlan = {
   round: number;

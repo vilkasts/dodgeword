@@ -52,7 +52,29 @@
     "queueAgain": "back to #{{number}}"
   },
   "setup": {},
-  "round": {},
+  "round": {
+    "label": "Round {{round}}",
+    "bannerTitle": "New this round",
+    "start": "Let us go",
+    "unlock": {
+      "TEMPO": {
+        "title": "Pace choice",
+        "note": "The explainer picks their own time: 60, 30 or 15 seconds. Less time, pricier word."
+      },
+      "SHOP": {
+        "title": "Shop",
+        "note": "A shelf opens before the bomb words: spend points on a curse for the rivals and on extra bomb word slots."
+      },
+      "DISARM": {
+        "title": "Disarming",
+        "note": "For one point the explainer removes one random bomb word — and gets to see which one it was."
+      },
+      "FINAL": {
+        "title": "Rematch final",
+        "note": "Last round: the word is worth double, the trailing team gets a rematch word and decides who explains first."
+      }
+    }
+  },
   "shop": {},
   "trap-setup": {},
   "handover": {
