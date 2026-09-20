@@ -22,6 +22,7 @@ import {
   finalChooser,
   finishGame,
   finishIfExpired,
+  allowedDifficulties,
   createPlayers,
   movePlayer as movePlayerInList,
   guessWord,
@@ -59,6 +60,7 @@ import type {
   Turn,
   TurnContext,
   TurnInState,
+  WordDifficulty,
 } from '@/game';
 import {
   clearSession,
@@ -66,6 +68,7 @@ import {
   loadSession,
   markWordsUsed,
   saveSession,
+  loadSettings,
   updateSettings,
 } from '@/storage';
 
@@ -121,6 +124,8 @@ export type SetupDraft = {
   teams: ByTeam<TeamIdentity & { players: readonly Player[] }>;
   gameMode: GameMode;
   wordPackId: string;
+  /** §4 п.3: сложность слов; null — любая. */
+  difficulty: WordDifficulty | null;
   /** §4 п.4: результат монетки; null — ещё не бросали. */
   firstTeam: TeamId | null;
 };
@@ -151,13 +156,17 @@ const newDraftTeam = (identity: TeamIdentity): SetupDraft['teams']['FIRST'] => (
  * фильтр использованных обходит (WORDS-02) — это единственное повторение.
  * null — набор исчерпан (WORDS-04) или набора нет.
  */
-const takeWord = async (wordPackId: string, revengeWord: string | null): Promise<string | null> => {
+const takeWord = async (
+  wordPackId: string,
+  revengeWord: string | null,
+  difficulties: readonly WordDifficulty[],
+): Promise<string | null> => {
   const pack = wordPackById(wordPackId);
 
   if (pack === null) return null;
 
   const usedWords = await getUsedWords(wordPackId);
-  const pick = pickTurnWord({ pack, usedWords, random, revengeWord });
+  const pick = pickTurnWord({ pack, usedWords, random, revengeWord, difficulties });
 
   if (!pick.isAvailable) return null;
 
@@ -171,6 +180,8 @@ export type GameStore = {
   session: Session | null;
   /** false, пока снимок не прочитан: до этого главный экран не знает, что показывать. */
   isRestored: boolean;
+  /** §14.1: куплено ли дополнение `unlockAll`; до восстановления — false. */
+  isAddonUnlocked: boolean;
   /** null — подготовка не идёт. */
   setup: SetupDraft | null;
 
@@ -199,8 +210,12 @@ export type GameStore = {
   /** §3.1: режим выбирается на вечер и запоминается как значение по умолчанию. */
   setGameMode: (gameMode: GameMode) => void;
   setWordPack: (wordPackId: string) => void;
+  /** §4 п.3: сложность слов набора; null — любая. */
+  setDifficulty: (difficulty: WordDifficulty | null) => void;
   /** SETUP-04: монетка определяет, кто ходит первым. */
   flipCoin: () => void;
+  /** SETUP-04: забыть результат жребия; режим, набор и сложность остаются. */
+  resetCoin: () => void;
   /** SETUP-01: создать вечер и партию с первым ходом. */
   startGame: () => Promise<StartGameResult>;
 
@@ -319,7 +334,11 @@ export const useGameStore = create<GameStore>((set, get) => {
     if (plan === null) return 'PACK_EXHAUSTED';
 
     const revengeWord = revengeFor(game, plan);
-    const targetWord = await takeWord(session.wordPackId, revengeWord);
+    const targetWord = await takeWord(
+      session.wordPackId,
+      revengeWord,
+      allowedDifficulties(session.difficulty, get().isAddonUnlocked),
+    );
 
     if (targetWord === null) return 'PACK_EXHAUSTED';
 
@@ -344,13 +363,14 @@ export const useGameStore = create<GameStore>((set, get) => {
   return {
     session: null,
     isRestored: false,
+    isAddonUnlocked: false,
     setup: null,
     finalChooserTeam: null,
 
     restore: async () => {
-      const restored = await loadSession();
+      const [restored, settings] = await Promise.all([loadSession(), loadSettings()]);
 
-      set({ session: restored, isRestored: true });
+      set({ session: restored, isRestored: true, isAddonUnlocked: settings.isAddonUnlocked });
     },
 
     commit: (session) => {
@@ -389,6 +409,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           },
           gameMode: GameConfig.gameMode,
           wordPackId: CLASSIC_PACK.id,
+          difficulty: null,
           firstTeam: null,
         },
       });
@@ -446,11 +467,15 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     setWordPack: (wordPackId) => patchSetup((draft) => ({ ...draft, wordPackId })),
 
+    setDifficulty: (difficulty) => patchSetup((draft) => ({ ...draft, difficulty })),
+
     flipCoin: () =>
       patchSetup((draft) => ({
         ...draft,
         firstTeam: random() < COIN_HEADS ? 'FIRST' : 'SECOND',
       })),
+
+    resetCoin: () => patchSetup((draft) => ({ ...draft, firstTeam: null })),
 
     startGame: async () => {
       const { setup, commit } = get();
@@ -473,7 +498,11 @@ export const useGameStore = create<GameStore>((set, get) => {
       });
 
       const plan = planNextTurn(game, teams);
-      const targetWord = await takeWord(setup.wordPackId, null);
+      const targetWord = await takeWord(
+        setup.wordPackId,
+        null,
+        allowedDifficulties(setup.difficulty, get().isAddonUnlocked),
+      );
 
       if (plan === null || targetWord === null) return 'PACK_EXHAUSTED';
 
@@ -481,6 +510,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         teams,
         gameMode: setup.gameMode,
         wordPackId: setup.wordPackId,
+        difficulty: setup.difficulty,
         wins: { FIRST: 0, SECOND: 0 },
         curseDecks: decks,
         game: {

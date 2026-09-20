@@ -229,8 +229,13 @@ const TeamNameScreen = () => {
         </Card>
 
         <View className="items-center">
-          {/* Наклейки команд кренятся в разные стороны — как и на слое мечей. */}
-          <View className={`relative ${teamOrder === FIRST_TEAM_ORDER ? '-rotate-1' : 'rotate-1'}`}>
+          {/* Наклейки команд кренятся в разные стороны — как и на слое мечей.
+              Крен задаётся ключом, а не сменой класса: NativeWind не переживает
+              смену класса-трансформации у живого элемента (nativewind#1536). */}
+          <View
+            className={teamOrder === FIRST_TEAM_ORDER ? 'relative -rotate-1' : 'relative rotate-1'}
+            key={teamOrder === FIRST_TEAM_ORDER ? 'tilt-left' : 'tilt-right'}
+          >
             <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
             <View className="rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
               <Text className="font-display text-display-sm text-ink" testID="team-name.result">

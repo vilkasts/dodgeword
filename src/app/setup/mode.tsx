@@ -1,29 +1,247 @@
 import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { Button } from '@/components/ui/button';
+import { AddonOffer } from '@/components/setup/addon-offer';
+import { CoinButton } from '@/components/setup/coin-button';
+import { ModeCard } from '@/components/setup/mode-card';
+import { BackButton } from '@/components/ui/back-button';
+import { Card } from '@/components/ui/card';
+import { Dropdown } from '@/components/ui/dropdown';
 import { Screen } from '@/components/ui/screen';
+import {
+  TEAM_NAME_LISTS,
+  WORD_PACKS,
+  isDifficultyLocked,
+  isPackLocked,
+  teamDisplayName,
+} from '@/game';
+import type { GameMode, WordDifficulty } from '@/game';
+import { useHaptics } from '@/hooks/use-haptics';
+import { useGameStore } from '@/store/game-store';
 
-// Заглушка: настоящий экран режима и старта — пункт 5.4 плана. Существует,
-// чтобы работала кнопка «Дальше» экрана игроков (SETUP-01).
-const ModeStub = () => {
-  const { t } = useTranslation('common');
+/** Пауза после остановки монеты: защита от второго нажатия подряд. */
+const READY_DELAY_MS = 400;
+/** Подпись подменяется не резко: проявление мягче, чем скачок текста. */
+const HINT_FADE_MS = 220;
+const SETUP_STEP = 3;
+const SETUP_STEPS_TOTAL = 3;
+
+/** Порядок карточек — от мягкого к злому, как на макете `Mode`. */
+const MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];
+const MODE_CHIPS: Record<GameMode, 'success' | 'default' | 'accent'> = {
+  EASY: 'success',
+  NORMAL: 'default',
+  HARDCORE: 'accent',
+};
+/** Что входит в дополнение — порядок строк в предложении (§14.1). */
+const ADDON_ITEMS = ['packs', 'hard', 'traps'] as const;
+/** Крен выбранной карточки чередуется: первая влево, вторая вправо, третья влево. */
+const EVEN = 2;
+/** «Микс» — это отсутствие фильтра, он же значение по умолчанию. */
+const MIX = 'MIX';
+type DifficultyId = WordDifficulty | typeof MIX;
+const DIFFICULTY_IDS: readonly DifficultyId[] = ['SIMPLE', 'MEDIUM', 'HARD', MIX];
+const difficultyId = (difficulty: WordDifficulty | null): DifficultyId => difficulty ?? MIX;
+
+const ModeScreen = () => {
+  const { t } = useTranslation('setup-mode');
+  const { t: tCommon } = useTranslation('common');
   const router = useRouter();
 
+  const setup = useGameStore((state) => state.setup);
+  const setGameMode = useGameStore((state) => state.setGameMode);
+  const setWordPack = useGameStore((state) => state.setWordPack);
+  const setDifficulty = useGameStore((state) => state.setDifficulty);
+  const flipCoin = useGameStore((state) => state.flipCoin);
+  const startGame = useGameStore((state) => state.startGame);
+  const isAddonUnlocked = useGameStore((state) => state.isAddonUnlocked);
+  const resetCoin = useGameStore((state) => state.resetCoin);
+
+  const { tap } = useHaptics();
+
+  // Монета крутится, пока не доехала: до этого результат показывать нельзя.
+  const [spinToken, setSpinToken] = useState(0);
+  const [isFlipping, setIsFlipping] = useState(false);
+  // Кнопка меняет смысл с «бросить» на «начать», поэтому после остановки
+  // держит паузу: второе нажатие подряд иначе проскочило бы результат.
+  const [isReady, setIsReady] = useState(false);
+  const [isPackExhausted, setIsPackExhausted] = useState(false);
+  // Предложение дополнения — слой поверх экрана; null — закрыто.
+  const [isOfferShown, setIsOfferShown] = useState(false);
+  const [isPurchaseSoonShown, setIsPurchaseSoonShown] = useState(false);
+
+  const onLockedPress = useCallback(() => {
+    setIsPurchaseSoonShown(false);
+    setIsOfferShown(true);
+  }, []);
+
+  const onCloseOffer = useCallback(() => setIsOfferShown(false), []);
+  // Платежи стора — пункт 10 плана; до него честнее сказать, чем открыть даром.
+  const onBuyAddon = useCallback(() => setIsPurchaseSoonShown(true), []);
+
+  const onFlip = useCallback(() => {
+    flipCoin();
+    setIsFlipping(true);
+    setIsReady(false);
+    setSpinToken((token) => token + 1);
+  }, [flipCoin]);
+
+  const onSettled = useCallback(() => {
+    setIsFlipping(false);
+    tap();
+    setTimeout(() => setIsReady(true), READY_DELAY_MS);
+  }, [tap]);
+
+  const onStart = useCallback(() => {
+    // Набор мог исчерпаться за прошлые вечера (WORDS-04) — партия не начнётся.
+    void startGame().then((result) => {
+      if (result === 'STARTED') router.replace('/game');
+      else setIsPackExhausted(true);
+    });
+  }, [router, startGame]);
+
+  const onBack = useCallback((): boolean => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/setup/players');
+
+    return true;
+  }, [router]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBack);
+
+    return () => subscription.remove();
+  }, [onBack]);
+
+  /**
+   * Каждый вход на экран начинает жребий заново: ушли что-то поправить —
+   * бросаете снова. Сбрасывается только он, режим и набор остаются
+   * выбранными. Сброс на входе, а не на выходе: уйти можно и жестом «назад»
+   * на iOS, который ни одну кнопку не трогает.
+   */
+  useEffect(() => resetCoin(), [resetCoin]);
+
+  if (setup === null) return null;
+
+  const firstTeam = setup.firstTeam;
+  const isCoinSettled = firstTeam !== null && !isFlipping;
+
   return (
-    <Screen testID="setup-mode">
-      <View className="flex-1 justify-center gap-4">
-        <Text className="font-display text-display-sm text-ink">{t('comingSoon')}</Text>
-        <Button
-          label={t('back')}
-          testID="setup.btn-back"
-          variant="secondary"
-          onPress={router.back}
+    <Screen isScrollable testID="setup-mode">
+      <View className="flex-1 gap-3.5">
+        <View className="flex-row items-start gap-3">
+          <BackButton
+            accessibilityLabel={tCommon('back')}
+            testID="setup.btn-back"
+            onPress={onBack}
+          />
+
+          <View className="flex-1 gap-1">
+            <Text className="font-body-extrabold text-label text-cocoa">
+              {t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            </Text>
+            <Text className="font-display text-display-md text-ink">{t('title')}</Text>
+          </View>
+        </View>
+
+        {MODES.map((mode, index) => (
+          <ModeCard
+            chipLabel={t(`modes.${mode}.chip`)}
+            chipVariant={MODE_CHIPS[mode]}
+            isSelected={setup.gameMode === mode}
+            key={mode}
+            note={t(`modes.${mode}.note`)}
+            testID={`setup.mode-${mode.toLowerCase()}`}
+            tilt={index % EVEN === 0 ? 'left' : 'right'}
+            title={t(`modes.${mode}.title`)}
+            onPress={() => setGameMode(mode)}
+          />
+        ))}
+
+        <Card testID="setup.pack-card">
+          {/* Тот же шаг, что и внутри списка между кнопкой и раскрытой частью. */}
+          <View className="gap-2">
+            <Dropdown
+              label={t('difficultyLabel')}
+              options={DIFFICULTY_IDS.map((id) => ({
+                id,
+                label: t(`difficulties.${id}`),
+                isLocked: id !== MIX && isDifficultyLocked(id, isAddonUnlocked),
+              }))}
+              selectedId={difficultyId(setup.difficulty)}
+              testID="setup.difficulty"
+              onLockedPress={onLockedPress}
+              onSelect={(id) => setDifficulty(id === MIX ? null : (id as WordDifficulty))}
+            />
+
+            {/* Тематика — это и есть набор слов: «Классика», дальше добавятся. */}
+            <Dropdown
+              label={t('packLabel')}
+              options={WORD_PACKS.map((pack) => ({
+                id: pack.id,
+                label: pack.name,
+                isLocked: isPackLocked(pack.id, isAddonUnlocked),
+              }))}
+              selectedId={setup.wordPackId}
+              testID="setup.pack"
+              onLockedPress={onLockedPress}
+              onSelect={setWordPack}
+            />
+          </View>
+        </Card>
+
+        <View className="flex-1" />
+
+        {/* Подпись несёт результат, кнопка — действие. Меняется она только
+            после остановки монеты: иначе выдала бы победителя заранее. */}
+        <Animated.Text
+          className="text-center font-body text-body-md text-cocoa"
+          entering={FadeIn.duration(HINT_FADE_MS)}
+          key={isCoinSettled ? 'result' : 'hint'}
+          testID="setup.coin-hint"
+        >
+          {isCoinSettled
+            ? t('coinResult', { team: teamDisplayName(TEAM_NAME_LISTS, setup.teams[firstTeam]) })
+            : t('coinHint')}
+        </Animated.Text>
+
+        {isPackExhausted && (
+          <Text
+            className="text-center font-body-bold text-body-sm text-tomato-deep"
+            testID="setup.pack-exhausted"
+          >
+            {t('packExhausted')}
+          </Text>
+        )}
+
+        <CoinButton
+          isDisabled={isFlipping}
+          label={isCoinSettled ? t('start') : t('coin')}
+          spinToken={spinToken}
+          testID={isCoinSettled ? 'setup.btn-start' : 'setup.btn-coin'}
+          onPress={isReady ? onStart : onFlip}
+          onSettled={onSettled}
         />
       </View>
+
+      {isOfferShown && (
+        <AddonOffer
+          buyLabel={t('addon.buy')}
+          closeLabel={t('addon.close')}
+          items={ADDON_ITEMS.map((item) => t(`addon.items.${item}`))}
+          note={t('addon.note')}
+          soonLabel={isPurchaseSoonShown ? t('addon.soon') : null}
+          testID="setup.addon-offer"
+          title={t('addon.title')}
+          onBuy={onBuyAddon}
+          onClose={onCloseOffer}
+        />
+      )}
     </Screen>
   );
 };
 
-export default ModeStub;
+export default ModeScreen;

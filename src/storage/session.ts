@@ -1,7 +1,7 @@
 import { loadJson, removeJson, saveJson } from './json-store';
 import { StorageKeys } from './keys';
 
-import type { Game, GameMode, Session, TeamId } from '@/game';
+import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
 
 /**
  * Снимок вечера (§14): имена, счёт побед, колоды усложнений и текущая партия —
@@ -16,11 +16,12 @@ import type { Game, GameMode, Session, TeamId } from '@/game';
  * `startedAt`, а остаток времени считается от `Date.now()` (§6, JUDGE-08).
  */
 
-const SESSION_VERSION = 3;
+const SESSION_VERSION = 4;
 
 const TEAM_IDS: readonly TeamId[] = ['FIRST', 'SECOND'];
 const GAME_MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];
 const GAME_STAGES: readonly Game['stage'][] = ['SETUP', 'ROUND', 'FINAL', 'BLITZ', 'FINISHED'];
+const WORD_DIFFICULTIES: readonly WordDifficulty[] = ['SIMPLE', 'MEDIUM', 'HARD'];
 
 type Fields = Record<string, unknown>;
 
@@ -123,6 +124,8 @@ const isSession = (value: unknown): value is Session => {
     isByTeam(session.teams, isTeam) &&
     GAME_MODES.includes(session.gameMode as GameMode) &&
     typeof session.wordPackId === 'string' &&
+    (session.difficulty === null ||
+      WORD_DIFFICULTIES.includes(session.difficulty as WordDifficulty)) &&
     isByTeam(session.wins, (wins) => typeof wins === 'number') &&
     isCurseDecks(session.curseDecks) &&
     (session.game === null || isGame(session.game))

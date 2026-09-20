@@ -19,6 +19,17 @@ const shadowOffsetByVariant: Record<CardVariant, string> = {
   accent: 'translate-x-0.75 translate-y-0.75',
 };
 
+/**
+ * Поле компенсирует обводку: у выделенной карточки она 3px вместо 2, и без
+ * поправки текст съезжал бы на пиксель вниз при выборе — на глаз это заметно
+ * как прыжок строки.
+ */
+const paddingByVariant: Record<CardVariant, string> = {
+  default: 'px-5 py-4',
+  highlighted: 'px-4.75 py-3.75',
+  accent: 'px-5 py-4',
+};
+
 const surfaceByVariant: Record<CardVariant, string> = {
   default: 'border-2 bg-card',
   highlighted: 'border-3 bg-cream',
@@ -37,7 +48,9 @@ export const Card: FC<CardProps> = ({ children, testID, variant = 'default', til
     <View
       className={`pointer-events-none absolute inset-0 rounded-card-lg bg-ink ${shadowOffsetByVariant[variant]}`}
     />
-    <View className={`rounded-card-lg border-ink px-5 py-4 ${surfaceByVariant[variant]}`}>
+    <View
+      className={`rounded-card-lg border-ink ${paddingByVariant[variant]} ${surfaceByVariant[variant]}`}
+    >
       {children}
     </View>
   </View>

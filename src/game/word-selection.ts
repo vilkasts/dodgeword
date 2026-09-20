@@ -19,12 +19,12 @@ const EXHAUSTED: WordPick = { isAvailable: false, reason: 'PACK_EXHAUSTED' };
 export const availableWords = (
   pack: WordPack,
   usedWords: ReadonlySet<string>,
-  difficulty?: WordDifficulty,
+  difficulties?: readonly WordDifficulty[],
 ): readonly PackWord[] =>
   pack.words.filter(
     (word) =>
       !usedWords.has(normalizeWord(word.text)) &&
-      (difficulty === undefined || word.difficulty === difficulty),
+      (difficulties === undefined || difficulties.includes(word.difficulty)),
   );
 
 /** §14, WORDS-04: в наборе не осталось неиспользованных слов. */
@@ -35,12 +35,20 @@ export type PickWordInput = {
   pack: WordPack;
   usedWords: ReadonlySet<string>;
   random: () => number;
-  difficulty?: WordDifficulty;
+  /** undefined — любые слова набора; список — только эти сложности (§14.1). */
+  difficulties?: readonly WordDifficulty[];
 };
 
-/** §14, WORDS-01: случайное неиспользованное слово набора. */
-export const pickWord = ({ pack, usedWords, random, difficulty }: PickWordInput): WordPick => {
-  const available = availableWords(pack, usedWords, difficulty);
+/**
+ * §14, WORDS-01: случайное неиспользованное слово набора.
+ *
+ * Проверено одноразовым скриптом на наборе «Классика» (SETUP-03, §4 п.3):
+ * с фильтром сложности выдаётся слово ровно этой сложности; без фильтра пул
+ * шире и тот же бросок даёт другое слово; когда все слова одной сложности
+ * использованы, она исчерпана (WORDS-04), а остальные ещё доступны.
+ */
+export const pickWord = ({ pack, usedWords, random, difficulties }: PickWordInput): WordPick => {
+  const available = availableWords(pack, usedWords, difficulties);
   const word = available[Math.floor(random() * available.length)];
 
   if (word === undefined) return EXHAUSTED;
@@ -49,8 +57,8 @@ export const pickWord = ({ pack, usedWords, random, difficulty }: PickWordInput)
 };
 
 /** §11: блиц играется только простыми словами. */
-export const pickBlitzWord = (input: Omit<PickWordInput, 'difficulty'>): WordPick =>
-  pickWord({ ...input, difficulty: 'SIMPLE' });
+export const pickBlitzWord = (input: Omit<PickWordInput, 'difficulties'>): WordPick =>
+  pickWord({ ...input, difficulties: ['SIMPLE'] });
 
 export type TurnWordInput = PickWordInput & {
   /** §10 п.4: слово, на котором команда провалилась; null — обычный ход. */

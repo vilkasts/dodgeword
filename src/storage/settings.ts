@@ -25,11 +25,14 @@ export type AppSettings = {
   language: AppLanguage | null;
   /** §3.1: режим выбирается на вечер; здесь — с чем открывается подготовка. */
   gameMode: GameMode;
+  /** §14.1: единственная покупка `unlockAll` — открывает все дополнения сразу. */
+  isAddonUnlocked: boolean;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: null,
   gameMode: GameConfig.gameMode,
+  isAddonUnlocked: false,
 };
 
 const isSettings = (value: unknown): value is AppSettings => {
@@ -40,7 +43,8 @@ const isSettings = (value: unknown): value is AppSettings => {
 
   return (
     (language === null || LANGUAGES.includes(language as AppLanguage)) &&
-    GAME_MODES.includes(settings.gameMode as GameMode)
+    GAME_MODES.includes(settings.gameMode as GameMode) &&
+    typeof settings.isAddonUnlocked === 'boolean'
   );
 };
 

@@ -7,6 +7,8 @@ const ECHO_DELAY_MS = 60;
 type Haptic = {
   /** Столкновение: резкий толчок и отзвук (экран мечей). */
   clash: () => void;
+  /** Одиночный щелчок: монета легла, кубик встал. */
+  tap: () => void;
 };
 
 /**
@@ -26,5 +28,9 @@ export const useHaptics = (): Haptic => {
     }, ECHO_DELAY_MS);
   }, []);
 
-  return useMemo(() => ({ clash }), [clash]);
+  const tap = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+  }, []);
+
+  return useMemo(() => ({ clash, tap }), [clash, tap]);
 };

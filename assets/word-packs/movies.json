@@ -1,0 +1,71 @@
+{
+  "id": "movies",
+  "name": "Фильмы",
+  "language": "ru",
+  "words": [
+    {
+      "text": "Титаник",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Терминатор",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Аватар",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Пираты",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Комедия",
+      "difficulty": "SIMPLE"
+    },
+    {
+      "text": "Режиссёр",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Сценарий",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Премьера",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Дубляж",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Каскадёр",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Хлопушка",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Титры",
+      "difficulty": "MEDIUM"
+    },
+    {
+      "text": "Раскадровка",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "Монтажёр",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "Кастинг",
+      "difficulty": "HARD"
+    },
+    {
+      "text": "Спойлер",
+      "difficulty": "HARD"
+    }
+  ]
+}

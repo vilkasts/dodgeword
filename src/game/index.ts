@@ -7,6 +7,7 @@
  */
 
 export * from './config';
+export * from './content-locks';
 export * from './types';
 
 export * from './game-flow';

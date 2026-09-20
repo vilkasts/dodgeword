@@ -61,5 +61,51 @@
   "result": {},
   "final": {},
   "blitz": {},
-  "settings": {}
+  "settings": {},
+  "setup-mode": {
+    "step": "STEP {{step}} OF {{total}}",
+    "title": "How much does it hurt?",
+    "modes": {
+      "EASY": {
+        "title": "Easy",
+        "chip": "for hugs",
+        "note": "A bomb costs a point, but the turn goes on. The word can still be saved."
+      },
+      "NORMAL": {
+        "title": "Normal",
+        "chip": "the middle ground",
+        "note": "A bomb burns the turn. In exchange you write traps with no timer: argue away."
+      },
+      "HARDCORE": {
+        "title": "Hardcore",
+        "chip": "45 seconds of panic",
+        "note": "No time to think, no time to write. Screaming included."
+      }
+    },
+    "packLabel": "THEME",
+    "difficulties": {
+      "SIMPLE": "Easy",
+      "MEDIUM": "Medium",
+      "HARD": "Hard",
+      "MIX": "Mix"
+    },
+    "coin": "Flip",
+    "coinHint": "Flip a coin to see who goes first",
+    "coinResult": "“{{team}}” go first",
+    "start": "May the best team win!",
+    "packExhausted": "The pack has no unused words left — reset it in the settings.",
+    "difficultyLabel": "WORD DIFFICULTY",
+    "addon": {
+      "title": "Locked",
+      "note": "This category is part of the add-on. One purchase opens everything at once — there are no separate ones.",
+      "items": {
+        "packs": "Themed word packs: “Movies” and more",
+        "hard": "Hard words — for those already bored",
+        "traps": "New trap sets and everything released later"
+      },
+      "buy": "Buy the add-on",
+      "close": "Close",
+      "soon": "Purchases are coming in the next update."
+    }
+  }
 }

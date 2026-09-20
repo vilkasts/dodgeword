@@ -9,6 +9,7 @@
  */
 
 import classicPack from '@/assets/word-packs/classic.json';
+import moviesPack from '@/assets/word-packs/movies.json';
 
 import type { PackWord, WordDifficulty, WordPack } from './types';
 
@@ -51,7 +52,11 @@ const requirePack = (value: unknown, source: string): WordPack => {
 /** Стартовый набор «Классика» (ru). */
 export const CLASSIC_PACK = requirePack(classicPack, 'classic.json');
 
-export const WORD_PACKS: readonly WordPack[] = [CLASSIC_PACK];
+/** ⚠ Заглушка: тематический набор для проверки платного контента (§14.1) —
+ * слов в нём мало, настоящий список ещё предстоит собрать. */
+export const MOVIES_PACK = requirePack(moviesPack, 'movies.json');
+
+export const WORD_PACKS: readonly WordPack[] = [CLASSIC_PACK, MOVIES_PACK];
 
 export const wordPackById = (id: string): WordPack | null =>
   WORD_PACKS.find((pack) => pack.id === id) ?? null;
