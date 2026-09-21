@@ -235,6 +235,12 @@
         "FAST": "Brisk",
         "LIGHTNING": "Lightning"
       }
+    },
+    "disarm": {
+      "label": "Disarming",
+      "note": "One mine goes — which one is up to chance.",
+      "button": "Clear one mine for {{price}}",
+      "removed": "Mine cleared: {{word}}"
     }
   },
   "judge": {},

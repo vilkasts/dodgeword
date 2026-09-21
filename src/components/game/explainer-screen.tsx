@@ -43,6 +43,19 @@ type ExplainerScreenProps = {
     }[];
     onSelect: (id: string) => void;
   } | null;
+  /**
+   * Разминирование; null до 4-го раунда — там его нет вовсе (EXPL-07).
+   * Снятое слово показывается: объясняющий платил за то, чтобы его увидеть.
+   */
+  disarm: {
+    label: string;
+    note: string;
+    buttonLabel: string;
+    isDisabled: boolean;
+    /** Снятая мина; null — ещё не разминировали. */
+    removedLabel: string | null;
+    onPress: () => void;
+  } | null;
   /** Строка под карточкой: своя до раскрытия, во время отсчёта и после запирания. */
   hint: string;
   secretLabel: string;
@@ -77,6 +90,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
   trapCountLabel,
   curse,
   tempo,
+  disarm,
   hint,
   secretLabel,
   readyLabel,
@@ -189,6 +203,38 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
             <Text className="font-body text-body-md text-cocoa">{curse.description}</Text>
           </View>
         </Card>
+      )}
+
+      {disarm !== null && (
+        <View className="gap-2">
+          <View className="gap-0.5">
+            <Text className="font-body-extrabold text-label uppercase text-cocoa">
+              {disarm.label}
+            </Text>
+            <Text className="font-body text-body-sm text-cocoa">{disarm.note}</Text>
+          </View>
+
+          {disarm.removedLabel === null ? (
+            <Button
+              isDisabled={disarm.isDisabled}
+              label={disarm.buttonLabel}
+              testID="explainer.btn-disarm"
+              variant="secondary"
+              onPress={disarm.onPress}
+            />
+          ) : (
+            // Снятая мина — на подложке опасности: она из того же семейства,
+            // что бомбы и таймеры, просто эта уже не взорвётся (DESIGN.md).
+            <View className="rounded-card border-2 border-ink bg-blast px-4 py-3">
+              <Text
+                className="text-center font-body-extrabold text-body-lg text-tomato-deep"
+                testID="explainer.disarmed-word"
+              >
+                {disarm.removedLabel}
+              </Text>
+            </View>
+          )}
+        </View>
       )}
 
       {/* Ждать конца отсчёта не нужно (правила 1.14): таймер ограничивает,

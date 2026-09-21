@@ -14,6 +14,12 @@
  *            последняя неиспользованная, затем тянуть нечего → null
  *   SHOP-07  колода из одних отработанных тасуется и снова выдаёт карты
  *   —        один сид даёт один и тот же порядок; тасование не теряет карт
+ *
+ * Разминирование сверено одноразовым скриптом (прогон 2026-09-21):
+ *   EXPL-05  р4, баланс 3 → разрешено, списывается 1, остаётся 2
+ *   EXPL-05  второе за ход → ALREADY_DISARMED
+ *   EXPL-06  баланс 0 → NOT_ENOUGH_POINTS
+ *   EXPL-07  раунды 1–3 → LOCKED_UNTIL_ROUND при любом балансе
  */
 
 import { GameConfig } from './config';
@@ -339,6 +345,22 @@ export type DisarmInput = {
 };
 
 /**
+ * §6 экран 2, EXPL-06/07: можно ли разминировать прямо сейчас. `null` —
+ * препятствий нет.
+ *
+ * Отдельно от `buyDisarm`, потому что состояние кнопки нужно **до** нажатия:
+ * повторять здесь цену, раунд и «одно за ход» значило бы завести второй
+ * источник правил §9 в экране.
+ */
+export const canDisarm = ({ balance, round, hasDisarmed }: DisarmInput): PurchaseError | null => {
+  if (round < GameConfig.unlocksAtRound.disarm) return 'LOCKED_UNTIL_ROUND';
+  if (hasDisarmed) return 'ALREADY_DISARMED';
+  if (GameConfig.disarmPrice > balance) return 'NOT_ENOUGH_POINTS';
+
+  return null;
+};
+
+/**
  * §6 экран 2, §9: разминирование покупает объясняющая команда, с 4-го раунда.
  * Живёт здесь, а не в автомате хода: проверки те же, что у остальных покупок.
  */
@@ -347,12 +369,11 @@ export const buyDisarm = ({
   round,
   hasDisarmed,
 }: DisarmInput): PurchaseResult<SimplePurchase> => {
-  if (round < GameConfig.unlocksAtRound.disarm) return refuse('LOCKED_UNTIL_ROUND');
-  if (hasDisarmed) return refuse('ALREADY_DISARMED');
+  const blocked = canDisarm({ balance, round, hasDisarmed });
+
+  if (blocked !== null) return refuse(blocked);
 
   const price = GameConfig.disarmPrice;
-
-  if (price > balance) return refuse('NOT_ENOUGH_POINTS');
 
   return { isAllowed: true, purchase: { price, balanceAfter: balance - price } };
 };

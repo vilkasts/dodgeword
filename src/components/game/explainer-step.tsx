@@ -6,6 +6,7 @@ import {
   GameConfig,
   TEMPO_ORDER,
   canChooseTempo,
+  canDisarm,
   playerDisplayName,
   teamDisplayName,
 } from '@/game';
@@ -36,6 +37,10 @@ type ExplainerStepProps = {
   activeCurse: ActiveCurse | null;
   /** §6: выбранный темп; null — ещё не выбирали, по умолчанию показан обычный. */
   tempo: Tempo | null;
+  /** Баланс объясняющей команды: на экране не показан (§6), но решает, доступно ли разминирование. */
+  balance: number;
+  /** §6 экран 2: снятая мина; null — ещё не разминировали. */
+  disarmedBombWord: string | null;
   isRevealed: boolean;
   /** Момент истечения таймера подготовки; null — шторка ещё закрыта. */
   deadlineAt: number | null;
@@ -43,6 +48,8 @@ type ExplainerStepProps = {
   onReveal: () => void;
   /** EXPL-03: выбор темпа; таймером не ограничен (правила 1.13). */
   onChooseTempo: (tempo: Tempo) => void;
+  /** EXPL-05: снять одну случайную мину за очко; одно за ход. */
+  onDisarm: () => void;
   onReady: () => void;
   onQuit: () => void;
 };
@@ -62,10 +69,13 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   bombWordCount,
   activeCurse,
   tempo,
+  balance,
+  disarmedBombWord,
   isRevealed,
   deadlineAt,
   onReveal,
   onChooseTempo,
+  onDisarm,
   onReady,
   onQuit,
 }) => {
@@ -87,10 +97,31 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   const hintKey = isExpired ? 'hintLocked' : isRevealed ? 'hintOpen' : 'hintClosed';
   // §6: до выбора показан обычный темп — он же и сыграет, если так и не выбрать.
   const selectedTempo = tempo ?? 'NORMAL';
+  // Состояние кнопки спрашивается у правил (§9), а не считается здесь: цена,
+  // раунд и «одно за ход» живут в одном месте.
+  const disarmBlocked = canDisarm({ balance, round, hasDisarmed: disarmedBombWord !== null });
+  const isDisarmUnlocked = round >= GameConfig.unlocksAtRound.disarm;
 
   return (
     <>
       <ExplainerScreen
+        disarm={
+          isDisarmUnlocked
+            ? {
+                label: t('disarm.label'),
+                note: t('disarm.note'),
+                buttonLabel: t('disarm.button', {
+                  price: tShop('points', { count: GameConfig.disarmPrice }),
+                }),
+                isDisabled: disarmBlocked !== null,
+                removedLabel:
+                  disarmedBombWord === null
+                    ? null
+                    : t('disarm.removed', { word: disarmedBombWord }),
+                onPress: onDisarm,
+              }
+            : null
+        }
         curse={
           activeCurse === null
             ? null

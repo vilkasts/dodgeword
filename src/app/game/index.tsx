@@ -43,6 +43,7 @@ const GameScreen = () => {
   const buyExtraTrap = useGameStore((state) => state.buyExtraTrap);
   const reveal = useGameStore((state) => state.reveal);
   const chooseTempo = useGameStore((state) => state.chooseTempo);
+  const disarm = useGameStore((state) => state.disarm);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
@@ -153,8 +154,10 @@ const GameScreen = () => {
       <>
         <ExplainerStep
           activeCurse={turn.activeCurse}
+          balance={game.teamStates[turn.explainingTeam].balance}
           bombWordCount={turn.bombWords.length}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          disarmedBombWord={turn.disarmedBombWord}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           isRevealed={turn.revealedAt !== null}
@@ -163,6 +166,8 @@ const GameScreen = () => {
           tempo={turn.tempo}
           trappingTeam={session.teams[turn.trappingTeam]}
           onChooseTempo={chooseTempo}
+          // EXPL-05: отказы ловит сам store, кнопка к этому моменту уже неактивна.
+          onDisarm={() => void disarm()}
           onQuit={askQuit}
           onReady={advance}
           onReveal={reveal}
