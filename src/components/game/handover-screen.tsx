@@ -1,6 +1,7 @@
 import type { FC } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
 import { Screen } from '@/components/ui/screen';
 
@@ -10,8 +11,11 @@ type HandoverScreenProps = {
   teamName: string;
   /** «Объясняет Кит 1»; null на заслонке перед судьёй — там адресат вся команда. */
   explainerLine: string | null;
+  /** Кому отвернуться; стоит под адресатом, а не в рамке: это про сейчас, не про дальше. */
   note: string;
-  tapLabel: string;
+  /** Предупреждение в рамке про 10 секунд; null — перед судьёй его нет. */
+  warning: string | null;
+  buttonLabel: string;
   onPass: () => void;
 };
 
@@ -22,46 +26,61 @@ const CAT_SIZE = 130;
  * несёт **никакой** игровой информации, кроме адресата: INV-06 запрещает даже
  * счёт — телефон в этот момент видят обе команды.
  *
- * Касание в любом месте ведёт дальше: тёмная плашка внизу — подсказка, а не
- * мишень; попадать пальцем в кнопку, передавая телефон, неудобно.
+ * Дальше ведёт кнопка внизу, как на всех экранах игры. Касание по всему экрану
+ * здесь было и удобнее, и хуже: палец, передающий телефон, легко задевал стекло
+ * и проскакивал заслонку до того, как её прочитали.
+ *
+ * В рамке — единственное, что стоит знать заранее: на следующем экране слово
+ * открывается под таймер. Предупредить об этом на экране, где никто никуда не
+ * спешит, дешевле, чем показывать тающую полосу тому, кто не ожидал отсчёта.
  */
 export const HandoverScreen: FC<HandoverScreenProps> = ({
   passToLabel,
   teamName,
   explainerLine,
   note,
-  tapLabel,
+  warning,
+  buttonLabel,
   onPass,
 }) => (
   <Screen testID="handover" tone="honey">
-    <Pressable
-      className="flex-1 items-center justify-center gap-5"
-      testID="handover.btn-reveal"
-      onPress={onPass}
-    >
-      <Cat fill="butter" mood="covered" size={CAT_SIZE} />
+    <View className="flex-1 gap-5">
+      <View className="flex-1 items-center justify-center gap-5">
+        <Cat fill="butter" mood="covered" size={CAT_SIZE} />
 
-      <View className="items-center gap-2">
-        <Text className="font-body-extrabold text-body-lg text-ink">{passToLabel}</Text>
-        <Text className="-rotate-2 text-center font-display text-display-lg text-ink">
-          {teamName}
-        </Text>
-        {explainerLine !== null && (
-          <Text className="font-body-bold text-base text-ink">{explainerLine}</Text>
+        <View className="items-center gap-2">
+          <Text className="font-body-extrabold text-body-lg text-ink">{passToLabel}</Text>
+          <Text className="-rotate-2 text-center font-display text-display-lg text-ink">
+            {teamName}
+          </Text>
+          {explainerLine !== null && (
+            <Text className="font-body-bold text-base text-ink">{explainerLine}</Text>
+          )}
+          <Text className="text-center font-body text-body-md text-ink">{note}</Text>
+        </View>
+
+        {warning !== null && (
+          // Тень — отдельным слоем, как в card.tsx: box-shadow NativeWind не переживает.
+          <View className="relative w-full">
+            <View className="pointer-events-none absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-card bg-ink" />
+            <View className="rounded-card border-2 border-ink bg-butter px-4 py-3.5">
+              <Text
+                className="text-center font-body-bold text-body-md text-ink"
+                testID="handover.warning"
+              >
+                {warning}
+              </Text>
+            </View>
+          </View>
         )}
       </View>
 
-      {/* Тень — отдельным слоем, как в card.tsx: box-shadow NativeWind не переживает. */}
-      <View className="relative w-full">
-        <View className="pointer-events-none absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-card bg-ink" />
-        <View className="rounded-card border-2 border-ink bg-butter px-4 py-3.5">
-          <Text className="text-center font-body-bold text-body-md text-ink">{note}</Text>
-        </View>
-      </View>
-
-      <View className="mt-5 rounded-full bg-ink px-6 py-3.5">
-        <Text className="font-body-extrabold text-body-md text-butter">{tapLabel}</Text>
-      </View>
-    </Pressable>
+      <Button
+        label={buttonLabel}
+        testID="handover.btn-reveal"
+        variant="secondary"
+        onPress={onPass}
+      />
+    </View>
   </Screen>
 );

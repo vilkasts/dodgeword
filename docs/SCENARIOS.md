@@ -250,13 +250,14 @@
 
 ### HAND-01. Заслонка перед объясняющим
 
-- **Дано:** Совы нажали «Далее» на экране ловушек.
-- **Ожидается:** экран только с текстом «Передай телефон команде Киты — объясняет Дима» и кнопкой-областью касания; **никакой** игровой информации (ни слова, ни ловушек). Касание → экран объясняющего.
+- **Дано:** Совы нажали «Мины готовы» на экране ловушек.
+- **Ожидается:** экран только с адресатом — «Передай телефон команде Киты», «Объясняет Кит 1» и строкой «Остальные — глазки в пол» под ней; **никакой** игровой информации (ни слова, ни ловушек, ни счёта — INV-06). Дальше ведёт **только кнопка внизу** «Телефон на месте — открываем»; касание по экрану не делает ничего, и подсказки про касание нет.
+- **И предупреждение:** в рамке (`handover.warning`) сказано, что таймер пойдёт с момента, когда объясняющий откроет слово, и его длина — `explainerSetupDurationSec` (10 с), число из `GameConfig`, а не из текста. Предупреждать надо здесь: на следующем экране человек уже под отсчётом.
 
 ### HAND-02. Заслонка перед судьёй
 
 - **Дано:** объясняющий нажал «Готов».
-- **Ожидается:** заслонка «Передай телефон команде Совы»; касание → экран судьи.
+- **Ожидается:** заслонка «Передай телефон команде Совы» со строкой «Сейчас судья увидит ловушки»; рамки с предупреждением **нет** — под таймер попадает только объясняющий. Кнопка внизу → экран судьи.
 
 ---
 
@@ -705,7 +706,7 @@
 | Магазин           | `shop.round`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-buy`, `shop.btn-extra-trap`, `shop.btn-skip`, `shop.btn-next`, `shop.bought`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                                                                                                                                           |
 | Ловушки           | `trap-setup.btn-quit`, `trap-setup.title`, `trap-setup.reveal-timer-note`, `trap-setup.reveal-card`, `trap-setup.counter`, `trap-setup.reveal`, `trap-setup.word`, `trap-setup.word-card`, `trap-setup.input-<i>`, `trap-setup.timer`, `trap-setup.curse-chip`, `trap-setup.btn-music`, `trap-setup.btn-next`                                                                                                            |
 | Завершение партии | `quit-dialog`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                        |
-| Заслонка          | `handover.btn-reveal`                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Заслонка          | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                |
 | Объясняющий       | `explainer.reveal`, `explainer.word`, `explainer.trap-count`, `explainer.curse`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.btn-ready`                                                                                                                                                                                                                               |
 | Судья             | `judge.reveal`, `judge.tempo`, `judge.trap-<i>`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.btn-timeout`, `judge.guess-counter`                                                                                                                                                                                                                                                                       |
 | Итог хода         | `result.outcome`, `result.balance-a/b`, `result.btn-next`                                                                                                                                                                                                                                                                                                                                                                |

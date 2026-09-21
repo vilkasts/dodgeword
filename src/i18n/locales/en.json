@@ -210,7 +210,8 @@
     "explains": "{{player}} explains",
     "noteExplainer": "Everyone else, eyes down. The cat is not peeking either.",
     "noteJudge": "The judge is about to see the bomb words. Explainer, study the ceiling.",
-    "tap": "Tap once the phone has arrived"
+    "warning": "The moment you open the word, the timer starts: {{seconds}} seconds to memorise it and gather your thoughts.",
+    "ready": "The phone is where it belongs"
   },
   "explainer": {},
   "judge": {},

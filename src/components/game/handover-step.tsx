@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HandoverScreen } from '@/components/game/handover-screen';
-import { playerDisplayName, teamDisplayName } from '@/game';
+import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
 import type { Team } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
@@ -28,9 +28,15 @@ export const HandoverStep: FC<HandoverStepProps> = ({ team, explainerNumber, onP
           ? null
           : t('explains', { player: playerDisplayName(teamNames, team.nounId, explainer) })
       }
+      buttonLabel={t('ready')}
       note={explainer === null ? t('noteJudge') : t('noteExplainer')}
       passToLabel={t('passTo')}
-      tapLabel={t('tap')}
+      // §6: под таймер попадает только объясняющий — судья ничего не открывает
+      // на время. Число берётся из GameConfig, а не из текста: §16 обещает, что
+      // после прогонов оно поедет.
+      warning={
+        explainer === null ? null : t('warning', { seconds: GameConfig.explainerSetupDurationSec })
+      }
       teamName={teamDisplayName(teamNames, team)}
       onPass={onPass}
     />
