@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Text, View } from 'react-native';
@@ -10,6 +10,7 @@ import { ModeCard } from '@/components/setup/mode-card';
 import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
 import { Dropdown } from '@/components/ui/dropdown';
+import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { isDifficultyLocked, isPackLocked, teamDisplayName } from '@/game';
@@ -97,8 +98,13 @@ const ModeScreen = () => {
   const onStart = useCallback(() => {
     // Набор мог исчерпаться за прошлые вечера (WORDS-04) — партия не начнётся.
     void startGame().then((result) => {
-      if (result === 'STARTED') router.replace('/game');
-      else setIsPackExhausted(true);
+      if (result === 'STARTED') {
+        // `replace` меняет только верхний экран стека, поэтому под партией
+        // оставались экраны подготовки — и жест «назад» уводил на состав уже
+        // идущей партии (6.1.4). Стек подготовки выбрасывается целиком.
+        router.dismissAll();
+        router.replace('/game');
+      } else setIsPackExhausted(true);
     });
   }, [router, startGame]);
 
@@ -129,114 +135,122 @@ const ModeScreen = () => {
   const isCoinSettled = firstTeam !== null && !isFlipping;
 
   return (
-    <Screen isScrollable testID="setup-mode">
-      <View className="flex-1 gap-3.5">
-        <ScreenHeader
-          action={
-            <BackButton
-              accessibilityLabel={tCommon('back')}
-              testID="setup.btn-back"
-              onPress={onBack}
-            />
-          }
-          label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-          title={t('title')}
-        />
+    <>
+      {/* Жест от края обязан делать то же, что стрелка в углу: у шага есть
+          подшаги (вторая команда), и родной жест стека проскакивал бы их
+          целиком, выбрасывая на предыдущий экран (6.1.4). */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
+      <EdgeSwipeArea onSwipe={onBack} />
 
-        {MODES.map((mode, index) => (
-          <ModeCard
-            chipLabel={t(`modes.${mode}.chip`)}
-            chipVariant={MODE_CHIPS[mode]}
-            isSelected={setup.gameMode === mode}
-            key={mode}
-            note={t(`modes.${mode}.note`)}
-            testID={`setup.mode-${mode.toLowerCase()}`}
-            tilt={index % EVEN === 0 ? 'left' : 'right'}
-            title={t(`modes.${mode}.title`)}
-            onPress={() => setGameMode(mode)}
+      <Screen isScrollable testID="setup-mode">
+        <View className="flex-1 gap-3.5">
+          <ScreenHeader
+            action={
+              <BackButton
+                accessibilityLabel={tCommon('back')}
+                testID="setup.btn-back"
+                onPress={onBack}
+              />
+            }
+            label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            title={t('title')}
           />
-        ))}
 
-        <Card testID="setup.pack-card">
-          {/* Тот же шаг, что и внутри списка между кнопкой и раскрытой частью. */}
-          <View className="gap-2">
-            <Dropdown
-              label={t('difficultyLabel')}
-              options={DIFFICULTY_IDS.map((id) => ({
-                id,
-                label: t(`difficulties.${id}`),
-                isLocked: id !== MIX && isDifficultyLocked(id, isAddonUnlocked),
-              }))}
-              selectedId={difficultyId(setup.difficulty)}
-              testID="setup.difficulty"
-              onLockedPress={onLockedPress}
-              onSelect={(id) => setDifficulty(id === MIX ? null : (id as WordDifficulty))}
+          {MODES.map((mode, index) => (
+            <ModeCard
+              chipLabel={t(`modes.${mode}.chip`)}
+              chipVariant={MODE_CHIPS[mode]}
+              isSelected={setup.gameMode === mode}
+              key={mode}
+              note={t(`modes.${mode}.note`)}
+              testID={`setup.mode-${mode.toLowerCase()}`}
+              tilt={index % EVEN === 0 ? 'left' : 'right'}
+              title={t(`modes.${mode}.title`)}
+              onPress={() => setGameMode(mode)}
             />
+          ))}
 
-            {/* Тематика — это и есть набор слов: «Классика», дальше добавятся. */}
-            <Dropdown
-              label={t('packLabel')}
-              options={wordPacks.map((pack) => ({
-                id: pack.id,
-                label: pack.name,
-                isLocked: isPackLocked(pack.id, isAddonUnlocked),
-              }))}
-              selectedId={setup.wordPackId}
-              testID="setup.pack"
-              onLockedPress={onLockedPress}
-              onSelect={setWordPack}
-            />
-          </View>
-        </Card>
+          <Card testID="setup.pack-card">
+            {/* Тот же шаг, что и внутри списка между кнопкой и раскрытой частью. */}
+            <View className="gap-2">
+              <Dropdown
+                label={t('difficultyLabel')}
+                options={DIFFICULTY_IDS.map((id) => ({
+                  id,
+                  label: t(`difficulties.${id}`),
+                  isLocked: id !== MIX && isDifficultyLocked(id, isAddonUnlocked),
+                }))}
+                selectedId={difficultyId(setup.difficulty)}
+                testID="setup.difficulty"
+                onLockedPress={onLockedPress}
+                onSelect={(id) => setDifficulty(id === MIX ? null : (id as WordDifficulty))}
+              />
 
-        <View className="flex-1" />
+              {/* Тематика — это и есть набор слов: «Классика», дальше добавятся. */}
+              <Dropdown
+                label={t('packLabel')}
+                options={wordPacks.map((pack) => ({
+                  id: pack.id,
+                  label: pack.name,
+                  isLocked: isPackLocked(pack.id, isAddonUnlocked),
+                }))}
+                selectedId={setup.wordPackId}
+                testID="setup.pack"
+                onLockedPress={onLockedPress}
+                onSelect={setWordPack}
+              />
+            </View>
+          </Card>
 
-        {/* Подпись несёт результат, кнопка — действие. Меняется она только
+          <View className="flex-1" />
+
+          {/* Подпись несёт результат, кнопка — действие. Меняется она только
             после остановки монеты: иначе выдала бы победителя заранее. */}
-        <Animated.Text
-          className="text-center font-body text-body-md text-cocoa"
-          entering={FadeIn.duration(HINT_FADE_MS)}
-          key={isCoinSettled ? 'result' : 'hint'}
-          testID="setup.coin-hint"
-        >
-          {isCoinSettled
-            ? t('coinResult', { team: teamDisplayName(teamNames, setup.teams[firstTeam]) })
-            : t('coinHint')}
-        </Animated.Text>
-
-        {isPackExhausted && (
-          <Text
-            className="text-center font-body-bold text-body-sm text-tomato-deep"
-            testID="setup.pack-exhausted"
+          <Animated.Text
+            className="text-center font-body text-body-md text-cocoa"
+            entering={FadeIn.duration(HINT_FADE_MS)}
+            key={isCoinSettled ? 'result' : 'hint'}
+            testID="setup.coin-hint"
           >
-            {t('packExhausted')}
-          </Text>
+            {isCoinSettled
+              ? t('coinResult', { team: teamDisplayName(teamNames, setup.teams[firstTeam]) })
+              : t('coinHint')}
+          </Animated.Text>
+
+          {isPackExhausted && (
+            <Text
+              className="text-center font-body-bold text-body-sm text-tomato-deep"
+              testID="setup.pack-exhausted"
+            >
+              {t('packExhausted')}
+            </Text>
+          )}
+
+          <CoinButton
+            isDisabled={isFlipping}
+            label={isCoinSettled ? t('start') : t('coin')}
+            spinToken={spinToken}
+            testID={isCoinSettled ? 'setup.btn-start' : 'setup.btn-coin'}
+            onPress={isReady ? onStart : onFlip}
+            onSettled={onSettled}
+          />
+        </View>
+
+        {isOfferShown && (
+          <AddonOffer
+            buyLabel={tCommon('addon.buy')}
+            closeLabel={tCommon('addon.close')}
+            items={ADDON_ITEMS.map((item) => tCommon(`addon.items.${item}`))}
+            note={tCommon('addon.note')}
+            soonLabel={isPurchaseSoonShown ? tCommon('addon.soon') : null}
+            testID="setup.addon-offer"
+            title={tCommon('addon.title')}
+            onBuy={onBuyAddon}
+            onClose={onCloseOffer}
+          />
         )}
-
-        <CoinButton
-          isDisabled={isFlipping}
-          label={isCoinSettled ? t('start') : t('coin')}
-          spinToken={spinToken}
-          testID={isCoinSettled ? 'setup.btn-start' : 'setup.btn-coin'}
-          onPress={isReady ? onStart : onFlip}
-          onSettled={onSettled}
-        />
-      </View>
-
-      {isOfferShown && (
-        <AddonOffer
-          buyLabel={tCommon('addon.buy')}
-          closeLabel={tCommon('addon.close')}
-          items={ADDON_ITEMS.map((item) => tCommon(`addon.items.${item}`))}
-          note={tCommon('addon.note')}
-          soonLabel={isPurchaseSoonShown ? tCommon('addon.soon') : null}
-          testID="setup.addon-offer"
-          title={tCommon('addon.title')}
-          onBuy={onBuyAddon}
-          onClose={onCloseOffer}
-        />
-      )}
-    </Screen>
+      </Screen>
+    </>
   );
 };
 

@@ -126,20 +126,30 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
           testID="explainer.word-card"
           onFirstPeek={onReveal}
         >
-          {/* До первого касания слова нет в дереве, после запирания — снова нет
-              (INV-09): плёнка прячет карточку, а не текст под ней. */}
-          {isRevealed && !isTimeUp && (
-            <Text
-              className="w-9/10 self-center text-center font-display text-display-lg text-ink"
-              numberOfLines={1}
-              testID="explainer.word"
-            >
-              {targetWord}
-            </Text>
-          )}
+          {/* Место под слово занято всегда — ровно строка дисплейного кегля (48).
+              Без этого появление текста растягивало карточку на пару пикселей,
+              и в момент раскрытия весь экран ниже дёргался вниз. */}
+          <View className="h-12 w-full justify-center">
+            {/* До первого касания слова нет в дереве, после запирания — снова нет
+                (INV-09): плёнка прячет карточку, а не текст под ней. */}
+            {isRevealed && !isTimeUp && (
+              <Text
+                className="w-9/10 self-center text-center font-display text-display-lg text-ink"
+                numberOfLines={1}
+                testID="explainer.word"
+              >
+                {targetWord}
+              </Text>
+            )}
+          </View>
         </PeekCard>
 
-        <Text className="mt-4 text-center font-body text-body-md text-cocoa">{hint}</Text>
+        {/* Две строки зарезервированы: подсказка меняется трижды за экран
+            (закрыто → открыто → заперто), и разной длиной она двигала бы всё
+            ниже себя. Та же поправка, что у ошибки поля на экране мин. */}
+        <Text className="mt-4 h-10 text-center font-body text-body-md text-cocoa" numberOfLines={2}>
+          {hint}
+        </Text>
       </View>
 
       {tempo !== null && (
@@ -181,8 +191,12 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
         </Card>
       )}
 
+      {/* Ждать конца отсчёта не нужно (правила 1.14): таймер ограничивает,
+          сколько можно смотреть на слово, а не сколько сидеть на экране.
+          Условие одно — слово должно быть хоть раз открыто: уход с неувиденным
+          словом это не быстрое решение, а промах. */}
       <Button
-        isDisabled={!isTimeUp}
+        isDisabled={!isRevealed}
         label={readyLabel}
         testID="explainer.btn-ready"
         onPress={onReady}

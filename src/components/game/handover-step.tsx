@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HandoverScreen } from '@/components/game/handover-screen';
-import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
+import { GameConfig, playerDisplayName, teamDisplayName, teamNoun } from '@/game';
 import type { Team } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
@@ -28,7 +28,7 @@ export const HandoverStep: FC<HandoverStepProps> = ({ team, explainerNumber, onP
           ? null
           : t('explains', { player: playerDisplayName(teamNames, team.nounId, explainer) })
       }
-      buttonLabel={t('ready')}
+      buttonLabel={t('ready', { noun: teamNoun(teamNames, team.nounId) })}
       note={explainer === null ? t('noteJudge') : t('noteExplainer')}
       passToLabel={t('passTo')}
       // §6: под таймер попадает только объясняющий — судья ничего не открывает

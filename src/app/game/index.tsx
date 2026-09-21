@@ -1,17 +1,20 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Stack, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 
 import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
+import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { RoundBanner } from '@/components/game/round-banner';
 import { ShopStep } from '@/components/game/shop-step';
 import { TrapSetupStep } from '@/components/game/trap-setup-step';
 import { Button } from '@/components/ui/button';
+import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { Screen } from '@/components/ui/screen';
 import { GameConfig, isFirstTurnOfRound, roundUnlock, turnDeadlineAt } from '@/game';
 import type { Turn } from '@/game';
+import { silenceMusic } from '@/hooks/use-music';
 import { useGameStore } from '@/store/game-store';
 
 /**
@@ -31,6 +34,7 @@ const isHandover = (state: Turn['state']): boolean =>
 const GameScreen = () => {
   const { t: tRound } = useTranslation('round');
   const { t: tCommon } = useTranslation('common');
+  const { t: tQuit } = useTranslation('quit');
   const router = useRouter();
 
   const session = useGameStore((state) => state.session);
@@ -43,11 +47,30 @@ const GameScreen = () => {
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
 
+  // Выход из партии — свойство маршрута, а не отдельного экрана хода: просят
+  // о нём крестик, жест от края и аппаратная «назад», а окно одно на всех.
+  const [isQuitAsked, setQuitAsked] = useState(false);
+  const askQuit = useCallback(() => setQuitAsked(true), []);
+
   // QUIT-02: партия отбрасывается целиком, вечер и счёт побед целы (§14).
   const onQuit = (): void => {
+    // Музыка прикрытия живёт в модуле: экран уже не успеет её выключить сам.
+    silenceMusic();
     discardGame();
     router.replace('/');
   };
+
+  // Аппаратная «назад» на Android ведёт туда же, куда крестик. Без перехвата
+  // она вываливала бы из партии молча — родного жеста стека здесь уже нет.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setQuitAsked(true);
+
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, []);
   // Прочитанная подсказка живёт до конца раунда и только в памяти экрана:
   // §14 запрещает хранить что-либо сверх снимка партии, а перечитать баннер
   // после перезапуска — не потеря.
@@ -59,6 +82,25 @@ const GameScreen = () => {
   const unlock = game === null ? null : roundUnlock(game.round);
   const isBannerShown =
     game !== null && unlock !== null && isFirstTurnOfRound(game) && readBannerRound !== game.round;
+
+  const quitLayer = (
+    <>
+      {/* Родной жест стека делает pop и предотвратить его публичным API нельзя,
+          поэтому он выключен, а от края ловит своя полоса. */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
+      <EdgeSwipeArea testID="game.edge-back" onSwipe={askQuit} />
+      {isQuitAsked && (
+        <QuitGameDialog
+          closeLabel={tQuit('close')}
+          confirmLabel={tQuit('confirm')}
+          note={tQuit('note')}
+          title={tQuit('title')}
+          onClose={() => setQuitAsked(false)}
+          onConfirm={onQuit}
+        />
+      )}
+    </>
+  );
 
   const bannerLayer =
     isBannerShown && game !== null && unlock !== null ? (
@@ -93,10 +135,11 @@ const GameScreen = () => {
           onChangeBombWords={setBombWords}
           onExpire={expireIfDue}
           onNext={advance}
-          onQuit={onQuit}
+          onQuit={askQuit}
           onReveal={reveal}
         />
         {bannerLayer}
+        {quitLayer}
       </>
     );
   }
@@ -120,11 +163,12 @@ const GameScreen = () => {
           tempo={turn.tempo}
           trappingTeam={session.teams[turn.trappingTeam]}
           onChooseTempo={chooseTempo}
-          onQuit={onQuit}
+          onQuit={askQuit}
           onReady={advance}
           onReveal={reveal}
         />
         {bannerLayer}
+        {quitLayer}
       </>
     );
   }
@@ -143,6 +187,7 @@ const GameScreen = () => {
           onLeave={advance}
         />
         {bannerLayer}
+        {quitLayer}
       </>
     );
   }
@@ -160,6 +205,7 @@ const GameScreen = () => {
           onPass={advance}
         />
         {bannerLayer}
+        {quitLayer}
       </>
     );
   }
@@ -180,6 +226,7 @@ const GameScreen = () => {
         </View>
       </Screen>
       {bannerLayer}
+      {quitLayer}
     </>
   );
 };

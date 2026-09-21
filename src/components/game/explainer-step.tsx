@@ -1,9 +1,7 @@
 import type { FC } from 'react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ExplainerScreen } from '@/components/game/explainer-screen';
-import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import {
   GameConfig,
   TEMPO_ORDER,
@@ -75,7 +73,6 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
-  const [isQuitAsked, setQuitAsked] = useState(false);
 
   // Колбэка истечения здесь нет: с версии правил 1.13 ноль таймера не уводит
   // ход дальше, а только запирает слово — это вопрос к состоянию, а не событие.
@@ -140,21 +137,10 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
         }
         timer={{ remainingSec: deadlineAt === null ? totalSec : remainingSec, totalSec }}
         trapCountLabel={t('trapCount', { count: bombWordCount })}
-        onQuit={() => setQuitAsked(true)}
+        onQuit={onQuit}
         onReady={onReady}
         onReveal={onReveal}
       />
-
-      {isQuitAsked && (
-        <QuitGameDialog
-          closeLabel={tQuit('close')}
-          confirmLabel={tQuit('confirm')}
-          note={tQuit('note')}
-          title={tQuit('title')}
-          onClose={() => setQuitAsked(false)}
-          onConfirm={onQuit}
-        />
-      )}
     </>
   );
 };

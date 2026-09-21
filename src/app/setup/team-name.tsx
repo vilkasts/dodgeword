@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Pressable, Text, View } from 'react-native';
@@ -12,6 +12,7 @@ import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiceIcon } from '@/components/ui/dice-icon';
+import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TEAM_ADJECTIVE_IDS, TEAM_NOUN_IDS, teamDisplayName } from '@/game';
@@ -193,131 +194,144 @@ const TeamNameScreen = () => {
   const settledName = teamDisplayName(teamNames, settledIdentity);
 
   return (
-    <Screen testID="team-name">
-      <View className="flex-1 gap-4">
-        {/* Чья очередь — крупно: мелкий чип в углу игроки не замечали. */}
-        <ScreenHeader
-          action={
-            <BackButton
-              accessibilityLabel={tCommon('back')}
-              testID="team-name.btn-back"
-              onPress={onBack}
-            />
-          }
-          label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-          subtitle={t('title')}
-          title={t('teamNumber', { index: teamOrder + 1 })}
-          titleTestID="team-name.team-title"
-        />
+    <>
+      {/* Жест от края обязан делать то же, что стрелка в углу: у шага есть
+          подшаги (вторая команда), и родной жест стека проскакивал бы их
+          целиком, выбрасывая на предыдущий экран (6.1.4). */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
+      <EdgeSwipeArea onSwipe={onBack} />
 
-        <Card testID="team-name.reels" variant="highlighted">
-          <View className="flex-row gap-3">
-            <NameReel
-              durationMs={ADJECTIVE_SPIN.durationMs}
-              items={reelTexts.adjectives}
-              spinSteps={ADJECTIVE_SPIN.steps}
-              spinToken={spinToken}
-              targetIndex={indexes.adjective}
-              testID="team-name.wheel-adj"
-              onSettled={onReelSettled}
-            />
-            <NameReel
-              durationMs={NOUN_SPIN.durationMs}
-              items={reelTexts.nouns}
-              spinSteps={NOUN_SPIN.steps}
-              spinToken={spinToken}
-              targetIndex={indexes.noun}
-              testID="team-name.wheel-noun"
-              onSettled={onReelSettled}
-            />
-          </View>
-        </Card>
+      <Screen testID="team-name">
+        <View className="flex-1 gap-4">
+          {/* Чья очередь — крупно: мелкий чип в углу игроки не замечали. */}
+          <ScreenHeader
+            action={
+              <BackButton
+                accessibilityLabel={tCommon('back')}
+                testID="team-name.btn-back"
+                onPress={onBack}
+              />
+            }
+            label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            subtitle={t('title')}
+            title={t('teamNumber', { index: teamOrder + 1 })}
+            titleTestID="team-name.team-title"
+          />
 
-        <View className="items-center">
-          {/* Наклейки команд кренятся в разные стороны — как и на слое мечей.
+          <Card testID="team-name.reels" variant="highlighted">
+            <View className="flex-row gap-3">
+              <NameReel
+                durationMs={ADJECTIVE_SPIN.durationMs}
+                items={reelTexts.adjectives}
+                spinSteps={ADJECTIVE_SPIN.steps}
+                spinToken={spinToken}
+                targetIndex={indexes.adjective}
+                testID="team-name.wheel-adj"
+                onSettled={onReelSettled}
+              />
+              <NameReel
+                durationMs={NOUN_SPIN.durationMs}
+                items={reelTexts.nouns}
+                spinSteps={NOUN_SPIN.steps}
+                spinToken={spinToken}
+                targetIndex={indexes.noun}
+                testID="team-name.wheel-noun"
+                onSettled={onReelSettled}
+              />
+            </View>
+          </Card>
+
+          <View className="items-center">
+            {/* Наклейки команд кренятся в разные стороны — как и на слое мечей.
               Крен задаётся ключом, а не сменой класса: NativeWind не переживает
               смену класса-трансформации у живого элемента (nativewind#1536). */}
-          <View
-            className={teamOrder === FIRST_TEAM_ORDER ? 'relative -rotate-1' : 'relative rotate-1'}
-            key={teamOrder === FIRST_TEAM_ORDER ? 'tilt-left' : 'tilt-right'}
-          >
-            <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
-            <View className="min-w-plate items-center rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
-              <Text className="font-display text-display-sm text-ink" testID="team-name.result">
-                {settledName === '' ? NAME_PLACEHOLDER : settledName}
-              </Text>
+            <View
+              className={
+                teamOrder === FIRST_TEAM_ORDER ? 'relative -rotate-1' : 'relative rotate-1'
+              }
+              key={teamOrder === FIRST_TEAM_ORDER ? 'tilt-left' : 'tilt-right'}
+            >
+              <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
+              <View className="min-w-plate items-center rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
+                <Text className="font-display text-display-sm text-ink" testID="team-name.result">
+                  {settledName === '' ? NAME_PLACEHOLDER : settledName}
+                </Text>
+              </View>
             </View>
           </View>
+
+          <Pressable
+            className="relative h-14 flex-row items-center justify-center gap-2.5 rounded-btn-sm border-2 border-ink bg-card"
+            testID="team-name.btn-spin"
+            onPress={onSpin}
+          >
+            <DiceIcon size={22} />
+            <Text className="font-body-extrabold text-base text-ink">{t('spin')}</Text>
+          </Pressable>
+
+          <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
+
+          {/* Свободная зона: зверь команды, а печать «ПРИНЯТО» ляжет поверх него. */}
+          <View
+            className="flex-1 items-center justify-center"
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+
+              // onLayout меряет от внутренней рамки экрана, а слой печати лежит
+              // от его края — без этой поправки печать вставала выше зверя.
+              setFreeArea({ top: y + SCREEN_PADDING, height });
+            }}
+          >
+            {!isSpinning && (
+              <Animated.View
+                entering={FadeIn.duration(ANIMAL_FADE_MS)}
+                key={settledIdentity.nounId}
+              >
+                <AnimalIcon
+                  animalId={settledIdentity.nounId}
+                  size={ANIMAL_SIZE}
+                  testID="team-name.animal"
+                />
+              </Animated.View>
+            )}
+          </View>
+
+          <Button
+            isDisabled={isSpinning}
+            label={t('next')}
+            testID="team-name.btn-next"
+            onPress={onNext}
+          />
         </View>
 
-        <Pressable
-          className="relative h-14 flex-row items-center justify-center gap-2.5 rounded-btn-sm border-2 border-ink bg-card"
-          testID="team-name.btn-spin"
-          onPress={onSpin}
-        >
-          <DiceIcon size={22} />
-          <Text className="font-body-extrabold text-base text-ink">{t('spin')}</Text>
-        </Pressable>
+        {isReadyShown && (
+          <ApprovedStamp
+            area={freeArea}
+            isTiltedRight={teamOrder !== FIRST_TEAM_ORDER}
+            label={t('approved')}
+            testID="team-name.overlay-ready"
+            onDone={onReadyDone}
+          />
+        )}
 
-        <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
-
-        {/* Свободная зона: зверь команды, а печать «ПРИНЯТО» ляжет поверх него. */}
-        <View
-          className="flex-1 items-center justify-center"
-          onLayout={(event) => {
-            const { y, height } = event.nativeEvent.layout;
-
-            // onLayout меряет от внутренней рамки экрана, а слой печати лежит
-            // от его края — без этой поправки печать вставала выше зверя.
-            setFreeArea({ top: y + SCREEN_PADDING, height });
-          }}
-        >
-          {!isSpinning && (
-            <Animated.View entering={FadeIn.duration(ANIMAL_FADE_MS)} key={settledIdentity.nounId}>
-              <AnimalIcon
-                animalId={settledIdentity.nounId}
-                size={ANIMAL_SIZE}
-                testID="team-name.animal"
-              />
-            </Animated.View>
-          )}
-        </View>
-
-        <Button
-          isDisabled={isSpinning}
-          label={t('next')}
-          testID="team-name.btn-next"
-          onPress={onNext}
-        />
-      </View>
-
-      {isReadyShown && (
-        <ApprovedStamp
-          area={freeArea}
-          isTiltedRight={teamOrder !== FIRST_TEAM_ORDER}
-          label={t('approved')}
-          testID="team-name.overlay-ready"
-          onDone={onReadyDone}
-        />
-      )}
-
-      {isVersusShown && (
-        <VersusOverlay
-          actionLabel={t('toPlayers')}
-          backLabel={tCommon('back')}
-          hint={t('readyBothHint')}
-          stepLabel={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-          title={t('readyBoth')}
-          firstAnimalId={setup.teams.FIRST.nounId}
-          firstName={teamDisplayName(teamNames, setup.teams.FIRST)}
-          secondAnimalId={setup.teams.SECOND.nounId}
-          secondName={teamDisplayName(teamNames, setup.teams.SECOND)}
-          testID="team-name.overlay-versus"
-          onBack={onBack}
-          onNext={() => router.push('/setup/players')}
-        />
-      )}
-    </Screen>
+        {isVersusShown && (
+          <VersusOverlay
+            actionLabel={t('toPlayers')}
+            backLabel={tCommon('back')}
+            hint={t('readyBothHint')}
+            stepLabel={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            title={t('readyBoth')}
+            firstAnimalId={setup.teams.FIRST.nounId}
+            firstName={teamDisplayName(teamNames, setup.teams.FIRST)}
+            secondAnimalId={setup.teams.SECOND.nounId}
+            secondName={teamDisplayName(teamNames, setup.teams.SECOND)}
+            testID="team-name.overlay-versus"
+            onBack={onBack}
+            onNext={() => router.push('/setup/players')}
+          />
+        )}
+      </Screen>
+    </>
   );
 };
 

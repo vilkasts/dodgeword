@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Cat } from '@/components/ui/cat';
+import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Stepper } from '@/components/ui/stepper';
@@ -102,81 +103,89 @@ const PlayersScreen = () => {
   ].join(t('queueSeparator'));
 
   return (
-    <Screen isScrollable testID="players">
-      <View className="flex-1 gap-4">
-        {/* Название — приложение после «команде», в именительном падеже (§4). */}
-        <ScreenHeader
-          action={
-            <BackButton
-              accessibilityLabel={tCommon('back')}
-              testID="players.btn-back"
-              onPress={onBack}
-            />
-          }
-          label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
-          title={t('title', { team: teamDisplayName(teamNames, draftTeam) })}
-          titleTestID="players.team-title"
-        />
+    <>
+      {/* Жест от края обязан делать то же, что стрелка в углу: у шага есть
+          подшаги (вторая команда), и родной жест стека проскакивал бы их
+          целиком, выбрасывая на предыдущий экран (6.1.4). */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
+      <EdgeSwipeArea onSwipe={onBack} />
 
-        <Card testID="players.count-card">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-body-extrabold text-base text-ink">{t('countLabel')}</Text>
-            <Stepper
-              max={GameConfig.maxPlayersPerTeam}
-              min={GameConfig.minPlayersPerTeam}
-              testID="players.count"
-              value={draftTeam.players.length}
-              onChange={(count) => setPlayerCount(team, count)}
-            />
-          </View>
-        </Card>
-
-        <PlayerList
-          players={draftTeam.players}
-          renderCard={(player) => {
-            const name = playerDisplayName(teamNames, draftTeam.nounId, player);
-
-            return (
-              <PlayerCard
-                canReset={player.customName !== null}
-                draftName={draftName}
-                hint={player.customName === null ? t('hintTap') : t('hintManual')}
-                isEditing={editedNumber === player.number}
-                name={name}
-                nameTestID={`players.name-${player.number}`}
-                number={player.number}
-                resetLabel={t('resetLabel', { number: player.number })}
-                resetTestID={`players.reset-${player.number}`}
-                testID={`players.card-${player.number}`}
-                onChangeDraft={setDraftName}
-                onPressName={() => onStartEdit(player.number, name)}
-                onReset={() => resetPlayerName(team, player.number)}
-                onSubmitDraft={onSubmitEdit}
+      <Screen isScrollable testID="players">
+        <View className="flex-1 gap-4">
+          {/* Название — приложение после «команде», в именительном падеже (§4). */}
+          <ScreenHeader
+            action={
+              <BackButton
+                accessibilityLabel={tCommon('back')}
+                testID="players.btn-back"
+                onPress={onBack}
               />
-            );
-          }}
-          testID="players.list"
-          onMove={(from, to) => movePlayer(team, from, to)}
-        />
+            }
+            label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            title={t('title', { team: teamDisplayName(teamNames, draftTeam) })}
+            titleTestID="players.team-title"
+          />
 
-        <View className="flex-row items-start gap-2.5 px-1">
-          <View className="shrink-0">
-            <Cat size={CAT_SIZE} />
+          <Card testID="players.count-card">
+            <View className="flex-row items-center justify-between">
+              <Text className="font-body-extrabold text-base text-ink">{t('countLabel')}</Text>
+              <Stepper
+                max={GameConfig.maxPlayersPerTeam}
+                min={GameConfig.minPlayersPerTeam}
+                testID="players.count"
+                value={draftTeam.players.length}
+                onChange={(count) => setPlayerCount(team, count)}
+              />
+            </View>
+          </Card>
+
+          <PlayerList
+            players={draftTeam.players}
+            renderCard={(player) => {
+              const name = playerDisplayName(teamNames, draftTeam.nounId, player);
+
+              return (
+                <PlayerCard
+                  canReset={player.customName !== null}
+                  draftName={draftName}
+                  hint={player.customName === null ? t('hintTap') : t('hintManual')}
+                  isEditing={editedNumber === player.number}
+                  name={name}
+                  nameTestID={`players.name-${player.number}`}
+                  number={player.number}
+                  resetLabel={t('resetLabel', { number: player.number })}
+                  resetTestID={`players.reset-${player.number}`}
+                  testID={`players.card-${player.number}`}
+                  onChangeDraft={setDraftName}
+                  onPressName={() => onStartEdit(player.number, name)}
+                  onReset={() => resetPlayerName(team, player.number)}
+                  onSubmitDraft={onSubmitEdit}
+                />
+              );
+            }}
+            testID="players.list"
+            onMove={(from, to) => movePlayer(team, from, to)}
+          />
+
+          <View className="flex-row items-start gap-2.5 px-1">
+            <View className="shrink-0">
+              <Cat size={CAT_SIZE} />
+            </View>
+            <Text className="flex-1 font-body text-body-sm text-cocoa">
+              {t('queueHint', { chain: queueChain })}
+            </Text>
           </View>
-          <Text className="flex-1 font-body text-body-sm text-cocoa">
-            {t('queueHint', { chain: queueChain })}
-          </Text>
+
+          <View className="flex-1" />
+
+          <Button
+            label={isLastTeam ? t('next') : t('nextTeam', { index: teamOrder + 2 })}
+            testID="players.btn-next"
+            onPress={onNext}
+          />
         </View>
-
-        <View className="flex-1" />
-
-        <Button
-          label={isLastTeam ? t('next') : t('nextTeam', { index: teamOrder + 2 })}
-          testID="players.btn-next"
-          onPress={onNext}
-        />
-      </View>
-    </Screen>
+      </Screen>
+    </>
   );
 };
 

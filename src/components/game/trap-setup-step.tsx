@@ -2,7 +2,6 @@ import type { FC } from 'react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { TrapSetupScreen } from '@/components/game/trap-setup-screen';
 import type { BombWordField } from '@/components/game/trap-setup-screen';
 import {
@@ -36,7 +35,7 @@ type TrapSetupStepProps = {
   onExpire: () => void;
   onChangeBombWords: (bombWords: readonly string[]) => void;
   onNext: () => void;
-  /** Крестик в шапке: партия отбрасывается целиком, вечер цел (QUIT-02). */
+  /** Крестик в шапке: просит подтверждение выхода — окно живёт в маршруте (QUIT-01). */
   onQuit: () => void;
 };
 
@@ -68,21 +67,17 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   const teamNames = useTeamNameLists();
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
-  const [isQuitAsked, setQuitAsked] = useState(false);
   // Музыка прикрытия: под неё команда обсуждает мины вслух. Живёт ровно столько,
   // сколько экран, — за его пределами играть нечему и незачем.
   const music = useMusic();
-  // Оба выхода с экрана глушат звук до перехода: дальше телефон едет к сопернику
-  // (или партия заканчивается), и музыка там уже никого не прикрывает.
+  // Переход к заслонке глушит звук до самого перехода: дальше телефон едет к
+  // сопернику, и музыка там уже никого не прикрывает. Выход из партии глушит
+  // маршрут — окно подтверждения живёт там (6.1.4).
   const { stop: stopMusic } = music;
   const onLeave = useCallback(() => {
     stopMusic();
     onNext();
   }, [stopMusic, onNext]);
-  const onQuitGame = useCallback(() => {
-    stopMusic();
-    onQuit();
-  }, [stopMusic, onQuit]);
 
   // Хук держит ссылку на колбэк сам; стабильная обёртка не даёт таймеру
   // перезапускаться на каждый набранный символ.
@@ -170,21 +165,10 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, trappingTeam) })}
         onChangeField={onChangeField}
         onNext={onLeave}
-        onQuit={() => setQuitAsked(true)}
+        onQuit={onQuit}
         onToggleMusic={music.toggle}
         onReveal={onReveal}
       />
-
-      {isQuitAsked && (
-        <QuitGameDialog
-          closeLabel={tQuit('close')}
-          confirmLabel={tQuit('confirm')}
-          note={tQuit('note')}
-          title={tQuit('title')}
-          onClose={() => setQuitAsked(false)}
-          onConfirm={onQuitGame}
-        />
-      )}
     </>
   );
 };

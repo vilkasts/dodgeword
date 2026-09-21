@@ -209,9 +209,9 @@
     "passTo": "Pass the phone to team",
     "explains": "{{player}} explains",
     "noteExplainer": "Everyone else, eyes down. The cat is not peeking either.",
-    "noteJudge": "The judge is about to see the bomb words. Explainer, study the ceiling.",
+    "noteJudge": "You are about to see your own mines. Explainer, study the ceiling.",
     "warning": "The moment you open the word, the timer starts: {{seconds}} seconds to memorise it and gather your thoughts.",
-    "ready": "The phone is where it belongs"
+    "ready": "{{noun}} are here!"
   },
   "explainer": {
     "roundLabel": "ROUND {{round}}",
