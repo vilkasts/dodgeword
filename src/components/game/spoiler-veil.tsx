@@ -65,6 +65,24 @@ const SpeckLayer: FC<SpeckLayerProps> = ({ specks, delayMs }) => {
 };
 
 /**
+ * Тон плёнки: `fog` — «никакой» серый на карточках-секретах, `mine` — томатный
+ * на самих минах. Второй нужен потому, что мина и без слова обязана читаться
+ * миной: серая плашка поверх неё выглядела бы поломкой, а не секретом.
+ */
+type SpoilerTone = 'fog' | 'mine';
+
+type SpoilerVeilProps = {
+  tone?: SpoilerTone;
+  /** Плёнка на всю плашку, а не наклейкой внутри карточки (мины). */
+  isFull?: boolean;
+};
+
+const surfaceByTone: Record<SpoilerTone, string> = {
+  fog: 'bg-fog',
+  mine: 'bg-tomato',
+};
+
+/**
  * Плёнка-спойлер: светло-серая плашка с мерцающими белыми мушками. Под ней
  * текст лежит обычным узлом и не читается совсем; снимает плёнку вызывающий —
  * анимацией прозрачности, «растворением» (`reveal-gate.tsx`).
@@ -76,8 +94,10 @@ const SpeckLayer: FC<SpeckLayerProps> = ({ specks, delayMs }) => {
  * Нативный блюр (`expo-blur`) здесь не годится: на Android он размывает
  * подложку окна, а не соседний узел, и текст остаётся виден полностью.
  */
-export const SpoilerVeil: FC = () => (
-  <View className="h-3/4 w-9/10 overflow-hidden rounded-card bg-fog">
+export const SpoilerVeil: FC<SpoilerVeilProps> = ({ tone = 'fog', isFull = false }) => (
+  <View
+    className={`overflow-hidden ${isFull ? 'h-full w-full rounded-full' : 'h-3/4 w-9/10 rounded-card'} ${surfaceByTone[tone]}`}
+  >
     {SPECK_LAYERS.map((specks, index) => (
       <SpeckLayer
         delayMs={(index * TWINKLE_MS) / LAYER_COUNT}

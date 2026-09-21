@@ -5,6 +5,7 @@ import { BackHandler, Text, View } from 'react-native';
 
 import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
+import { JudgeStep } from '@/components/game/judge-step';
 import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { RoundBanner } from '@/components/game/round-banner';
 import { ShopStep } from '@/components/game/shop-step';
@@ -44,6 +45,9 @@ const GameScreen = () => {
   const reveal = useGameStore((state) => state.reveal);
   const chooseTempo = useGameStore((state) => state.chooseTempo);
   const disarm = useGameStore((state) => state.disarm);
+  const beginTurn = useGameStore((state) => state.beginTurn);
+  const guessed = useGameStore((state) => state.guessed);
+  const hitBomb = useGameStore((state) => state.hitBomb);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
@@ -178,6 +182,44 @@ const GameScreen = () => {
     );
   }
 
+  if (
+    session !== null &&
+    game !== null &&
+    turn !== null &&
+    (turn.state === 'JUDGE_SETUP' || turn.state === 'RUNNING')
+  ) {
+    // §6 экран 3: телефон снова у ловушечной команды — она судит свой же ход.
+    // Оба состояния рисует один экран: до «Старта» и после на нём одно и то же,
+    // меняется только то, идёт ли отсчёт.
+    const explaining = session.teams[turn.explainingTeam];
+    const isRunning = turn.state === 'RUNNING';
+
+    return (
+      <>
+        <JudgeStep
+          activeCurse={turn.activeCurse}
+          bombWords={turn.bombWords}
+          deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
+          explainingTeam={explaining}
+          hitBombWords={isRunning ? turn.hitBombWords : []}
+          isRunning={isRunning}
+          round={turn.round}
+          targetWord={turn.targetWord}
+          tempo={turn.tempo}
+          trappingTeam={session.teams[turn.trappingTeam]}
+          onExpire={expireIfDue}
+          onGuessed={guessed}
+          onHitBomb={hitBomb}
+          onQuit={askQuit}
+          onStart={beginTurn}
+        />
+        {bannerLayer}
+        {quitLayer}
+      </>
+    );
+  }
+
   if (session !== null && game !== null && turn !== null && turn.state === 'SHOP') {
     return (
       <>
@@ -215,7 +257,7 @@ const GameScreen = () => {
     );
   }
 
-  // Остальные состояния хода — пункты 6.6 и 6.7 плана. Заглушка держит
+  // Остальные состояния хода — пункты 6.6.2 и 6.7 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>

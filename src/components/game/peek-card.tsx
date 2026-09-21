@@ -14,6 +14,12 @@ type PeekCardProps = {
    * открывают. Так истёкший таймер подготовки запирает слово (§6 экран 2).
    */
   isLocked?: boolean;
+  /**
+   * Плёнки нет и не будет: её снял не этот элемент, а событие снаружи. У судьи
+   * старт хода снимает разом все плёнки экрана — и на минах, и здесь (§6
+   * экран 3), поэтому карточка обязана уметь открыться не от своего касания.
+   */
+  isOpen?: boolean;
   /** Первое касание — не только показ: с него стартует таймер экрана. */
   onFirstPeek?: () => void;
   testID?: string;
@@ -31,13 +37,15 @@ const VEIL_FADE_MS = 220;
  * него, — поэтому оболочка общая: разъедься они хоть наклоном, хоть скоростью
  * растворения, и «то же самое место» перестало бы читаться как то же самое.
  *
- * Открытость **выводится**, а не хранится отдельно: `isPeeking && !isLocked`.
- * Поэтому запирание не требует ни второго состояния, ни `setState` из эффекта
- * (его запрещает React Compiler) — меняется только прозрачность плёнки.
+ * Открытость **выводится**, а не хранится отдельно: своё касание, запирание
+ * снаружи и открытие снаружи сходятся в одно значение. Поэтому ни второго
+ * состояния, ни `setState` из эффекта (его запрещает React Compiler) не нужно —
+ * меняется только прозрачность плёнки.
  */
 export const PeekCard: FC<PeekCardProps> = ({
   secretLabel,
   isLocked = false,
+  isOpen = false,
   onFirstPeek,
   testID,
   children,
@@ -46,16 +54,17 @@ export const PeekCard: FC<PeekCardProps> = ({
   const [hasPeeked, setHasPeeked] = useState(false);
   const veilOpacity = useSharedValue(1);
   const veilStyle = useAnimatedStyle(() => ({ opacity: veilOpacity.get() }));
-  const isOpen = isPeeking && !isLocked;
+  const isUncovered = isOpen || (isPeeking && !isLocked);
 
   // Анимация запускается из эффекта, а не из тела компонента: присваивание
   // shared value при рендере React Compiler отвергает.
   useEffect(() => {
-    veilOpacity.set(withTiming(isOpen ? 0 : 1, { duration: VEIL_FADE_MS }));
-  }, [isOpen, veilOpacity]);
+    veilOpacity.set(withTiming(isUncovered ? 0 : 1, { duration: VEIL_FADE_MS }));
+  }, [isUncovered, veilOpacity]);
 
   const togglePeek = (): void => {
-    if (isLocked) return;
+    // Открытую снаружи плёнку возвращать нечем, запертую — нечего открывать.
+    if (isLocked || isOpen) return;
 
     if (!hasPeeked) {
       setHasPeeked(true);

@@ -243,7 +243,21 @@
       "removed": "Мина снята: {{word}}"
     }
   },
-  "judge": {},
+  "judge": {
+    "roundLabel": "РАУНД {{round}}",
+    "judging": "Судят {{team}}",
+    "explains": "объясняет {{player}}",
+    "explainsTeam": "объясняет соперник",
+    "tempoChip": "{{tempo}} · {{seconds}} с",
+    "curseLabel": "Пакость этого хода",
+    "bombWordsLabel": "Ваши мины — жмите, если прозвучала",
+    "bombWordsEmpty": "Соперник не поставил ни одной мины — говорить можно что угодно.",
+    "start": "Старт — поехали!",
+    "wordLabel": "Отгадывают слово",
+    "guessed": "Угадали!",
+    "secret": "секретно!",
+    "bombWordsLabelIdle": "Ваши мины — слова появятся со стартом"
+  },
   "result": {},
   "final": {},
   "blitz": {},

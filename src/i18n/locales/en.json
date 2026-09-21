@@ -243,7 +243,21 @@
       "removed": "Mine cleared: {{word}}"
     }
   },
-  "judge": {},
+  "judge": {
+    "roundLabel": "ROUND {{round}}",
+    "judging": "{{team}} are judging",
+    "explains": "{{player}} explains",
+    "explainsTeam": "the rivals explain",
+    "tempoChip": "{{tempo}} · {{seconds}} s",
+    "curseLabel": "This turn’s curse",
+    "bombWordsLabel": "Your mines — tap one if it was said",
+    "bombWordsEmpty": "The rivals set no mines at all — anything goes.",
+    "start": "Start — here we go!",
+    "wordLabel": "The word they are after",
+    "guessed": "Guessed it!",
+    "secret": "secret!",
+    "bombWordsLabelIdle": "Your mines — the words show up at the start"
+  },
   "result": {},
   "final": {},
   "blitz": {},
