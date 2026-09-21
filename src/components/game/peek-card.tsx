@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -9,6 +9,13 @@ import { SpoilerVeil } from '@/components/game/spoiler-veil';
 type PeekCardProps = {
   /** Надпись на печати — «секретно!»; висит всегда, в том числе под снятой плёнкой. */
   secretLabel: string;
+  /**
+   * Плёнка заперта: она возвращается на место и касания больше ничего не
+   * открывают. Так истёкший таймер подготовки запирает слово (§6 экран 2).
+   */
+  isLocked?: boolean;
+  /** Первое касание — не только показ: с него стартует таймер экрана. */
+  onFirstPeek?: () => void;
   testID?: string;
   children: ReactNode;
 };
@@ -24,28 +31,48 @@ const VEIL_FADE_MS = 220;
  * него, — поэтому оболочка общая: разъедься они хоть наклоном, хоть скоростью
  * растворения, и «то же самое место» перестало бы читаться как то же самое.
  *
- * Содержимое приходит **узлом**, а не функцией, как в `RevealGate`: там до
- * касания секрета не должно быть в дереве (INV-09), здесь он уже раскрыт —
- * плёнка прячет его от соседей по столу, а не от игрока.
+ * Открытость **выводится**, а не хранится отдельно: `isPeeking && !isLocked`.
+ * Поэтому запирание не требует ни второго состояния, ни `setState` из эффекта
+ * (его запрещает React Compiler) — меняется только прозрачность плёнки.
  */
-export const PeekCard: FC<PeekCardProps> = ({ secretLabel, testID, children }) => {
+export const PeekCard: FC<PeekCardProps> = ({
+  secretLabel,
+  isLocked = false,
+  onFirstPeek,
+  testID,
+  children,
+}) => {
   const [isPeeking, setPeeking] = useState(false);
+  const [hasPeeked, setHasPeeked] = useState(false);
   const veilOpacity = useSharedValue(1);
   const veilStyle = useAnimatedStyle(() => ({ opacity: veilOpacity.get() }));
+  const isOpen = isPeeking && !isLocked;
+
+  // Анимация запускается из эффекта, а не из тела компонента: присваивание
+  // shared value при рендере React Compiler отвергает.
+  useEffect(() => {
+    veilOpacity.set(withTiming(isOpen ? 0 : 1, { duration: VEIL_FADE_MS }));
+  }, [isOpen, veilOpacity]);
 
   const togglePeek = (): void => {
-    const isNextPeeking = !isPeeking;
+    if (isLocked) return;
 
-    setPeeking(isNextPeeking);
-    // `.set()`, а не `.value =`: React Compiler считает shared value неизменяемым
-    // в теле компонента и присваивание через `.value` отвергает линтом.
-    veilOpacity.set(withTiming(isNextPeeking ? 0 : 1, { duration: VEIL_FADE_MS }));
+    if (!hasPeeked) {
+      setHasPeeked(true);
+      onFirstPeek?.();
+    }
+
+    setPeeking(!isPeeking);
   };
 
   return (
     <Pressable className="w-full" testID={testID} onPress={togglePeek}>
       <SecretCard>
-        <View className="relative w-full">
+        {/* Высота строки дисплейного слова (48) держится, даже когда содержимого
+            нет: плёнка меряется от этого блока, и без минимума она сжималась бы
+            на пустой карточке. Шторка обязана выглядеть одинаково на всех
+            экранах — иначе «то же самое место» перестаёт читаться. */}
+        <View className="relative min-h-12 w-full justify-center">
           {children}
 
           {/* Плёнка поверх содержимого, а не стиль содержимого: под ней обычный

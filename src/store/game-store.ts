@@ -639,7 +639,9 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     expireIfDue: () =>
       patchTurn((turn, session) => {
-        if (turn.state === 'TRAP_SETUP' || turn.state === 'EXPLAINER_SETUP') {
+        // §6 экран 2 (правила 1.13): подготовка объясняющего истекает без
+        // перехода — там ноль таймера запирает слово, а ход уводит кнопка.
+        if (turn.state === 'TRAP_SETUP') {
           return { session, turn: advanceIfExpired(turn, session.gameMode, now()) };
         }
 

@@ -213,7 +213,30 @@
     "warning": "The moment you open the word, the timer starts: {{seconds}} seconds to memorise it and gather your thoughts.",
     "ready": "The phone is where it belongs"
   },
-  "explainer": {},
+  "explainer": {
+    "roundLabel": "ROUND {{round}}",
+    "explains": "{{player}} explains",
+    "explainsTeam": "Your turn to explain",
+    "minedBy": "mined by {{team}}",
+    "trapCount": "Mines on this word: {{count}} — which ones, we shan’t say 😼",
+    "curseLabel": "This turn’s curse",
+    "secret": "secret!",
+    "hintClosed": "Tap the card — the word opens, and the timer starts right there.",
+    "hintOpen": "Close it and open it again — while the seconds run.",
+    "hintLocked": "Time is up, the word is locked. From here on it is memory.",
+    "ready": "Got it — handing the phone back",
+    "tempo": {
+      "label": "Tempo",
+      "note": "Less time — pricier word. Say it out loud.",
+      "duration": "{{seconds}} s",
+      "multiplier": "×{{value}}",
+      "options": {
+        "NORMAL": "Stroll",
+        "FAST": "Brisk",
+        "LIGHTNING": "Lightning"
+      }
+    }
+  },
   "judge": {},
   "result": {},
   "final": {},

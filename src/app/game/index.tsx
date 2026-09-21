@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
 import { RoundBanner } from '@/components/game/round-banner';
 import { ShopStep } from '@/components/game/shop-step';
@@ -37,6 +38,7 @@ const GameScreen = () => {
   const buyCurse = useGameStore((state) => state.buyCurse);
   const buyExtraTrap = useGameStore((state) => state.buyExtraTrap);
   const reveal = useGameStore((state) => state.reveal);
+  const chooseTempo = useGameStore((state) => state.chooseTempo);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
@@ -99,6 +101,34 @@ const GameScreen = () => {
     );
   }
 
+  if (session !== null && game !== null && turn !== null && turn.state === 'EXPLAINER_SETUP') {
+    // §6 экран 2: телефон у объясняющей команды; мины ставила ловушечная, и её
+    // имя остаётся на экране контекстом — заслонку игрок видит один раз.
+    const explaining = session.teams[turn.explainingTeam];
+
+    return (
+      <>
+        <ExplainerStep
+          activeCurse={turn.activeCurse}
+          bombWordCount={turn.bombWords.length}
+          deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
+          explainingTeam={explaining}
+          isRevealed={turn.revealedAt !== null}
+          round={turn.round}
+          targetWord={turn.targetWord}
+          tempo={turn.tempo}
+          trappingTeam={session.teams[turn.trappingTeam]}
+          onChooseTempo={chooseTempo}
+          onQuit={onQuit}
+          onReady={advance}
+          onReveal={reveal}
+        />
+        {bannerLayer}
+      </>
+    );
+  }
+
   if (session !== null && game !== null && turn !== null && turn.state === 'SHOP') {
     return (
       <>
@@ -134,7 +164,7 @@ const GameScreen = () => {
     );
   }
 
-  // Остальные состояния хода — пункты 6.5…6.7 плана. Заглушка держит
+  // Остальные состояния хода — пункты 6.6 и 6.7 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>
