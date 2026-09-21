@@ -256,7 +256,20 @@
     "wordLabel": "The word they are after",
     "guessed": "Guessed it!",
     "secret": "secret!",
-    "bombWordsLabelIdle": "Your mines — the words show up at the start"
+    "bombWordsLabelIdle": "Your mines — the words show up at the start",
+    "timeoutConfirm": {
+      "title": "Time is up. Did they get it?",
+      "note": "If the word was said on the last second, it counts. If not, just close this.",
+      "confirm": "Yes, they did",
+      "close": "Close"
+    },
+    "guessConfirm": {
+      "title": "Really guessed it?",
+      "note": "The turn ends and the word counts. The timer keeps running meanwhile.",
+      "confirm": "Yes, they got it",
+      "decline": "No, keep playing",
+      "close": "Close"
+    }
   },
   "result": {},
   "final": {},

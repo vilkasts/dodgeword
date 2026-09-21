@@ -11,6 +11,12 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   /** Подпись отказа: она же у крестика и у касания мимо карточки. */
   closeLabel: string;
+  /**
+   * Подпись **кнопки** отказа. Обычно её нет — отказ живёт в крестике
+   * (DESIGN.md). Появляется там, где под окном идёт таймер: целиться в мелкий
+   * крестик, пока горят секунды, дороже, чем нажать крупное «Нет».
+   */
+  declineLabel?: string;
   testID: string;
   onConfirm: () => void;
   onClose: () => void;
@@ -22,13 +28,16 @@ type ConfirmDialogProps = {
  * Android ещё и переставляет кнопки местами.
  *
  * Отказ отдельной кнопкой не оформлен — он крестиком и касанием мимо карточки:
- * так единственная кнопка внутри всегда означает «да, делаем».
+ * так единственная кнопка внутри всегда означает «да, делаем». Исключение —
+ * `declineLabel`: под окном судьи идёт таймер, и там отказ получает свою
+ * кнопку (DESIGN.md «Модалка»).
  */
 export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   title,
   note,
   confirmLabel,
   closeLabel,
+  declineLabel,
   testID,
   onConfirm,
   onClose,
@@ -40,6 +49,17 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
       <Text className="font-body text-body-md text-cocoa">{note}</Text>
     </View>
 
-    <Button label={confirmLabel} testID={`${testID}-confirm`} onPress={onConfirm} />
+    <View className="gap-2">
+      <Button label={confirmLabel} testID={`${testID}-confirm`} onPress={onConfirm} />
+
+      {declineLabel !== undefined && (
+        <Button
+          label={declineLabel}
+          testID={`${testID}-decline`}
+          variant="secondary"
+          onPress={onClose}
+        />
+      )}
+    </View>
   </ModalCard>
 );

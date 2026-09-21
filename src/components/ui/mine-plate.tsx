@@ -1,7 +1,13 @@
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { Path, Svg } from 'react-native-svg';
 
 import { SpoilerVeil } from '@/components/game/spoiler-veil';
@@ -21,6 +27,12 @@ type MinePlateProps = {
    * написано — нет. Снимается вместе со стартом хода (§6 экран 3).
    */
   isVeiled?: boolean;
+  /**
+   * Мина рвётся прямо сейчас: дрожь и вспышка. Отдельно от `isSpent`, потому
+   * что в `NORMAL`/`HARDCORE` подрыв ещё переспрашивают — анимация идёт под
+   * приезжающей модалкой, а потухнет мина только после согласия (правила 1.16).
+   */
+  isBlasting?: boolean;
   /** Сработавшая мина: цвет уходит, слово перечёркнуто, рожки гаснут. */
   isSpent?: boolean;
 };
@@ -59,6 +71,17 @@ const HORNS_MIN_PER_EDGE = 1;
 const CAP_HORN_ANGLES = [-55, 0, 55];
 /** Поля холста: длина рожка плюс его обводка, иначе торец подрежется краем. */
 const CANVAS_PAD = HORN_LENGTH + HORN_STROKE;
+
+/**
+ * Подрыв: три быстрых колебания, вспышка и осадка. Трещины «как у яйца» не
+ * рисуем — это анимация SVG-пути, дорогая и на плитке в 56 пикселей
+ * нечитаемая. Дрожь читается и в четверть секунды.
+ */
+const SHAKE_PX = 3;
+const SHAKE_STEP_MS = 45;
+const FLASH_MS = 90;
+/** Сколько всего длится подрыв: экран придерживает переход ровно на столько. */
+export const MINE_BLAST_MS = SHAKE_STEP_MS * 5 + FLASH_MS;
 
 /** Точка в координатах Svg: холст больше плашки на поле с каждой стороны. */
 const point = (x: number, y: number): string =>
@@ -126,9 +149,33 @@ export const MinePlate: FC<MinePlateProps> = ({
   label,
   variant = 'chip',
   isVeiled = false,
+  isBlasting = false,
   isSpent = false,
 }) => {
   const [size, setSize] = useState<PlateSize | null>(null);
+  const shake = useSharedValue(0);
+  const flash = useSharedValue(0);
+  const blastStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.get() }));
+
+  // Анимация запускается из эффекта, а не из тела компонента: присваивание
+  // shared value при рендере React Compiler отвергает — и он прав.
+  useEffect(() => {
+    if (!isBlasting) return;
+
+    shake.set(
+      withSequence(
+        withTiming(-SHAKE_PX, { duration: SHAKE_STEP_MS }),
+        withTiming(SHAKE_PX, { duration: SHAKE_STEP_MS }),
+        withTiming(-SHAKE_PX, { duration: SHAKE_STEP_MS }),
+        withTiming(SHAKE_PX, { duration: SHAKE_STEP_MS }),
+        withTiming(0, { duration: SHAKE_STEP_MS }),
+      ),
+    );
+    flash.set(
+      withSequence(withTiming(1, { duration: FLASH_MS }), withTiming(0, { duration: FLASH_MS })),
+    );
+  }, [flash, isBlasting, shake]);
 
   const handleLayout = (event: LayoutChangeEvent): void => {
     const { width, height } = event.nativeEvent.layout;
@@ -139,7 +186,7 @@ export const MinePlate: FC<MinePlateProps> = ({
   };
 
   return (
-    <View>
+    <Animated.View style={blastStyle}>
       {size !== null && (
         <View className="absolute" style={{ left: -CANVAS_PAD, top: -CANVAS_PAD }}>
           <Svg height={size.height + CANVAS_PAD * 2} width={size.width + CANVAS_PAD * 2}>
@@ -181,7 +228,15 @@ export const MinePlate: FC<MinePlateProps> = ({
             <SpoilerVeil isFull tone="mine" />
           </View>
         )}
+
+        {/* Вспышка подрыва: чистый томатный поверх плашки на треть мгновения.
+            Отдельным слоем, а не сменой класса заливки — смена цветового класса
+            безопасна, но заливка нужна **поверх** слова, а не под ним. */}
+        <Animated.View
+          className="pointer-events-none absolute inset-0 rounded-full bg-tomato"
+          style={flashStyle}
+        />
       </View>
-    </View>
+    </Animated.View>
   );
 };

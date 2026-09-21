@@ -48,6 +48,7 @@ const GameScreen = () => {
   const beginTurn = useGameStore((state) => state.beginTurn);
   const guessed = useGameStore((state) => state.guessed);
   const hitBomb = useGameStore((state) => state.hitBomb);
+  const timedOut = useGameStore((state) => state.timedOut);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
@@ -208,11 +209,11 @@ const GameScreen = () => {
           targetWord={turn.targetWord}
           tempo={turn.tempo}
           trappingTeam={session.teams[turn.trappingTeam]}
-          onExpire={expireIfDue}
           onGuessed={guessed}
           onHitBomb={hitBomb}
           onQuit={askQuit}
           onStart={beginTurn}
+          onTimedOut={timedOut}
         />
         {bannerLayer}
         {quitLayer}

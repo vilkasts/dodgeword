@@ -1,7 +1,9 @@
 import type { FC } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { MINE_BLAST_MS } from '@/components/ui/mine-plate';
 import { JudgeScreen } from '@/components/game/judge-screen';
 import type { JudgeBombWord } from '@/components/game/judge-screen';
 import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
@@ -30,8 +32,8 @@ type JudgeStepProps = {
   onStart: () => void;
   onGuessed: () => void;
   onHitBomb: (bombWord: string) => void;
-  /** JUDGE-06: время вышло — ход завершается сам. */
-  onExpire: () => void;
+  /** JUDGE-06: судья подтвердил, что время вышло без отгадки. */
+  onTimedOut: () => void;
   onQuit: () => void;
 };
 
@@ -56,7 +58,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   onStart,
   onGuessed,
   onHitBomb,
-  onExpire,
+  onTimedOut,
   onQuit,
 }) => {
   const { t } = useTranslation('judge');
@@ -65,12 +67,34 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
 
-  // Стабильная обёртка: хук держит ссылку на колбэк сам, и таймер не
-  // перезапускается на каждую перерисовку экрана.
-  const { remainingSec } = useTimer({
-    deadlineAt,
-    onExpire: useCallback(() => onExpire(), [onExpire]),
-  });
+  // Ноль таймера больше не закрывает ход сам (правила 1.16): он задаёт вопрос,
+  // и молчание означает TIMEOUT — то же, что было раньше.
+  const { remainingSec, isExpired } = useTimer({ deadlineAt });
+  /** Мина, которая сейчас рвётся: экран придерживает исход на время анимации. */
+  const [blastingWord, setBlastingWord] = useState<string | null>(null);
+  /** Судья нажал «Угадали!» и отвечает на переспрос (§6 экран 3). */
+  const [isGuessAsked, setGuessAsked] = useState(false);
+  const blastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (blastTimerRef.current !== null) clearTimeout(blastTimerRef.current);
+    },
+    [],
+  );
+
+  /**
+   * Касание мины рвёт её и уводит исход в правила — без переспроса (§6 экран 3):
+   * промах по соседней ничего не меняет, исход у всех один. Исход придержан
+   * ровно на время взрыва, иначе в NORMAL анимацию срезал бы переход на итоги.
+   */
+  const onBombPress = useCallback(
+    (bombWord: string): void => {
+      setBlastingWord(bombWord);
+      blastTimerRef.current = setTimeout(() => onHitBomb(bombWord), MINE_BLAST_MS);
+    },
+    [onHitBomb],
+  );
 
   const explainerName =
     explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer);
@@ -78,10 +102,13 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   const totalSec = GameConfig.tempo[tempo].durationSec;
   const bombs: readonly JudgeBombWord[] = bombWords.map((word) => ({
     word,
+    isBlasting: word === blastingWord,
+    // В EASY мина тухнет по факту подрыва, в остальных режимах ход к этому
+    // моменту уже кончился — потухшей её увидит разве что кадр перехода.
     isHit: hitBombWords.includes(word),
   }));
 
-  return (
+  const screen = (
     <JudgeScreen
       bombWords={bombs}
       // До старта ярлык не зовёт нажимать: нажимать ещё нечего и не на что.
@@ -113,10 +140,45 @@ export const JudgeStep: FC<JudgeStepProps> = ({
       })}
       timer={{ remainingSec: deadlineAt === null ? totalSec : remainingSec, totalSec }}
       wordLabel={t('wordLabel')}
-      onGuessed={onGuessed}
-      onHitBomb={onHitBomb}
+      onGuessed={() => setGuessAsked(true)}
+      onHitBomb={onBombPress}
       onQuit={onQuit}
       onStart={onStart}
     />
+  );
+
+  return (
+    <>
+      {screen}
+
+      {isGuessAsked && (
+        <ConfirmDialog
+          closeLabel={t('guessConfirm.close')}
+          confirmLabel={t('guessConfirm.confirm')}
+          declineLabel={t('guessConfirm.decline')}
+          note={t('guessConfirm.note')}
+          testID="judge.guessed-dialog"
+          title={t('guessConfirm.title')}
+          onClose={() => setGuessAsked(false)}
+          onConfirm={onGuessed}
+        />
+      )}
+
+      {/* Вопрос последней секунды: слово названо, а палец не успел. Молчание —
+          это TIMEOUT, то есть ровно то, что и было бы без вопроса. Пока открыт
+          переспрос «Точно угадали?», этот вопрос не лезет поверх: ответ «нет»
+          сам приведёт к нему следующим кадром. */}
+      {isExpired && blastingWord === null && !isGuessAsked && (
+        <ConfirmDialog
+          closeLabel={t('timeoutConfirm.close')}
+          confirmLabel={t('timeoutConfirm.confirm')}
+          note={t('timeoutConfirm.note')}
+          testID="judge.timeout-dialog"
+          title={t('timeoutConfirm.title')}
+          onClose={onTimedOut}
+          onConfirm={onGuessed}
+        />
+      )}
+    </>
   );
 };

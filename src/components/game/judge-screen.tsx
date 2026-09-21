@@ -11,9 +11,10 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TimerBar } from '@/components/ui/timer-bar';
 
-/** Мина в списке: слово и то, сработала ли она уже (EASY, §8). */
+/** Мина в списке: слово, идёт ли по ней взрыв и потухла ли она уже (§8). */
 export type JudgeBombWord = {
   word: string;
+  isBlasting: boolean;
   isHit: boolean;
 };
 
@@ -44,7 +45,7 @@ type JudgeScreenProps = {
   timer: { remainingSec: number; totalSec: number };
   onStart: () => void;
   onGuessed: () => void;
-  /** Касание мины = подрыв (§6 экран 3): в EASY гасит её, в остальных завершает ход. */
+  /** Касание мины (§6 экран 3): в EASY это сразу подрыв, в остальных — вопрос. */
   onHitBomb: (bombWord: string) => void;
   onQuit: () => void;
 };
@@ -178,7 +179,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
                     <Pressable
                       accessibilityRole="button"
                       className="shrink"
-                      disabled={bomb.isHit}
+                      disabled={bomb.isHit || bomb.isBlasting}
                       key={bomb.word}
                       testID={`judge.bomb-${bombWords.indexOf(bomb) + 1}`}
                       // До старта любое касание плёнки запускает ход, и только
@@ -186,6 +187,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
                       onPress={() => (isRunning ? onHitBomb(bomb.word) : onStart())}
                     >
                       <MinePlate
+                        isBlasting={bomb.isBlasting}
                         isSpent={bomb.isHit}
                         isVeiled={!isRunning}
                         label={bomb.word}
