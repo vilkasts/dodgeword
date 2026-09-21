@@ -43,7 +43,13 @@ type TrapSetupScreenProps = {
   maxLength: number;
   /** «Пакость куплена: Три попытки» — null, если в магазине ничего не взяли. */
   curseLabel: string | null;
+  /**
+   * Подпись кнопки. Их три: рабочая и две объясняющие, почему кнопка не жмётся —
+   * подпись и есть объяснение, отдельной строки под ней нет.
+   */
   nextLabel: string;
+  /** Кнопка недоступна: причина уже написана на ней самой. */
+  isNextDisabled: boolean;
   /** Тексты шторки (§6, TRAP-08); заголовок null — его роль играет шапка экрана. */
   revealTitle: string | null;
   revealNote: string;
@@ -57,9 +63,13 @@ type TrapSetupScreenProps = {
   /** Предупреждение про 45 секунд под шторкой; null — в режиме таймера нет. */
   revealTimerNote: string | null;
   onChangeField: (index: number, value: string) => void;
+  /** Поле дописали и ушли: только теперь ему можно возразить. */
+  onBlurField: (index: number) => void;
   /** Кнопка-динамик: включает следующую мелодию или глушит играющую. */
   onToggleMusic: () => void;
   onReveal: () => void;
+  /** Первое касание карточки слова: до него минировать не на что смотреть. */
+  onPeekWord: () => void;
   onNext: () => void;
   onQuit: () => void;
 };
@@ -91,6 +101,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   maxLength,
   curseLabel,
   nextLabel,
+  isNextDisabled,
   revealTitle,
   revealNote,
   revealButtonLabel,
@@ -100,6 +111,8 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   timer,
   revealTimerNote,
   onChangeField,
+  onBlurField,
+  onPeekWord,
   onToggleMusic,
   onReveal,
   onNext,
@@ -173,7 +186,11 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                     читается как наводка на резкость, а не как смена экрана, а
                     слово не лежит открытым весь ввод — минируют втроём. */}
                 <View className="mb-8">
-                  <PeekCard secretLabel={secretLabel} testID="trap-setup.word-card">
+                  <PeekCard
+                    secretLabel={secretLabel}
+                    testID="trap-setup.word-card"
+                    onFirstPeek={onPeekWord}
+                  >
                     <Text
                       className="w-9/10 self-center text-center font-display text-display-lg text-ink"
                       numberOfLines={1}
@@ -210,6 +227,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                     prefix={String(index + 1)}
                     testID={`trap-setup.input-${index + 1}`}
                     value={field.value}
+                    onBlur={() => onBlurField(index)}
                     onChangeText={(value) => onChangeField(index, value)}
                   />
                 ))}
@@ -222,7 +240,12 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
               </ScrollView>
 
               {!isKeyboardVisible && (
-                <Button label={nextLabel} testID="trap-setup.btn-next" onPress={onNext} />
+                <Button
+                  isDisabled={isNextDisabled}
+                  label={nextLabel}
+                  testID="trap-setup.btn-next"
+                  onPress={onNext}
+                />
               )}
             </View>
           )}

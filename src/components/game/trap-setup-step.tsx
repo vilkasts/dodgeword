@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { TrapSetupScreen } from '@/components/game/trap-setup-screen';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { BombWordField } from '@/components/game/trap-setup-screen';
 import {
   GameConfig,
@@ -91,6 +92,19 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   const [values, setValues] = useState<readonly string[]>(() =>
     Array.from({ length: fieldCount }, () => ''),
   );
+  /**
+   * Поля, которые игрок уже дописал и покинул. Возражать во время набора —
+   * значит ругаться на первую же букву: «п» это и правда не слово, но человек
+   * ещё печатает «пляж».
+   */
+  const [blurredFields, setBlurredFields] = useState<readonly number[]>([]);
+  /**
+   * Заглянули ли под плёнку хоть раз. Минировать, не увидев слова, можно только
+   * по недоразумению: мины ставят **под** слово, а не вообще.
+   */
+  const [hasSeenWord, setSeenWord] = useState(false);
+  /** Спросили, точно ли уходим без единой мины (TRAP-03). */
+  const [isEmptyAsked, setEmptyAsked] = useState(false);
 
   /** Проверка поля против слова и **предыдущих** принятых: ошибку видит тот, кто повторился. */
   const checkAt = (index: number, all: readonly string[]) =>
@@ -107,15 +121,32 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   const fields: readonly BombWordField[] = values.map((value, index) => {
     const checked = checkAt(index, values);
 
+    const isSilent =
+      checked.isValid ||
+      checked.error === 'EMPTY' || // пустое поле — не ошибка (TRAP-01, TRAP-03)
+      !blurredFields.includes(index); // поле ещё набирают
+
     return {
       value,
-      // Пустое поле — не ошибка: их допускают правила (TRAP-01, TRAP-03).
-      errorText: checked.isValid || checked.error === 'EMPTY' ? null : t(`errors.${checked.error}`),
+      errorText: isSilent ? null : t(`errors.${checked.error}`),
     };
   });
 
   // TRAP-03: считаются только принятые поля — пустые и отклонённые не в счёт.
   const acceptedCount = values.filter((_, index) => checkAt(index, values).isValid).length;
+  // Пустое поле — не ошибка (TRAP-03), а вот отклонённое держит ход на месте:
+  // уйти к сопернику с «дом2» в списке нельзя.
+  const hasRejectedField = values.some((_, index) => {
+    const checked = checkAt(index, values);
+
+    return !checked.isValid && checked.error !== 'EMPTY';
+  });
+
+  const onBlurField = (index: number): void => {
+    if (blurredFields.includes(index)) return;
+
+    setBlurredFields([...blurredFields, index]);
+  };
 
   const onChangeField = (index: number, value: string): void => {
     const next = values.map((current, i) => (i === index ? value : current));
@@ -140,6 +171,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         }
         emptyOkNote={t('emptyOk')}
         fieldPlaceholder={t('fieldPlaceholder')}
+        isNextDisabled={!hasSeenWord || hasRejectedField}
         forLabel={t('forTeam', { team: teamDisplayName(teamNames, explainingTeam) })}
         fields={fields}
         hint={explainerName === null ? t('hintTeam') : t('hint', { player: explainerName })}
@@ -148,7 +180,9 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         maxLength={GameConfig.maxBombWordLength}
         miningLabel={t('mining', { team: teamDisplayName(teamNames, trappingTeam) })}
         musicLabel={music.isPlaying ? t('music.stop') : t('music.play')}
-        nextLabel={t('next')}
+        nextLabel={
+          !hasSeenWord ? t('nextUnseen') : hasRejectedField ? t('nextRejected') : t('next')
+        }
         revealButtonLabel={t('reveal.button')}
         revealNote={t('reveal.note')}
         quitLabel={tQuit('confirm')}
@@ -163,12 +197,29 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         }
         targetWord={targetWord}
         teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, trappingTeam) })}
+        onBlurField={onBlurField}
+        onPeekWord={() => setSeenWord(true)}
         onChangeField={onChangeField}
-        onNext={onLeave}
+        // Ноль мин правила допускают, но выгоды в этом нет никакой: подрыва не
+        // случится, очка за него не будет, а соперник пройдёт ход свободно.
+        // Значит, это почти всегда промах — и его стоит переспросить.
+        onNext={() => (acceptedCount === 0 ? setEmptyAsked(true) : onLeave())}
         onQuit={onQuit}
         onToggleMusic={music.toggle}
         onReveal={onReveal}
       />
+
+      {isEmptyAsked && (
+        <ConfirmDialog
+          closeLabel={t('emptyConfirm.close')}
+          confirmLabel={t('emptyConfirm.confirm')}
+          note={t('emptyConfirm.note')}
+          testID="trap-setup.empty-dialog"
+          title={t('emptyConfirm.title')}
+          onClose={() => setEmptyAsked(false)}
+          onConfirm={onLeave}
+        />
+      )}
     </>
   );
 };

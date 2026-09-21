@@ -189,7 +189,7 @@
       "play": "Play music so the rivals cannot eavesdrop",
       "stop": "Stop the music"
     },
-    "next": "Mines ready — pass the phone",
+    "next": "Done! Hide the mines",
     "reveal": {
       "note": "There is no word here — it opens in a card just like this one on the next screen, together with the fields for mines.",
       "button": "We are ready — show the word",
@@ -198,11 +198,21 @@
       "timerNote": "Hardcore mode: the moment you open the word, you get {{seconds}} seconds for all the mines."
     },
     "errors": {
-      "TOO_LONG": "too long",
-      "MULTIPLE_WORDS": "one word",
-      "DUPLICATE": "already there",
-      "SAME_AS_TARGET": "that is the word",
+      "TOO_SHORT": "is that a word?",
+      "NOT_A_WORD": "letters, please",
+      "TOO_LONG": "that many letters?",
+      "MULTIPLE_WORDS": "one word, sneaky",
+      "DUPLICATE": "already set",
+      "SAME_AS_TARGET": "that is the word!",
       "EMPTY": "empty"
+    },
+    "nextUnseen": "You have not even looked at the word",
+    "nextRejected": "One of the mines is faulty",
+    "emptyConfirm": {
+      "title": "No mines at all?",
+      "note": "The rivals will walk the turn through, and there will be nothing for you to score on. Close this to go back and set at least one.",
+      "confirm": "Pass the phone anyway",
+      "close": "Back to the mines"
     }
   },
   "handover": {
@@ -271,7 +281,20 @@
       "close": "Close"
     }
   },
-  "result": {},
+  "result": {
+    "delta": "{{delta}}",
+    "deltaZero": "±0",
+    "next": "Next — {{team}} explain",
+    "nextFinal": "Next — the final",
+    "bombHit": {
+      "headline": "BOOM!",
+      "verdict": "{{player}} said «{{word}}». Who would have thought.",
+      "verdictTeam": "«{{word}}» was said. Who would have thought.",
+      "verdictUnknown": "A mine went off. It happens.",
+      "explainingNote": "the word does not count, alas",
+      "trappingNote": "the mine paid off — bonus!"
+    }
+  },
   "final": {},
   "blitz": {},
   "settings": {

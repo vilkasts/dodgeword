@@ -12,6 +12,8 @@ type InputProps = {
   maxLength?: number;
   /** Номер поля слева — нумерация ловушек на экране A (макет TrapSetup). */
   prefix?: string;
+  /** Поле потеряло фокус: экран решает, пора ли показывать ошибку. */
+  onBlur?: () => void;
 };
 
 /**
@@ -30,6 +32,7 @@ export const Input: FC<InputProps> = ({
   errorText,
   maxLength,
   prefix,
+  onBlur,
 }) => {
   const hasError = errorText !== undefined;
 
@@ -48,6 +51,7 @@ export const Input: FC<InputProps> = ({
         placeholder={placeholder}
         testID={testID}
         value={value}
+        onBlur={onBlur}
         onChangeText={onChangeText}
       />
       {hasError && (

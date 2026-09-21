@@ -7,15 +7,24 @@ import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
 import { JudgeStep } from '@/components/game/judge-step';
 import { QuitGameDialog } from '@/components/game/quit-game-dialog';
+import { ResultStep } from '@/components/game/result-step';
 import { RoundBanner } from '@/components/game/round-banner';
 import { ShopStep } from '@/components/game/shop-step';
 import { TrapSetupStep } from '@/components/game/trap-setup-step';
 import { Button } from '@/components/ui/button';
 import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { Screen } from '@/components/ui/screen';
-import { GameConfig, isFirstTurnOfRound, roundUnlock, turnDeadlineAt } from '@/game';
+import {
+  GameConfig,
+  isFirstTurnOfRound,
+  planNextTurn,
+  roundUnlock,
+  teamDisplayName,
+  turnDeadlineAt,
+} from '@/game';
 import type { Turn } from '@/game';
 import { silenceMusic } from '@/hooks/use-music';
+import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useGameStore } from '@/store/game-store';
 
 /**
@@ -37,6 +46,7 @@ const GameScreen = () => {
   const { t: tCommon } = useTranslation('common');
   const { t: tQuit } = useTranslation('quit');
   const router = useRouter();
+  const teamNames = useTeamNameLists();
 
   const session = useGameStore((state) => state.session);
   const advance = useGameStore((state) => state.advance);
@@ -49,6 +59,7 @@ const GameScreen = () => {
   const guessed = useGameStore((state) => state.guessed);
   const hitBomb = useGameStore((state) => state.hitBomb);
   const timedOut = useGameStore((state) => state.timedOut);
+  const nextTurn = useGameStore((state) => state.nextTurn);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
@@ -221,6 +232,42 @@ const GameScreen = () => {
     );
   }
 
+  if (
+    session !== null &&
+    game !== null &&
+    turn !== null &&
+    turn.state === 'RESULT' &&
+    turn.outcome === 'BOMB_HIT'
+  ) {
+    // §8: числа посчитаны правилами в момент события — экран их только показывает.
+    // Два других исхода ждут своих экранов (пункты плана 6.7.2 и 6.7.3): у
+    // каждого свой тон, и рисовать их подрывом было бы враньём.
+    const explaining = session.teams[turn.explainingTeam];
+    const plan = planNextTurn(game, session.teams);
+
+    return (
+      <>
+        <ResultStep
+          explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
+          explainingBalance={game.teamStates[turn.explainingTeam].balance}
+          explainingTeam={explaining}
+          // §8: в EASY подрывов могло быть несколько — называем последний.
+          hitBombWord={turn.hitBombWords[turn.hitBombWords.length - 1] ?? null}
+          nextTeamName={
+            plan === null ? null : teamDisplayName(teamNames, session.teams[plan.explainingTeam])
+          }
+          pointsExplaining={turn.pointsExplaining}
+          pointsTrapping={turn.pointsTrapping}
+          trappingBalance={game.teamStates[turn.trappingTeam].balance}
+          trappingTeam={session.teams[turn.trappingTeam]}
+          onNext={() => void nextTurn()}
+        />
+        {bannerLayer}
+        {quitLayer}
+      </>
+    );
+  }
+
   if (session !== null && game !== null && turn !== null && turn.state === 'SHOP') {
     return (
       <>
@@ -258,7 +305,7 @@ const GameScreen = () => {
     );
   }
 
-  // Остальные состояния хода — пункты 6.6.2 и 6.7 плана. Заглушка держит
+  // Остальные исходы итога — пункты 6.7.2 и 6.7.3 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>

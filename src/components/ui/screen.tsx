@@ -9,8 +9,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-/** Тон экрана: заслонка передачи телефона целиком медовая (DESIGN.md). */
-type ScreenTone = 'butter' | 'honey';
+/**
+ * Тон экрана: заслонка передачи телефона целиком медовая, итог подрыва —
+ * на подложке опасности (DESIGN.md). У исхода хода есть цвет, и это тот же
+ * цвет, что у мин и таймеров.
+ */
+type ScreenTone = 'butter' | 'honey' | 'blast';
 
 type ScreenProps = {
   children: ReactNode;
@@ -28,6 +32,7 @@ type ScreenProps = {
 const backgroundByTone: Record<ScreenTone, string> = {
   butter: 'bg-butter',
   honey: 'bg-honey',
+  blast: 'bg-blast',
 };
 
 // Отступ экрана из DESIGN.md «Сквозные правила экранов». Экспортируется,

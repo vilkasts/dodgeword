@@ -53,6 +53,7 @@ export type GameConfigShape = {
   blitzWordsMax: number;
   blitzWordPoints: number;
   blitzMaxSeries: number;
+  minBombWordLength: number;
   maxBombWordLength: number;
   extraTrapPrice: number;
   disarmPrice: number;
@@ -114,6 +115,7 @@ export const GameConfig: GameConfigShape = {
   /** §11: после двух ничейных серий партия объявляется ничьей. */
   blitzMaxSeries: 2,
   /** §6 экран 1: ограничение длины слова-ловушки. */
+  minBombWordLength: 2,
   maxBombWordLength: 30,
   /** §9: цена одного дополнительного поля ловушки. */
   extraTrapPrice: 1,

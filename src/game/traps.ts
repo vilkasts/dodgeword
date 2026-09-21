@@ -8,7 +8,8 @@
  *   TRAP-04  «  ПлЯж » → «пляж»
  *   TRAP-05  «Пляж» при уже введённом «пляж» → DUPLICATE
  *   TRAP-06  «Море» при слове «море» → SAME_AS_TARGET
- *   TRAP-07  «солёная вода» → MULTIPLE_WORDS; 30 символов ок, 31 → TOO_LONG
+ *   TRAP-07  «солёная вода» → MULTIPLE_WORDS; 30 символов ок, 31 → TOO_LONG;
+ *            «я» → TOO_SHORT; «дом2», «!!!» → NOT_A_WORD (прогон 2026-09-21)
  *   TRAP-03  пустые поля отбрасываются при сборке списка
  *   §7       «морской» при слове «море» принимается — однокоренность судит человек
  */
@@ -17,13 +18,27 @@ import { GameConfig } from './config';
 
 /** Причина отказа; UI подбирает по ней текст ошибки через i18next. */
 export type BombWordError =
-  'EMPTY' | 'TOO_LONG' | 'MULTIPLE_WORDS' | 'DUPLICATE' | 'SAME_AS_TARGET';
+  | 'EMPTY'
+  | 'TOO_SHORT'
+  | 'TOO_LONG'
+  | 'NOT_A_WORD'
+  | 'MULTIPLE_WORDS'
+  | 'DUPLICATE'
+  | 'SAME_AS_TARGET';
 
 export type BombWordValidation =
   { isValid: true; bombWord: string } | { isValid: false; error: BombWordError };
 
 /** §6: нижний регистр, пробелы по краям обрезаются (TRAP-04). */
 export const normalizeWord = (raw: string): string => raw.trim().toLowerCase();
+
+/**
+ * Слово целиком из букв — любых, не только латиницы и кириллицы: `\p{L}`
+ * покрывает и греческий, и турецкий, и всё, куда игру однажды переведут.
+ * Цифры, знаки препинания и эмодзи ловушкой быть не могут: произнести их
+ * нельзя, а значит, и подорваться на них не на чем.
+ */
+const LETTERS_ONLY = /^\p{L}+$/u;
 
 export type BombWordInput = {
   raw: string;
@@ -33,8 +48,12 @@ export type BombWordInput = {
 };
 
 /**
- * §6: одно слово, до maxBombWordLength символов, не дубликат,
- * не совпадает с загаданным словом.
+ * §6: одно слово из букв, от minBombWordLength до maxBombWordLength символов,
+ * не дубликат, не совпадает с загаданным словом.
+ *
+ * Порядок проверок не случаен: сперва то, что игрок видит сам (пусто, два
+ * слова, длина), и только потом сравнения с чужими значениями — иначе на
+ * «пляж пляж» он получил бы «уже есть» вместо «одно слово».
  */
 export const validateBombWord = ({
   raw,
@@ -48,9 +67,16 @@ export const validateBombWord = ({
   // Пробел внутри — это уже два слова: «солёная вода» не принимается (TRAP-07).
   if (/\s/.test(bombWord)) return { isValid: false, error: 'MULTIPLE_WORDS' };
 
+  if (bombWord.length < GameConfig.minBombWordLength) {
+    return { isValid: false, error: 'TOO_SHORT' };
+  }
+
   if (bombWord.length > GameConfig.maxBombWordLength) {
     return { isValid: false, error: 'TOO_LONG' };
   }
+
+  // Буквы и только буквы: «дом2», «!!!» и «:)» произнести нельзя.
+  if (!LETTERS_ONLY.test(bombWord)) return { isValid: false, error: 'NOT_A_WORD' };
 
   if (bombWord === normalizeWord(targetWord)) {
     return { isValid: false, error: 'SAME_AS_TARGET' };
