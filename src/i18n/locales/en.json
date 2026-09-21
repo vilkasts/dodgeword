@@ -179,13 +179,16 @@
     "roundLabel": "ROUND {{round}}",
     "mining": "{{team}} are mining",
     "forTeam": "a word for team «{{team}}»",
-    "wordLabel": "word for team {{team}}",
     "hint": "What will {{player}} blurt out first? Mine it!",
     "hintTeam": "What will the rivals blurt out first? Mine it!",
-    "fieldPlaceholder": "one more nasty word…",
+    "fieldPlaceholder": "another mine…",
     "counter": "mines: {{done}} of {{total}}",
     "emptyOk": "Fewer is fine — empty fields do not count.",
     "curseChip": "Curse bought: {{curse}}",
+    "music": {
+      "play": "Play music so the rivals cannot eavesdrop",
+      "stop": "Stop the music"
+    },
     "next": "Mines ready — pass the phone",
     "reveal": {
       "note": "There is no word here — it opens in a card just like this one on the next screen, together with the fields for mines.",
@@ -224,6 +227,7 @@
       "en": "English"
     },
     "howToPlay": "How to play",
+    "about": "About",
     "packs": {
       "label": "WORD PACKS",
       "progress": "{{used}} of {{total}} played",
@@ -240,6 +244,22 @@
       "note": "The player rules have not moved in here yet — for now they live in the head of whoever explained last time.",
       "confirm": "Got it",
       "close": "Close"
+    }
+  },
+  "about": {
+    "label": "ABOUT",
+    "title": "Who made this",
+    "back": "Back",
+    "authors": "Two of us made this game: one human and one cat. The human wrote the code, the cat made sure the phone lay flat.",
+    "thanks": "Thanks to everyone who played it raw and said honestly where it dragged.",
+    "authorLine": "by {{author}}",
+    "music": {
+      "label": "Music",
+      "note": "The cover-up tunes from the mines screen. Used under the Creative Commons Attribution licence: it allows everything except leaving the author unnamed."
+    },
+    "fonts": {
+      "label": "Fonts",
+      "note": "Open fonts under the SIL Open Font License."
     }
   },
   "setup-mode": {

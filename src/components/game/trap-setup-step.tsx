@@ -13,6 +13,7 @@ import {
   validateBombWord,
 } from '@/game';
 import type { ActiveCurse, Player, Team } from '@/game';
+import { useMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
@@ -68,6 +69,20 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
   const [isQuitAsked, setQuitAsked] = useState(false);
+  // Музыка прикрытия: под неё команда обсуждает мины вслух. Живёт ровно столько,
+  // сколько экран, — за его пределами играть нечему и незачем.
+  const music = useMusic();
+  // Оба выхода с экрана глушат звук до перехода: дальше телефон едет к сопернику
+  // (или партия заканчивается), и музыка там уже никого не прикрывает.
+  const { stop: stopMusic } = music;
+  const onLeave = useCallback(() => {
+    stopMusic();
+    onNext();
+  }, [stopMusic, onNext]);
+  const onQuitGame = useCallback(() => {
+    stopMusic();
+    onQuit();
+  }, [stopMusic, onQuit]);
 
   // Хук держит ссылку на колбэк сам; стабильная обёртка не даёт таймеру
   // перезапускаться на каждый набранный символ.
@@ -133,9 +148,11 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         forLabel={t('forTeam', { team: teamDisplayName(teamNames, explainingTeam) })}
         fields={fields}
         hint={explainerName === null ? t('hintTeam') : t('hint', { player: explainerName })}
+        isMusicPlaying={music.isPlaying}
         isRevealed={isRevealed}
         maxLength={GameConfig.maxBombWordLength}
         miningLabel={t('mining', { team: teamDisplayName(teamNames, trappingTeam) })}
+        musicLabel={music.isPlaying ? t('music.stop') : t('music.play')}
         nextLabel={t('next')}
         revealButtonLabel={t('reveal.button')}
         revealNote={t('reveal.note')}
@@ -151,10 +168,10 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         }
         targetWord={targetWord}
         teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, trappingTeam) })}
-        wordLabel={t('wordLabel', { team: teamDisplayName(teamNames, explainingTeam) })}
         onChangeField={onChangeField}
-        onNext={onNext}
+        onNext={onLeave}
         onQuit={() => setQuitAsked(true)}
+        onToggleMusic={music.toggle}
         onReveal={onReveal}
       />
 
@@ -165,7 +182,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
           note={tQuit('note')}
           title={tQuit('title')}
           onClose={() => setQuitAsked(false)}
-          onConfirm={onQuit}
+          onConfirm={onQuitGame}
         />
       )}
     </>

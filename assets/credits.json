@@ -1,0 +1,46 @@
+{
+  "music": [
+    {
+      "id": "elevator",
+      "title": "Local Forecast – Elevator",
+      "author": "Kevin MacLeod",
+      "license": "CC BY 4.0",
+      "url": "https://incompetech.com/",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "monkeys",
+      "title": "Monkeys Spinning Monkeys",
+      "author": "Kevin MacLeod",
+      "license": "CC BY 4.0",
+      "url": "https://incompetech.com/",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "entertainer",
+      "title": "The Entertainer",
+      "author": "Kevin MacLeod",
+      "license": "CC BY 4.0",
+      "url": "https://incompetech.com/",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "fonts": [
+    {
+      "id": "comfortaa",
+      "title": "Comfortaa",
+      "author": "Johan Aakerlund",
+      "license": "SIL OFL 1.1",
+      "url": "https://fonts.google.com/specimen/Comfortaa",
+      "licenseUrl": "https://openfontlicense.org/"
+    },
+    {
+      "id": "nunito",
+      "title": "Nunito",
+      "author": "Vernon Adams, Cyreal, Jacques Le Bailly",
+      "license": "SIL OFL 1.1",
+      "url": "https://fonts.google.com/specimen/Nunito",
+      "licenseUrl": "https://openfontlicense.org/"
+    }
+  ]
+}

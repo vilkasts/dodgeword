@@ -135,6 +135,23 @@ const Settings = () => {
           </Card>
         </Pressable>
 
+        {/* Прижата к низу: благодарности читают последними, и своим местом
+            кнопка это и говорит. `mt-auto` съедает остаток колонки, поэтому
+            карточки выше сохраняют свои отступы. */}
+        <Pressable
+          accessibilityRole="button"
+          className="mt-auto"
+          testID="settings.btn-about"
+          onPress={() => router.push('/about')}
+        >
+          <Card testID="settings.about-card">
+            <View className="min-h-11 flex-row items-center justify-between">
+              <Text className="font-body-extrabold text-body-md text-ink">{t('about')}</Text>
+              <ChevronIcon size={CHEVRON_SIZE} />
+            </View>
+          </Card>
+        </Pressable>
+
         {dialog?.kind === 'ADDON' && (
           <AddonOffer
             buyLabel={tCommon('addon.buy')}

@@ -1,10 +1,7 @@
 import type { FC, ReactNode } from 'react';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Text, View } from 'react-native';
 
-import { SecretCard } from '@/components/game/secret-card';
-import { SpoilerVeil } from '@/components/game/spoiler-veil';
+import { PeekCard } from '@/components/game/peek-card';
 import { Button } from '@/components/ui/button';
 import { Cat } from '@/components/ui/cat';
 
@@ -38,9 +35,6 @@ type RevealGateProps = {
 
 const CAT_SIZE = 110;
 
-/** Растворение, а не щелчок: глаз успевает увидеть, что слой уходит. */
-const VEIL_FADE_MS = 220;
-
 /**
  * Шторка (§6, «правило шторки»): любой экран с секретом открывается скрытым,
  * показывает его только явное касание, и от этого момента (`revealedAt`)
@@ -62,18 +56,6 @@ export const RevealGate: FC<RevealGateProps> = ({
   children,
   onReveal,
 }) => {
-  const [isTeaseShown, setTeaseShown] = useState(false);
-  const veilOpacity = useSharedValue(1);
-  const veilStyle = useAnimatedStyle(() => ({ opacity: veilOpacity.get() }));
-
-  const toggleTease = (): void => {
-    const isNextShown = !isTeaseShown;
-    setTeaseShown(isNextShown);
-    // `.set()`, а не `.value =`: React Compiler считает shared value неизменяемым
-    // в теле компонента и присваивание через `.value` отвергает линтом.
-    veilOpacity.set(withTiming(isNextShown ? 0 : 1, { duration: VEIL_FADE_MS }));
-  };
-
   if (isRevealed) return <>{children()}</>;
 
   return (
@@ -83,37 +65,16 @@ export const RevealGate: FC<RevealGateProps> = ({
       <View className="flex-1 items-center justify-center gap-4">
         <Cat mood="covered" size={CAT_SIZE} />
 
-        <Pressable className="w-full" testID={`${testID}-card`} onPress={toggleTease}>
-          <SecretCard>
-            <View className="relative w-full">
-              {/* Ширина ровно как у плёнки: текст, вылезший за её край, выдал бы
-                  вопрос ещё до касания. */}
-              <Text
-                className="w-9/10 self-center text-center font-body-bold text-body-xl text-ink"
-                numberOfLines={3}
-              >
-                {teaseText}
-              </Text>
-
-              {/* Плёнка поверх текста, а не стиль текста: фраза остаётся обычным
-                  Text и читается сразу, как только плёнка растворилась.
-                  Отрицательный inset равен padding карточки (px-6 py-6): слой
-                  совпадает с карточкой, и проценты плёнки считаются от неё. */}
-              <Animated.View
-                className="pointer-events-none absolute -inset-6 items-center justify-center"
-                style={veilStyle}
-              >
-                <SpoilerVeil />
-              </Animated.View>
-            </View>
-          </SecretCard>
-
-          {/* Печать висит всегда, в том числе под снятой плёнкой: она говорит не
-              «здесь что-то закрыто», а «этот экран не для чужих глаз». */}
-          <View className="absolute -bottom-3.5 right-4 rotate-2 rounded-full bg-ink px-3.5 py-1.5">
-            <Text className="font-body-extrabold text-body-sm text-butter">{secretLabel}</Text>
-          </View>
-        </Pressable>
+        <PeekCard secretLabel={secretLabel} testID={`${testID}-card`}>
+          {/* Ширина ровно как у плёнки: текст, вылезший за её край, выдал бы
+              вопрос ещё до касания. */}
+          <Text
+            className="w-9/10 self-center text-center font-body-bold text-body-xl text-ink"
+            numberOfLines={3}
+          >
+            {teaseText}
+          </Text>
+        </PeekCard>
 
         <View className="items-center gap-1.5">
           {title !== null && (

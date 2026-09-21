@@ -1,15 +1,18 @@
 import type { FC } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { PeekCard } from '@/components/game/peek-card';
 import { RevealGate } from '@/components/game/reveal-gate';
-import { SecretCard } from '@/components/game/secret-card';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { CloseButton } from '@/components/ui/close-button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { SpeakerIcon } from '@/components/ui/speaker-icon';
 import { TimerBar } from '@/components/ui/timer-bar';
+import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 
 /** Поле ловушки: сырое значение и короткая причина отказа, если она есть (§6). */
 export type BombWordField = {
@@ -26,8 +29,10 @@ type TrapSetupScreenProps = {
   forLabel: string;
   /** Подпись крестика: в ходу возвращаться некуда, выход один — из партии. */
   quitLabel: string;
-  /** «СЛОВО» — ярлык над загаданным словом. */
-  wordLabel: string;
+  /** Подпись кнопки-динамика — своя для включения и для выключения. */
+  musicLabel: string;
+  /** Играет ли музыка прикрытия: от этого зависят значок и подсветка кнопки. */
+  isMusicPlaying: boolean;
   targetWord: string;
   hint: string;
   fields: readonly BombWordField[];
@@ -52,10 +57,14 @@ type TrapSetupScreenProps = {
   /** Предупреждение про 45 секунд под шторкой; null — в режиме таймера нет. */
   revealTimerNote: string | null;
   onChangeField: (index: number, value: string) => void;
+  /** Кнопка-динамик: включает следующую мелодию или глушит играющую. */
+  onToggleMusic: () => void;
   onReveal: () => void;
   onNext: () => void;
   onQuit: () => void;
 };
+
+const MUSIC_ICON_SIZE = 22;
 
 /**
  * Экран ловушек (§6 экран 1): телефон у ловушечной команды, слово скрыто
@@ -71,7 +80,8 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   miningLabel,
   forLabel,
   quitLabel,
-  wordLabel,
+  musicLabel,
+  isMusicPlaying,
   targetWord,
   hint,
   fields,
@@ -90,102 +100,134 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   timer,
   revealTimerNote,
   onChangeField,
+  onToggleMusic,
   onReveal,
   onNext,
   onQuit,
-}) => (
-  <Screen testID="trap-setup">
-    <View className="flex-1 gap-3">
-      <ScreenHeader
-        action={
-          <CloseButton
-            accessibilityLabel={quitLabel}
-            testID="trap-setup.btn-quit"
-            onPress={onQuit}
-          />
-        }
-        label={roundLabel}
-        subtitle={forLabel}
-        title={miningLabel}
-        titleTestID="trap-setup.title"
-      />
+}) => {
+  // Клавиатура поднимает прижатую к низу кнопку и отнимает высоту у полей —
+  // на время набора кнопка уходит совсем, и ход нельзя начать случайным тыком.
+  const isKeyboardVisible = useKeyboardVisible();
 
-      <RevealGate
-        buttonLabel={revealButtonLabel}
-        isRevealed={isRevealed}
-        note={revealNote}
-        secretLabel={secretLabel}
-        teaseText={teaseText}
-        testID="trap-setup.reveal"
-        timerNote={revealTimerNote}
-        title={revealTitle}
-        onReveal={onReveal}
-      >
-        {() => (
-          <View className="flex-1 gap-3">
-            {timer !== null && (
-              <TimerBar
-                remainingSec={timer.remainingSec}
-                testID="trap-setup.timer"
-                totalSec={timer.totalSec}
+  return (
+    <Screen testID="trap-setup">
+      <View className="flex-1 gap-3">
+        <ScreenHeader
+          action={
+            <CloseButton
+              accessibilityLabel={quitLabel}
+              testID="trap-setup.btn-quit"
+              onPress={onQuit}
+            />
+          }
+          /* Кнопка появляется только вместе с полями: до раскрытия слова
+             обсуждать нечего, а лишняя кнопка на пустом экране предлагает
+             занятие вместо того, ради чего экран открыт. */
+          aside={
+            isRevealed ? (
+              <IconButton
+                accessibilityLabel={musicLabel}
+                icon={<SpeakerIcon isPlaying={isMusicPlaying} size={MUSIC_ICON_SIZE} />}
+                isActive={isMusicPlaying}
+                testID="trap-setup.btn-music"
+                onPress={onToggleMusic}
               />
-            )}
+            ) : null
+          }
+          label={roundLabel}
+          subtitle={forLabel}
+          title={miningLabel}
+          titleTestID="trap-setup.title"
+        />
 
-            {/* Пакость — контекст для выбора ловушек, поэтому над ними, а не под. */}
-            {curseLabel !== null && (
-              <View className="flex-row">
-                <Chip label={curseLabel} testID="trap-setup.curse-chip" variant="dark" />
-              </View>
-            )}
-
-            <View className="gap-1.5">
-              <Text className="font-body-extrabold text-label uppercase text-cocoa">
-                {wordLabel}
-              </Text>
-              {/* Та же карточка, что была под шторкой: раскрытие читается как
-                  наводка на резкость, а не как смена экрана. */}
-              <SecretCard>
-                <Text className="font-display text-display-lg text-ink" testID="trap-setup.word">
-                  {targetWord}
-                </Text>
-              </SecretCard>
-              <Text className="font-body text-body-md text-cocoa">{hint}</Text>
-            </View>
-
-            <View className="flex-row items-baseline justify-between gap-3">
-              <Text className="flex-1 font-body text-body-sm text-cocoa">{emptyOkNote}</Text>
-              <Text
-                className="font-body-extrabold text-body-sm text-ink"
-                testID="trap-setup.counter"
-              >
-                {counterLabel}
-              </Text>
-            </View>
-
-            <ScrollView
-              className="flex-1"
-              contentContainerClassName="gap-2 pb-2"
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {fields.map((field, index) => (
-                <Input
-                  errorText={field.errorText ?? undefined}
-                  key={index}
-                  maxLength={maxLength}
-                  placeholder={fieldPlaceholder}
-                  prefix={String(index + 1)}
-                  testID={`trap-setup.input-${index + 1}`}
-                  value={field.value}
-                  onChangeText={(value) => onChangeField(index, value)}
+        <RevealGate
+          buttonLabel={revealButtonLabel}
+          isRevealed={isRevealed}
+          note={revealNote}
+          secretLabel={secretLabel}
+          teaseText={teaseText}
+          testID="trap-setup.reveal"
+          timerNote={revealTimerNote}
+          title={revealTitle}
+          onReveal={onReveal}
+        >
+          {() => (
+            <View className="flex-1 gap-3">
+              {timer !== null && (
+                <TimerBar
+                  remainingSec={timer.remainingSec}
+                  testID="trap-setup.timer"
+                  totalSec={timer.totalSec}
                 />
-              ))}
-            </ScrollView>
+              )}
 
-            <Button label={nextLabel} testID="trap-setup.btn-next" onPress={onNext} />
-          </View>
-        )}
-      </RevealGate>
-    </View>
-  </Screen>
-);
+              {/* Пакость — контекст для выбора ловушек, поэтому над ними, а не под. */}
+              {curseLabel !== null && (
+                <View className="flex-row">
+                  <Chip label={curseLabel} testID="trap-setup.curse-chip" variant="dark" />
+                </View>
+              )}
+
+              <View>
+                {/* Та же карточка и та же плёнка, что были под шторкой: раскрытие
+                    читается как наводка на резкость, а не как смена экрана, а
+                    слово не лежит открытым весь ввод — минируют втроём. */}
+                <View className="mb-8">
+                  <PeekCard secretLabel={secretLabel} testID="trap-setup.word-card">
+                    <Text
+                      className="w-9/10 self-center text-center font-display text-display-lg text-ink"
+                      numberOfLines={1}
+                      testID="trap-setup.word"
+                    >
+                      {targetWord}
+                    </Text>
+                  </PeekCard>
+                </View>
+                <Text className="font-body text-body-md text-cocoa">{hint}</Text>
+              </View>
+
+              <View className="flex-row justify-end">
+                <Text
+                  className="font-body-extrabold text-body-sm text-ink"
+                  testID="trap-setup.counter"
+                >
+                  {counterLabel}
+                </Text>
+              </View>
+
+              <ScrollView
+                className="flex-1"
+                contentContainerClassName="gap-2 pb-2"
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {fields.map((field, index) => (
+                  <Input
+                    errorText={field.errorText ?? undefined}
+                    key={index}
+                    maxLength={maxLength}
+                    placeholder={fieldPlaceholder}
+                    prefix={String(index + 1)}
+                    testID={`trap-setup.input-${index + 1}`}
+                    value={field.value}
+                    onChangeText={(value) => onChangeField(index, value)}
+                  />
+                ))}
+
+                {/* Внутри прокрутки и сразу за последним полем, а не у нижней
+                    кромки экрана: над списком строка читалась как условие перед
+                    вводом, у кромки — как сноска ко всему экрану. mt-2 к gap-2
+                    контейнера даёт ровно 16. */}
+                <Text className="mt-2 font-body text-body-sm text-cocoa">{emptyOkNote}</Text>
+              </ScrollView>
+
+              {!isKeyboardVisible && (
+                <Button label={nextLabel} testID="trap-setup.btn-next" onPress={onNext} />
+              )}
+            </View>
+          )}
+        </RevealGate>
+      </View>
+    </Screen>
+  );
+};
