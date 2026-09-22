@@ -101,7 +101,7 @@ export const advanceTurn = (turn: TurnInState<AdvanceableState>): Turn => {
       bombWords: turn.bombWords,
       revealedAt: null,
       tempo: null,
-      disarmedBombWord: null,
+      disarmedBombIndex: null,
     };
   }
 
@@ -112,7 +112,7 @@ export const advanceTurn = (turn: TurnInState<AdvanceableState>): Turn => {
       bombWords: turn.bombWords,
       // §6: не выбранный темп фиксируется как NORMAL.
       tempo: turn.tempo ?? 'NORMAL',
-      disarmedBombWord: turn.disarmedBombWord,
+      disarmedBombIndex: turn.disarmedBombIndex,
     };
   }
 
@@ -121,7 +121,7 @@ export const advanceTurn = (turn: TurnInState<AdvanceableState>): Turn => {
     state: 'JUDGE_SETUP',
     bombWords: turn.bombWords,
     tempo: turn.tempo,
-    disarmedBombWord: turn.disarmedBombWord,
+    disarmedBombIndex: turn.disarmedBombIndex,
     revealedAt: null,
   };
 };
@@ -214,36 +214,41 @@ export type DisarmResult =
   | { isAllowed: false; error: PurchaseError };
 
 /**
- * §6 экран 2, EXPL-05: разминирование — одна случайная ловушка показывается
- * объясняющему и выбывает из хода. Снятое слово сохраняется: его нужно
- * показать, а не просто вычеркнуть.
+ * §12: живые мины хода — все вписанные, кроме снятой разминированием.
+ * Вычисляются, а не хранятся: снятая остаётся в `bombWords`, потому что
+ * судья видит её на своём месте (правила 1.18).
+ */
+export const activeBombWords = (
+  bombWords: readonly string[],
+  disarmedBombIndex: number | null,
+): readonly string[] => bombWords.filter((_, index) => index !== disarmedBombIndex);
+
+/**
+ * §6 экран 2, EXPL-05: разминирование по выбору — объясняющий снимает мину
+ * с номером `index + 1`, не видя слова (правила 1.18). Выбор, а не
+ * случайность: вся игра в том, чтобы угадать, куда соперник вписал очевидное.
  */
 export const disarmBombWord = (
   turn: TurnInState<'EXPLAINER_SETUP'>,
   balance: number,
-  random: () => number,
+  index: number,
 ): DisarmResult => {
   const purchase = buyDisarm({
     balance,
     round: turn.round,
-    hasDisarmed: turn.disarmedBombWord !== null,
+    hasDisarmed: turn.disarmedBombIndex !== null,
+    bombCount: turn.bombWords.length,
   });
 
   if (!purchase.isAllowed) return purchase;
 
-  const index = Math.floor(random() * turn.bombWords.length);
-  const disarmed = turn.bombWords[index];
+  const isKnownIndex = Number.isInteger(index) && index >= 0 && index < turn.bombWords.length;
 
-  // Ловушек может не быть вовсе: в HARDCORE команда могла не успеть их ввести.
-  if (disarmed === undefined) return { isAllowed: false, error: 'NOTHING_TO_DISARM' };
+  if (!isKnownIndex) return { isAllowed: false, error: 'NO_SUCH_BOMB' };
 
   return {
     isAllowed: true,
-    turn: {
-      ...turn,
-      bombWords: turn.bombWords.filter((_, i) => i !== index),
-      disarmedBombWord: disarmed,
-    },
+    turn: { ...turn, disarmedBombIndex: index },
     purchase: purchase.purchase,
   };
 };
@@ -355,7 +360,8 @@ export const hitBombWord = (
   bombWord: string,
   context: TurnContext,
 ): TurnEvent => {
-  const isKnown = turn.bombWords.includes(bombWord);
+  // Снятая разминированием мина не срабатывает: подорвать на ней нельзя (JUDGE-02).
+  const isKnown = activeBombWords(turn.bombWords, turn.disarmedBombIndex).includes(bombWord);
   const isAlreadyHit = turn.hitBombWords.includes(bombWord);
 
   if (!isKnown || isAlreadyHit) return { turn, score: NO_SCORE };

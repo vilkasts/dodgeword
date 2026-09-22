@@ -13,10 +13,12 @@ type ConfirmDialogProps = {
   closeLabel: string;
   /**
    * Подпись **кнопки** отказа. Обычно её нет — отказ живёт в крестике
-   * (DESIGN.md). Появляется там, где под окном идёт таймер: целиться в мелкий
-   * крестик, пока горят секунды, дороже, чем нажать крупное «Нет».
+   * (DESIGN.md). Появляется у вопроса, где «нет» — такой же полноправный
+   * ответ, как «да»: «Время вышло. Успели угадать?» на экране судьи.
    */
   declineLabel?: string;
+  /** false — ни крестика, ни касания мимо: ответить можно только кнопкой. */
+  isDismissible?: boolean;
   testID: string;
   onConfirm: () => void;
   onClose: () => void;
@@ -29,8 +31,8 @@ type ConfirmDialogProps = {
  *
  * Отказ отдельной кнопкой не оформлен — он крестиком и касанием мимо карточки:
  * так единственная кнопка внутри всегда означает «да, делаем». Исключение —
- * `declineLabel`: под окном судьи идёт таймер, и там отказ получает свою
- * кнопку (DESIGN.md «Модалка»).
+ * вопрос об истёкшем времени у судьи: там оба ответа решают исход хода, отказ
+ * получает свою кнопку, а окно не закрывается молча (DESIGN.md «Модалка»).
  */
 export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   title,
@@ -38,11 +40,17 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   confirmLabel,
   closeLabel,
   declineLabel,
+  isDismissible = true,
   testID,
   onConfirm,
   onClose,
 }) => (
-  <ModalCard closeLabel={closeLabel} testID={testID} onClose={onClose}>
+  <ModalCard
+    closeLabel={closeLabel}
+    isDismissible={isDismissible}
+    testID={testID}
+    onClose={onClose}
+  >
     {/* Отступ справа — под крестик, иначе заголовок уезжает ему под ноги. */}
     <View className="gap-2 pr-12">
       <Text className="font-display text-display-sm text-ink">{title}</Text>

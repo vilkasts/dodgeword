@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { WordPacksCard } from '@/components/settings/word-packs-card';
-import { AddonOffer } from '@/components/ui/addon-offer';
+import { ADDON_ITEMS, AddonOffer } from '@/components/ui/addon-offer';
 import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
 import { ChevronIcon } from '@/components/ui/chevron-icon';
@@ -29,8 +29,6 @@ const LANGUAGES: readonly { id: AppLanguage; flag: FlagCountry }[] = [
 
 const FLAG_WIDTH = 26;
 const CHEVRON_SIZE = 20;
-/** Состав дополнения — тот же список, что на экране режима (§14.1). */
-const ADDON_ITEMS = ['packs', 'hard', 'traps'] as const;
 
 /** Какое окно открыто поверх экрана; null — ни одного. */
 type SettingsDialog =

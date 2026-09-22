@@ -273,8 +273,8 @@ export type GameStore = {
   buyExtraTrap: () => PurchaseError | null;
   /** §6 экран 2: выбор темпа (со 2-го раунда). */
   chooseTempo: (tempo: Tempo) => void;
-  /** §6 экран 2, EXPL-05: разминирование. */
-  disarm: () => PurchaseError | null;
+  /** §6 экран 2, EXPL-05: снять мину с индексом `index` (номер − 1), правила 1.18. */
+  disarm: (index: number) => PurchaseError | null;
   /** §6 экран 3: «Старт» — пошёл таймер темпа. */
   beginTurn: () => void;
   /** §6 экран 3: судья коснулся ловушки. */
@@ -341,6 +341,15 @@ export const useGameStore = create<GameStore>((set, get) => {
   /**
    * Что происходит после хода: следующий ход, выбор порядка финала (§10 п.1),
    * блиц при ничьей (§11) или конец партии.
+   *
+   * Если слова кончились, ничего не записывается — ход остаётся на итогах, и
+   * после сброса набора тот же переход повторяется без двойного начисления.
+   * Сверено одноразовым скриптом на настоящем json-store (прогон 2026-09-23):
+   *   WORDS-04  последнее простое слово → партия стартует; «Дальше» без слов
+   *             → PACK_EXHAUSTED, ход на итогах, балансы 0 : 0 (и повторно)
+   *   WORDS-04  сброс набора → NEXT_TURN, премия за подрыв начислена один раз
+   *   —         второе нажатие после перехода → SKIPPED, а не ложное окно
+   *   WORDS-04  старт партии с исчерпанным набором → PACK_EXHAUSTED
    */
   const continueAfter = async (session: Session, game: Game): Promise<NextStep> => {
     const { commit } = get();
@@ -742,7 +751,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         return { session, turn: selectTempoInTurn(turn, tempo) };
       }),
 
-    disarm: () => {
+    disarm: (index) => {
       const { session, commit } = get();
       const game = session?.game ?? null;
       const turn = game?.currentTurn ?? null;
@@ -752,7 +761,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
 
       const explaining = game.teamStates[turn.explainingTeam];
-      const result = disarmBombWord(turn, explaining.balance, random);
+      const result = disarmBombWord(turn, explaining.balance, index);
 
       if (!result.isAllowed) return result.error;
 
@@ -803,8 +812,9 @@ export const useGameStore = create<GameStore>((set, get) => {
       const game = session?.game ?? null;
       const turn = game?.currentTurn ?? null;
 
+      // Повторное нажатие, пока первое ещё выдаёт слово: ход уже не на итогах.
       if (session === null || game === null || turn === null || turn.state !== 'RESULT') {
-        return 'PACK_EXHAUSTED';
+        return 'SKIPPED';
       }
 
       // §8: именно здесь начисления доходят до балансов — до этого экран итогов
@@ -816,7 +826,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const { session } = get();
       const game = session?.game ?? null;
 
-      if (session === null || game === null) return 'PACK_EXHAUSTED';
+      if (session === null || game === null) return 'SKIPPED';
 
       return continueAfter(session, setFinalOrder(game, explainingFirst));
     },
@@ -849,7 +859,15 @@ export const explainerLabel = (lists: TeamNameLists, session: Session, team: Tea
  * «следующий ход / выбор в финале / блиц / конец партии» определяется
  * правилами (§5, §10, §11), а не навигацией.
  */
-export type NextStep = 'NEXT_TURN' | 'FINAL_CHOICE' | 'BLITZ' | 'FINISHED' | 'PACK_EXHAUSTED';
+export type NextStep =
+  | 'NEXT_TURN'
+  | 'FINAL_CHOICE'
+  | 'BLITZ'
+  | 'FINISHED'
+  /** WORDS-04: слова набора кончились — партия стоит на итогах, ничего не записано. */
+  | 'PACK_EXHAUSTED'
+  /** Действие неприменимо (двойное нажатие, партии нет): экрану показывать нечего. */
+  | 'SKIPPED';
 
 const contextFor = (session: Session, game: Game, turn: Turn): TurnContext => ({
   gameMode: session.gameMode,

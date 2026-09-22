@@ -1,6 +1,8 @@
 import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
+import { DisarmPanel } from '@/components/game/disarm-panel';
+import type { DisarmPanelProps } from '@/components/game/disarm-panel';
 import { PeekCard } from '@/components/game/peek-card';
 import { TempoCard } from '@/components/game/tempo-card';
 import { Button } from '@/components/ui/button';
@@ -32,30 +34,18 @@ type ExplainerScreenProps = {
     label: string;
     note: string;
     options: readonly {
-      id: string;
       /** Готовый testID: собирать его из идентификатора темпа значило бы
-          менять регистр строки в коде, чего проект избегает. */
+          менять регистр строки в коде, чего проект избегает. Он же ключ. */
       testID: string;
       title: string;
       durationLabel: string;
       multiplierLabel: string | null;
       isSelected: boolean;
+      onPress: () => void;
     }[];
-    onSelect: (id: string) => void;
   } | null;
-  /**
-   * Разминирование; null до 4-го раунда — там его нет вовсе (EXPL-07).
-   * Снятое слово показывается: объясняющий платил за то, чтобы его увидеть.
-   */
-  disarm: {
-    label: string;
-    note: string;
-    buttonLabel: string;
-    isDisabled: boolean;
-    /** Снятая мина; null — ещё не разминировали. */
-    removedLabel: string | null;
-    onPress: () => void;
-  } | null;
+  /** Разминирование; null до 4-го раунда — там его нет вовсе (EXPL-07). */
+  disarm: DisarmPanelProps | null;
   /** Строка под карточкой: своя до раскрытия, во время отсчёта и после запирания. */
   hint: string;
   secretLabel: string;
@@ -180,13 +170,13 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
               <TempoCard
                 durationLabel={option.durationLabel}
                 isSelected={option.isSelected}
-                key={option.id}
+                key={option.testID}
                 multiplierLabel={option.multiplierLabel}
                 testID={option.testID}
                 // Стороны крена чередуются (DESIGN.md): нечётная влево, чётная вправо.
                 tilt={index % 2 === 0 ? 'left' : 'right'}
                 title={option.title}
-                onPress={() => tempo.onSelect(option.id)}
+                onPress={option.onPress}
               />
             ))}
           </View>
@@ -205,37 +195,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
         </Card>
       )}
 
-      {disarm !== null && (
-        <View className="gap-2">
-          <View className="gap-0.5">
-            <Text className="font-body-extrabold text-label uppercase text-cocoa">
-              {disarm.label}
-            </Text>
-            <Text className="font-body text-body-sm text-cocoa">{disarm.note}</Text>
-          </View>
-
-          {disarm.removedLabel === null ? (
-            <Button
-              isDisabled={disarm.isDisabled}
-              label={disarm.buttonLabel}
-              testID="explainer.btn-disarm"
-              variant="secondary"
-              onPress={disarm.onPress}
-            />
-          ) : (
-            // Снятая мина — на подложке опасности: она из того же семейства,
-            // что бомбы и таймеры, просто эта уже не взорвётся (DESIGN.md).
-            <View className="rounded-card border-2 border-ink bg-blast px-4 py-3">
-              <Text
-                className="text-center font-body-extrabold text-body-lg text-tomato-deep"
-                testID="explainer.disarmed-word"
-              >
-                {disarm.removedLabel}
-              </Text>
-            </View>
-          )}
-        </View>
-      )}
+      {disarm !== null && <DisarmPanel {...disarm} />}
 
       {/* Ждать конца отсчёта не нужно (правила 1.14): таймер ограничивает,
           сколько можно смотреть на слово, а не сколько сидеть на экране.

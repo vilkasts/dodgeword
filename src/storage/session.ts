@@ -16,7 +16,7 @@ import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
  * `startedAt`, а остаток времени считается от `Date.now()` (§6, JUDGE-08).
  */
 
-const SESSION_VERSION = 4;
+const SESSION_VERSION = 5;
 
 const TEAM_IDS: readonly TeamId[] = ['FIRST', 'SECOND'];
 const GAME_MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];

@@ -11,7 +11,7 @@ type TempoCardProps = {
   durationLabel: string;
   /**
    * «×2» — множитель цены слова; null у обычного темпа: ×1 ничего не меняет,
-   * и подпись сообщала бы пустое.
+   * и подпись сообщала бы пустое. Место под строку остаётся и тогда.
    */
   multiplierLabel: string | null;
   isSelected: boolean;
@@ -21,7 +21,8 @@ type TempoCardProps = {
   onPress: () => void;
 };
 
-const CHECK_SIZE = 18;
+// Кружок 24 с обводкой 2 оставляет 20 внутри — галке нужен воздух по краям.
+const CHECK_SIZE = 14;
 
 /**
  * Карточка темпа (§6 экран 2, EXPL-03). Втроём стоят в ряд, выбранная
@@ -54,15 +55,27 @@ export const TempoCard: FC<TempoCardProps> = ({
       variant={isSelected ? 'highlighted' : 'default'}
     >
       <View className="items-center gap-0.5">
-        {/* Высота строки с галкой постоянна: без неё ряд подпрыгивал бы при
-            каждом выборе — карточки стоят плечом к плечу. */}
-        <View className="h-5 justify-center">{isSelected && <CheckIcon size={CHECK_SIZE} />}</View>
         <Text className="text-center font-body-extrabold text-body-md text-ink">{title}</Text>
-        <Text className="font-body text-body-sm text-cocoa">{durationLabel}</Text>
-        {multiplierLabel !== null && (
-          <Text className="font-display text-body-lg text-tomato-deep">{multiplierLabel}</Text>
-        )}
+        {/* Длительность и множитель — одной строкой фиксированной высоты: у
+            «Прогулки» множителя нет, но строка та же, и карточки остаются
+            ровными. 24 px перекрывают body-lg (22 px) с запасом на дисплейный
+            шрифт. Отдельные строки делали ряд вдвое выше, чем он того стоит. */}
+        <View className="h-6 flex-row items-center gap-1.5">
+          <Text className="font-body text-body-sm text-cocoa">{durationLabel}</Text>
+          {multiplierLabel !== null && (
+            <Text className="font-display text-body-lg text-tomato-deep">{multiplierLabel}</Text>
+          )}
+        </View>
       </View>
     </Card>
+
+    {/* Галка — белый кружок на углу, а не своя строка внутри: строка под неё
+        стояла пустой у двух карточек из трёх. Висит поверх и в раскладке не
+        участвует, появляется вместе с выбором (монтирование, а не смена класса). */}
+    {isSelected && (
+      <View className="pointer-events-none absolute -right-1.5 -top-2 h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-card">
+        <CheckIcon size={CHECK_SIZE} />
+      </View>
+    )}
   </Pressable>
 );

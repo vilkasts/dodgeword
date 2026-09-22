@@ -17,6 +17,7 @@
 import { GameConfig } from './config';
 import { trapsForRound } from './game-flow';
 import { normalizeWord } from './traps';
+import { activeBombWords } from './turn-machine';
 import type { GameMode, Game, Turn } from './types';
 
 export type InvariantCode =
@@ -28,7 +29,7 @@ export type InvariantCode =
   | 'LOCKED_FEATURE_USED'
   | 'BOMB_HIT_ENDED_EASY_TURN'
   | 'UNKNOWN_BOMB_HIT'
-  | 'DISARMED_WORD_STILL_ACTIVE'
+  | 'UNKNOWN_DISARMED_BOMB'
   | 'WRONG_OFFER_TIER'
   | 'TOO_MANY_TURNS_IN_ROUND'
   | 'TEAM_PLAYED_TWICE';
@@ -80,7 +81,8 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     seen.add(normalized);
   }
 
-  // INV-03: число ловушек = норма раунда + докупленные (разминирование их убавляет).
+  // INV-03: вписано не больше нормы раунда и докупленных; снятая мина остаётся
+  // в списке (правила 1.18), поэтому живых на одну меньше — но не вписанных.
   const maxBombWords = trapsForRound(turn.round) + turn.extraTraps;
 
   if (turn.bombWords.length > maxBombWords) {
@@ -95,7 +97,7 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
   if (turn.state === 'TRAP_SETUP') return violations;
 
   // INV-04: разминирование доступно не раньше своего раунда (§5).
-  if (turn.disarmedBombWord !== null && turn.round < GameConfig.unlocksAtRound.disarm) {
+  if (turn.disarmedBombIndex !== null && turn.round < GameConfig.unlocksAtRound.disarm) {
     violations.push(
       violation(
         'LOCKED_FEATURE_USED',
@@ -104,12 +106,12 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     );
   }
 
-  // §6: снятая ловушка выбывает из хода.
-  if (turn.disarmedBombWord !== null && turn.bombWords.includes(turn.disarmedBombWord)) {
+  // §6 экран 2: снять можно только вписанную мину — номер из списка хода.
+  if (turn.disarmedBombIndex !== null && turn.bombWords[turn.disarmedBombIndex] === undefined) {
     violations.push(
       violation(
-        'DISARMED_WORD_STILL_ACTIVE',
-        `Снятая ловушка осталась в списке: ${turn.disarmedBombWord}`,
+        'UNKNOWN_DISARMED_BOMB',
+        `Снята мина №${turn.disarmedBombIndex + 1}, а вписано ${turn.bombWords.length}`,
       ),
     );
   }
@@ -129,7 +131,8 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
   const hits = new Set<string>();
 
   for (const hit of turn.hitBombWords) {
-    if (!turn.bombWords.includes(hit)) {
+    // Снятая разминированием мина сработать не может (JUDGE-02).
+    if (!activeBombWords(turn.bombWords, turn.disarmedBombIndex).includes(hit)) {
       violations.push(violation('UNKNOWN_BOMB_HIT', `Подрыв на чужом слове: ${hit}`));
     }
 

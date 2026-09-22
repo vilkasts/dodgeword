@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { PeekCard } from '@/components/game/peek-card';
 import { RevealGate } from '@/components/game/reveal-gate';
@@ -81,9 +81,10 @@ const MUSIC_ICON_SIZE = 22;
  * шторкой. Пустые поля допустимы — в ходу просто будет меньше ловушек
  * (TRAP-03), поэтому «Далее» активна всегда.
  *
- * Прокручиваются **только поля**: слово и таймер закреплены сверху. С ними
- * сверяются, чтобы не вписать само слово, а при вводе в нижние поля они
- * уезжали за край экрана.
+ * Прокручивается **весь экран**, а не список полей. Закреплённые сверху слово
+ * и таймер (пункт 6.4.5) на телефоне с открытой клавиатурой оставляли полям
+ * щель в пару строк — букв было не разглядеть. Слово с 6.4.7 и так лежит под
+ * плёнкой, так что сверяться с ним на виду не выходило.
  */
 export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   roundLabel,
@@ -123,7 +124,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   const isKeyboardVisible = useKeyboardVisible();
 
   return (
-    <Screen testID="trap-setup">
+    <Screen isScrollable testID="trap-setup">
       <View className="flex-1 gap-3">
         <ScreenHeader
           action={
@@ -212,12 +213,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                 </Text>
               </View>
 
-              <ScrollView
-                className="flex-1"
-                contentContainerClassName="gap-2 pb-2"
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
+              <View className="gap-2">
                 {fields.map((field, index) => (
                   <Input
                     errorText={field.errorText ?? undefined}
@@ -232,12 +228,15 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                   />
                 ))}
 
-                {/* Внутри прокрутки и сразу за последним полем, а не у нижней
-                    кромки экрана: над списком строка читалась как условие перед
-                    вводом, у кромки — как сноска ко всему экрану. mt-2 к gap-2
-                    контейнера даёт ровно 16. */}
+                {/* Сразу за последним полем, а не у нижней кромки экрана: над
+                    списком строка читалась как условие перед вводом, у кромки —
+                    как сноска ко всему экрану. mt-2 к gap-2 даёт ровно 16. */}
                 <Text className="mt-2 font-body text-body-sm text-cocoa">{emptyOkNote}</Text>
-              </ScrollView>
+              </View>
+
+              {/* Распорка: на коротком списке кнопка прижата к низу экрана, на
+                  длинном — едет следом за полями внутри общей прокрутки. */}
+              <View className="flex-1" />
 
               {!isKeyboardVisible && (
                 <Button

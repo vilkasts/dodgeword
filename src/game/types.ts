@@ -144,7 +144,10 @@ type TurnCore = {
   activeCurse: ActiveCurse | null;
 };
 
-/** Ловушки известны после экрана 1 (§6). */
+/**
+ * Ловушки известны после экрана 1 (§6). Порядок — порядок вписанных полей без
+ * пустых: индекс + 1 и есть номер мины (§6 экран 1, TRAP-09).
+ */
 type WithBombWords = {
   bombWords: readonly string[];
 };
@@ -152,8 +155,12 @@ type WithBombWords = {
 /** Темп и разминирование зафиксированы после экрана 2 (§6). */
 type WithTempo = {
   tempo: Tempo;
-  /** §6 экран 2: снятая ловушка, не более одной за ход. */
-  disarmedBombWord: string | null;
+  /**
+   * §6 экран 2: индекс снятой ловушки в `bombWords`, не более одной за ход.
+   * Мина из списка не вычёркивается — судья видит её серой (правила 1.18);
+   * живые мины вычисляет `activeBombWords`.
+   */
+  disarmedBombIndex: number | null;
 };
 
 /** Копится во время RUNNING (§6 экран 3, §8). */
@@ -186,7 +193,7 @@ export type Turn =
         revealedAt: number | null;
         /** null до выбора; по истечении таймера фиксируется NORMAL (§6). */
         tempo: Tempo | null;
-        disarmedBombWord: string | null;
+        disarmedBombIndex: number | null;
       })
   | (TurnCore & WithBombWords & WithTempo & { state: 'HANDOVER_TO_JUDGE' })
   | (TurnCore &

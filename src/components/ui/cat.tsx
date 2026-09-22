@@ -45,11 +45,11 @@ const MOUTH_HAPPY = 'M27 43 q5 4 10 0';
 // Испуг: глаза остаются открытыми, а рот становится закрашенным кружком «о».
 const MOUTH_SCARED = { cx: '32', cy: '45', r: '2.6' };
 // Опоздание: глаза открыты, брови встали домиком (внутренние концы выше —
-// это тревога, а не злость), рот дрожит волной, у виска капля пота.
+// это тревога, а не злость), рот дрожит волной. Капли пота у виска нет: на
+// 140 px она читалась как случайная точка у правого уха.
 const BROW_LEFT = 'M22.5 29.5 L28.5 27.5';
 const BROW_RIGHT = 'M44.5 29.5 L38.5 27.5';
 const MOUTH_LATE = 'M27 45 q1.25 -1.6 2.5 0 t2.5 0 t2.5 0 t2.5 0';
-const SWEAT_DROP = 'M51 23 q-2.4 3.6 0 5.2 q2.4 -1.6 0 -5.2 Z';
 const WHISKER_LEFT = 'M10 38 L20 40';
 const WHISKER_RIGHT = 'M54 38 L44 40';
 
@@ -143,7 +143,6 @@ export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 
             <>
               <Path d={BROW_LEFT} />
               <Path d={BROW_RIGHT} />
-              <Path d={SWEAT_DROP} fill={SVG_COLORS.card} />
             </>
           )}
           <Path d={WHISKER_LEFT} />

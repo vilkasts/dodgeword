@@ -15,11 +15,20 @@
  *   SHOP-07  колода из одних отработанных тасуется и снова выдаёт карты
  *   —        один сид даёт один и тот же порядок; тасование не теряет карт
  *
- * Разминирование сверено одноразовым скриптом (прогон 2026-09-21):
- *   EXPL-05  р4, баланс 3 → разрешено, списывается 1, остаётся 2
- *   EXPL-05  второе за ход → ALREADY_DISARMED
- *   EXPL-06  баланс 0 → NOT_ENOUGH_POINTS
- *   EXPL-07  раунды 1–3 → LOCKED_UNTIL_ROUND при любом балансе
+ * Разминирование по выбору (правила 1.18) сверено одноразовым скриптом
+ * вместе с turn-machine и invariants (прогон 2026-09-22):
+ *   EXPL-05  р4, 6 мин, баланс 3, выбрана №1 → снята ровно она, баланс 2,
+ *            список хода остался из 6, живых 5 (без «водоём»)
+ *   EXPL-05  выбрана №3 → снят «пляж»; второе за ход → ALREADY_DISARMED
+ *   EXPL-06  баланс 0 → NOT_ENOUGH_POINTS (и у canDisarm, и у покупки)
+ *   EXPL-07  р3 → LOCKED_UNTIL_ROUND
+ *   EXPL-08  мин нет → NOTHING_TO_DISARM, даже при нуле очков
+ *   EXPL-09  мина одна → LAST_BOMB, даже при нуле очков; две → разрешено
+ *   —        номер вне списка (№7 из шести, −1) → NO_SUCH_BOMB
+ *   TRAP-09  поля «Водоём», пусто, пусто, « Пляж » → мины №1 «водоём», №2 «пляж»
+ *   JUDGE-02 касание снятой мины ход не меняет; живой — BOMB_HIT
+ *   INV      чистый ход молчит; снят №9 → UNKNOWN_DISARMED_BOMB;
+ *            подрыв на снятой → UNKNOWN_BOMB_HIT
  */
 
 import { GameConfig } from './config';
@@ -221,6 +230,8 @@ export type PurchaseError =
   | 'EXTRA_TRAPS_LIMIT'
   | 'ALREADY_DISARMED'
   | 'NOTHING_TO_DISARM'
+  | 'LAST_BOMB'
+  | 'NO_SUCH_BOMB'
   | 'LOCKED_UNTIL_ROUND'
   | 'LETTERS_REQUIRED';
 
@@ -236,6 +247,13 @@ export type PurchaseError =
  */
 export type PurchaseResult<TPurchase> =
   { isAllowed: true; purchase: TPurchase } | { isAllowed: false; error: PurchaseError };
+
+/**
+ * Сколько мин разминирование обязано оставить (правила 1.18): без мин ход —
+ * обычный «Алиас», а игра про мины. Не баланс, а форма правила, поэтому здесь,
+ * а не в GameConfig.
+ */
+const BOMBS_LEFT_AFTER_DISARM = 1;
 
 const refuse = <T>(error: PurchaseError): PurchaseResult<T> => ({ isAllowed: false, error });
 
@@ -342,6 +360,8 @@ export type DisarmInput = {
   round: number;
   /** §6 экран 2: не больше одного разминирования за ход. */
   hasDisarmed: boolean;
+  /** Сколько мин вписал соперник: пустой список снимать нечего (EXPL-08). */
+  bombCount: number;
 };
 
 /**
@@ -352,9 +372,17 @@ export type DisarmInput = {
  * повторять здесь цену, раунд и «одно за ход» значило бы завести второй
  * источник правил §9 в экране.
  */
-export const canDisarm = ({ balance, round, hasDisarmed }: DisarmInput): PurchaseError | null => {
+export const canDisarm = ({
+  balance,
+  round,
+  hasDisarmed,
+  bombCount,
+}: DisarmInput): PurchaseError | null => {
   if (round < GameConfig.unlocksAtRound.disarm) return 'LOCKED_UNTIL_ROUND';
   if (hasDisarmed) return 'ALREADY_DISARMED';
+  // Раньше очков: без мин экран говорит «нечего», а не «не хватает» (EXPL-08).
+  if (bombCount === 0) return 'NOTHING_TO_DISARM';
+  if (bombCount <= BOMBS_LEFT_AFTER_DISARM) return 'LAST_BOMB';
   if (GameConfig.disarmPrice > balance) return 'NOT_ENOUGH_POINTS';
 
   return null;
@@ -364,12 +392,9 @@ export const canDisarm = ({ balance, round, hasDisarmed }: DisarmInput): Purchas
  * §6 экран 2, §9: разминирование покупает объясняющая команда, с 4-го раунда.
  * Живёт здесь, а не в автомате хода: проверки те же, что у остальных покупок.
  */
-export const buyDisarm = ({
-  balance,
-  round,
-  hasDisarmed,
-}: DisarmInput): PurchaseResult<SimplePurchase> => {
-  const blocked = canDisarm({ balance, round, hasDisarmed });
+export const buyDisarm = (input: DisarmInput): PurchaseResult<SimplePurchase> => {
+  const { balance } = input;
+  const blocked = canDisarm(input);
 
   if (blocked !== null) return refuse(blocked);
 

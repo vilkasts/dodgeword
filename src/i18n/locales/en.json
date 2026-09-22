@@ -14,7 +14,15 @@
       "close": "Close",
       "soon": "Purchases are coming in the next update."
     },
-    "appName": "Dodgeword!"
+    "appName": "Dodgeword!",
+    "packExhausted": {
+      "title": "Out of words",
+      "note": "Every word in «{{pack}}» has been played. Start the pack over — or unlock the other packs.",
+      "noteUnlocked": "Every word in «{{pack}}» has been played. Start it over, or pick another pack before the next game.",
+      "reset": "Start the pack over",
+      "unlock": "Unlock all packs",
+      "close": "Close"
+    }
   },
   "main": {
     "tagline": "One wrong word and — boom! 💥 no hard feelings",
@@ -248,9 +256,14 @@
     },
     "disarm": {
       "label": "Disarming",
-      "note": "One mine goes — which one is up to chance.",
-      "button": "Clear one mine for {{price}}",
-      "removed": "Mine cleared: {{word}}"
+      "note": "Tap the mine you want gone, then the button. What was written on it, you will never know.",
+      "pick": "Pick a mine first",
+      "button": "Clear mine #{{number}} for {{price}}",
+      "notEnough": "Not enough points: {{price}} needed",
+      "empty": "Nothing to disarm: the rivals set no mines at all.",
+      "last": "They have just one sorry little mine — have mercy, it stays.",
+      "mine": "Mine #{{number}}",
+      "removed": "Mine #{{number}} cleared"
     }
   },
   "judge": {
@@ -269,16 +282,9 @@
     "bombWordsLabelIdle": "Your mines — the words show up at the start",
     "timeoutConfirm": {
       "title": "Time is up. Did they get it?",
-      "note": "If the word was said on the last second, it counts. If not, just close this.",
+      "note": "If the word was said in the very last second, it counts.",
       "confirm": "Yes, they did",
-      "close": "Close"
-    },
-    "guessConfirm": {
-      "title": "Really guessed it?",
-      "note": "The turn ends and the word counts. The timer keeps running meanwhile.",
-      "confirm": "Yes, they got it",
-      "decline": "No, keep playing",
-      "close": "Close"
+      "decline": "No, time ran out"
     }
   },
   "result": {
@@ -387,7 +393,6 @@
     "coinHint": "Flip a coin to see who goes first",
     "coinResult": "“{{team}}” go first",
     "start": "May the best team win!",
-    "packExhausted": "The pack has no unused words left — reset it in the settings.",
     "difficultyLabel": "WORD DIFFICULTY"
   },
   "quit": {

@@ -16,6 +16,8 @@ export type JudgeBombWord = {
   word: string;
   isBlasting: boolean;
   isHit: boolean;
+  /** Снята разминированием (правила 1.18): после старта серая и не нажимается. */
+  isDisarmed: boolean;
 };
 
 type JudgeScreenProps = {
@@ -175,26 +177,37 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
                   className="flex-row items-center gap-9"
                   key={row.map((bomb) => bomb.word).join('|')}
                 >
-                  {row.map((bomb) => (
-                    <Pressable
-                      accessibilityRole="button"
-                      className="shrink"
-                      disabled={bomb.isHit || bomb.isBlasting}
-                      key={bomb.word}
-                      testID={`judge.bomb-${bombWords.indexOf(bomb) + 1}`}
-                      // До старта любое касание плёнки запускает ход, и только
-                      // потом мина становится миной (§6 экран 3).
-                      onPress={() => (isRunning ? onHitBomb(bomb.word) : onStart())}
-                    >
-                      <MinePlate
-                        isBlasting={bomb.isBlasting}
-                        isSpent={bomb.isHit}
-                        isVeiled={!isRunning}
-                        label={bomb.word}
-                        variant="tile"
-                      />
-                    </Pressable>
-                  ))}
+                  {row.map((bomb) => {
+                    // Номер мины тот же, что видел объясняющий: список полный,
+                    // снятая стоит на своём месте (TRAP-09, правила 1.18).
+                    const number = bombWords.indexOf(bomb) + 1;
+                    // До старта снятая неотличима от остальных: серый контур
+                    // под плёнкой выдал бы само разминирование (JUDGE-01).
+                    const isDisarmedShown = bomb.isDisarmed && isRunning;
+
+                    return (
+                      <Pressable
+                        accessibilityRole="button"
+                        className="shrink"
+                        disabled={bomb.isHit || bomb.isBlasting || isDisarmedShown}
+                        key={bomb.word}
+                        testID={`judge.bomb-${number}`}
+                        // До старта любое касание плёнки запускает ход, и только
+                        // потом мина становится миной (§6 экран 3).
+                        onPress={() => (isRunning ? onHitBomb(bomb.word) : onStart())}
+                      >
+                        {/* Снятая после старта выглядит как сработавшая: для
+                            судьи обе значат «больше не стреляет». */}
+                        <MinePlate
+                          isBlasting={bomb.isBlasting}
+                          isSpent={bomb.isHit || isDisarmedShown}
+                          isVeiled={!isRunning}
+                          label={bomb.word}
+                          variant="tile"
+                        />
+                      </Pressable>
+                    );
+                  })}
                 </View>
               ))}
             </View>

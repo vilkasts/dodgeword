@@ -6,6 +6,7 @@ import { BackHandler, Text, View } from 'react-native';
 import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
 import { JudgeStep } from '@/components/game/judge-step';
+import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
 import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { ResultStep } from '@/components/game/result-step';
 import { RoundBanner } from '@/components/game/round-banner';
@@ -18,6 +19,7 @@ import {
   GameConfig,
   isFirstTurnOfRound,
   planNextTurn,
+  activeBombWords,
   roundUnlock,
   teamDisplayName,
   turnDeadlineAt,
@@ -25,6 +27,7 @@ import {
 import type { Turn } from '@/game';
 import { silenceMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
+import { useWordPacks } from '@/hooks/use-word-packs';
 import { useGameStore } from '@/store/game-store';
 
 /**
@@ -63,6 +66,20 @@ const GameScreen = () => {
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
+  const resetWordPack = useGameStore((state) => state.resetWordPack);
+  const isAddonUnlocked = useGameStore((state) => state.isAddonUnlocked);
+  const wordPacks = useWordPacks();
+
+  // WORDS-04: слова кончились на переходе к следующему ходу. Store в этом
+  // случае ничего не записывает — ход стоит на итогах, и после сброса набора
+  // тот же переход просто повторяется, без двойного начисления.
+  const [isPackExhausted, setPackExhausted] = useState(false);
+
+  const goNext = useCallback(async (): Promise<void> => {
+    const step = await nextTurn();
+
+    if (step === 'PACK_EXHAUSTED') setPackExhausted(true);
+  }, [nextTurn]);
 
   // Выход из партии — свойство маршрута, а не отдельного экрана хода: просят
   // о нём крестик, жест от края и аппаратная «назад», а окно одно на всех.
@@ -171,9 +188,9 @@ const GameScreen = () => {
         <ExplainerStep
           activeCurse={turn.activeCurse}
           balance={game.teamStates[turn.explainingTeam].balance}
-          bombWordCount={turn.bombWords.length}
+          bombWordCount={activeBombWords(turn.bombWords, turn.disarmedBombIndex).length}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
-          disarmedBombWord={turn.disarmedBombWord}
+          disarmedBombNumber={turn.disarmedBombIndex === null ? null : turn.disarmedBombIndex + 1}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           isRevealed={turn.revealedAt !== null}
@@ -183,7 +200,7 @@ const GameScreen = () => {
           trappingTeam={session.teams[turn.trappingTeam]}
           onChooseTempo={chooseTempo}
           // EXPL-05: отказы ловит сам store, кнопка к этому моменту уже неактивна.
-          onDisarm={() => void disarm()}
+          onDisarm={(index) => void disarm(index)}
           onQuit={askQuit}
           onReady={advance}
           onReveal={reveal}
@@ -212,6 +229,7 @@ const GameScreen = () => {
           activeCurse={turn.activeCurse}
           bombWords={turn.bombWords}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          disarmedBombIndex={turn.disarmedBombIndex}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           hitBombWords={isRunning ? turn.hitBombWords : []}
@@ -257,8 +275,22 @@ const GameScreen = () => {
           tempo={turn.tempo}
           trappingBalance={game.teamStates[turn.trappingTeam].balance}
           trappingTeam={session.teams[turn.trappingTeam]}
-          onNext={() => void nextTurn()}
+          onNext={() => void goNext()}
         />
+        {isPackExhausted && (
+          <PackExhaustedLayer
+            isAddonUnlocked={isAddonUnlocked}
+            packName={
+              wordPacks.find((pack) => pack.id === session.wordPackId)?.name ?? session.wordPackId
+            }
+            testID="game.pack-exhausted"
+            onClose={() => setPackExhausted(false)}
+            onReset={() => {
+              setPackExhausted(false);
+              void resetWordPack(session.wordPackId).then(goNext);
+            }}
+          />
+        )}
         {bannerLayer}
         {quitLayer}
       </>

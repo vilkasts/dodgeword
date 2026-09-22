@@ -1,10 +1,11 @@
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Text, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { AddonOffer } from '@/components/ui/addon-offer';
+import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
+import { ADDON_ITEMS, AddonOffer } from '@/components/ui/addon-offer';
 import { CoinButton } from '@/components/setup/coin-button';
 import { ModeCard } from '@/components/setup/mode-card';
 import { BackButton } from '@/components/ui/back-button';
@@ -34,8 +35,6 @@ const MODE_CHIPS: Record<GameMode, 'success' | 'default' | 'accent'> = {
   NORMAL: 'default',
   HARDCORE: 'accent',
 };
-/** Что входит в дополнение — порядок строк в предложении (§14.1). */
-const ADDON_ITEMS = ['packs', 'hard', 'traps'] as const;
 /** Крен выбранной карточки чередуется: первая влево, вторая вправо, третья влево. */
 const EVEN = 2;
 /** «Микс» — это отсутствие фильтра, он же значение по умолчанию. */
@@ -59,6 +58,7 @@ const ModeScreen = () => {
   const startGame = useGameStore((state) => state.startGame);
   const isAddonUnlocked = useGameStore((state) => state.isAddonUnlocked);
   const resetCoin = useGameStore((state) => state.resetCoin);
+  const resetWordPack = useGameStore((state) => state.resetWordPack);
 
   const { tap } = useHaptics();
 
@@ -217,15 +217,6 @@ const ModeScreen = () => {
               : t('coinHint')}
           </Animated.Text>
 
-          {isPackExhausted && (
-            <Text
-              className="text-center font-body-bold text-body-sm text-tomato-deep"
-              testID="setup.pack-exhausted"
-            >
-              {t('packExhausted')}
-            </Text>
-          )}
-
           <CoinButton
             isDisabled={isFlipping}
             label={isCoinSettled ? t('start') : t('coin')}
@@ -235,6 +226,23 @@ const ModeScreen = () => {
             onSettled={onSettled}
           />
         </View>
+
+        {/* WORDS-04: партия не начнётся без слова. Крестик оставляет на экране —
+            здесь же можно выбрать другой набор. */}
+        {isPackExhausted && (
+          <PackExhaustedLayer
+            isAddonUnlocked={isAddonUnlocked}
+            packName={
+              wordPacks.find((pack) => pack.id === setup.wordPackId)?.name ?? setup.wordPackId
+            }
+            testID="setup.pack-exhausted"
+            onClose={() => setIsPackExhausted(false)}
+            onReset={() => {
+              setIsPackExhausted(false);
+              void resetWordPack(setup.wordPackId).then(onStart);
+            }}
+          />
+        )}
 
         {isOfferShown && (
           <AddonOffer

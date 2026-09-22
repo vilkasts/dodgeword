@@ -20,8 +20,10 @@ type JudgeStepProps = {
   /** Темп, который выбрал объясняющий: от него длительность хода. */
   tempo: Tempo;
   targetWord: string;
-  /** Мины без снятой разминированием — её вычеркнул автомат хода (§6). */
+  /** Все вписанные мины по порядку — снятая разминированием тоже (правила 1.18). */
   bombWords: readonly string[];
+  /** Индекс снятой мины в `bombWords`; null — не разминировали. */
+  disarmedBombIndex: number | null;
   /** §8, EASY: уже сработавшие мины; в остальных режимах список всегда пуст. */
   hitBombWords: readonly string[];
   activeCurse: ActiveCurse | null;
@@ -51,6 +53,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   tempo,
   targetWord,
   bombWords,
+  disarmedBombIndex,
   hitBombWords,
   activeCurse,
   isRunning,
@@ -72,8 +75,6 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   const { remainingSec, isExpired } = useTimer({ deadlineAt });
   /** Мина, которая сейчас рвётся: экран придерживает исход на время анимации. */
   const [blastingWord, setBlastingWord] = useState<string | null>(null);
-  /** Судья нажал «Угадали!» и отвечает на переспрос (§6 экран 3). */
-  const [isGuessAsked, setGuessAsked] = useState(false);
   const blastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -100,8 +101,9 @@ export const JudgeStep: FC<JudgeStepProps> = ({
     explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer);
   // До старта полоса стоит полной: место под таймер занято, но отсчёта нет.
   const totalSec = GameConfig.tempo[tempo].durationSec;
-  const bombs: readonly JudgeBombWord[] = bombWords.map((word) => ({
+  const bombs: readonly JudgeBombWord[] = bombWords.map((word, index) => ({
     word,
+    isDisarmed: index === disarmedBombIndex,
     isBlasting: word === blastingWord,
     // В EASY мина тухнет по факту подрыва, в остальных режимах ход к этому
     // моменту уже кончился — потухшей её увидит разве что кадр перехода.
@@ -140,7 +142,9 @@ export const JudgeStep: FC<JudgeStepProps> = ({
       })}
       timer={{ remainingSec: deadlineAt === null ? totalSec : remainingSec, totalSec }}
       wordLabel={t('wordLabel')}
-      onGuessed={() => setGuessAsked(true)}
+      // «Угадали!» без переспроса (правила 1.18): кнопку жмут, когда в
+      // комнате уже кричат, и окно в этот момент читалось как тормоз.
+      onGuessed={onGuessed}
       onHitBomb={onBombPress}
       onQuit={onQuit}
       onStart={onStart}
@@ -151,27 +155,15 @@ export const JudgeStep: FC<JudgeStepProps> = ({
     <>
       {screen}
 
-      {isGuessAsked && (
+      {/* Вопрос последней секунды: слово названо, а палец не успел. Оба ответа
+          решают исход хода, поэтому окно не закрывается молча — ни крестика, ни
+          касания мимо (правила 1.18): «нет» сказано кнопкой, а не жестом. */}
+      {isExpired && blastingWord === null && (
         <ConfirmDialog
-          closeLabel={t('guessConfirm.close')}
-          confirmLabel={t('guessConfirm.confirm')}
-          declineLabel={t('guessConfirm.decline')}
-          note={t('guessConfirm.note')}
-          testID="judge.guessed-dialog"
-          title={t('guessConfirm.title')}
-          onClose={() => setGuessAsked(false)}
-          onConfirm={onGuessed}
-        />
-      )}
-
-      {/* Вопрос последней секунды: слово названо, а палец не успел. Молчание —
-          это TIMEOUT, то есть ровно то, что и было бы без вопроса. Пока открыт
-          переспрос «Точно угадали?», этот вопрос не лезет поверх: ответ «нет»
-          сам приведёт к нему следующим кадром. */}
-      {isExpired && blastingWord === null && !isGuessAsked && (
-        <ConfirmDialog
-          closeLabel={t('timeoutConfirm.close')}
+          closeLabel={t('timeoutConfirm.decline')}
           confirmLabel={t('timeoutConfirm.confirm')}
+          declineLabel={t('timeoutConfirm.decline')}
+          isDismissible={false}
           note={t('timeoutConfirm.note')}
           testID="judge.timeout-dialog"
           title={t('timeoutConfirm.title')}
