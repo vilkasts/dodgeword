@@ -83,10 +83,18 @@ src/game             → nothing platform-specific
 
 The following names must not be used anywhere for anything: not in the app name or UI texts, not in docs or commits, not in identifiers — variables, types, files, i18n keys. Use synonyms instead.
 
-- **Any trap + word combination in one identifier or name**: Trapwords is a Czech Games Edition mark; Tripwords, Wordtrap, Traptalk and other variations are dangerously close (trademark law cares about likelihood of confusion, and the genre is the same). The word `trap` by itself is fine (`traps.ts`, `hitTrapIndex`, `TRAP_SETUP`); it's the combination that's banned. Hence the domain term is `bombWord`/`BOMB_HIT`, not "trap word".
+- **Any trap + word combination in one identifier or name**: Trapwords is a Czech Games Edition mark; Tripwords, Wordtrap, Traptalk and other variations are dangerously close (trademark law cares about likelihood of confusion, and the genre is the same). The word `trap` by itself is not a trademark problem (`traps.ts`, `TRAP_SETUP` exist), but it is being retired in favour of `mine` — see "Vocabulary" below; it's the trap + word combination that's banned outright. Hence the domain term is `bombWord`/`BOMB_HIT`, not "trap word".
 - **Names taken by other games and studios**: Mouth Trap, Word Mines, Loose Lips, Booby Trap, Pitfall, Tripwire, Blurt!, Don't Say It.
+- **Curse, in any language and any form** — «проклятие», «проклятье», `curse`, `Curse*`: the word belongs to another game. The shop card is a **пакость** (`prank`: `Prank`, `PrankId`, `prankTier`, `prankOffer`, `PrankCard`), in English UI text a "prank".
 
 Need a new term from this zone — pick a neutral synonym; when in doubt, ask the user.
+
+### Vocabulary: pranks and mines (decided 2026-09-23)
+
+- **Пакость, not проклятие / усложнение** — `prank`, never `curse`. «Усложнение» is the old neutral name in the rules; the player-facing word is «пакость».
+- **Мина, not ловушка** — in UI texts, docs and new identifiers: `mine` (`MINE_SETUP`, `miningTeam`, `minesPerRound`, `extraMines`, `mines.ts`). The screens already speak of mines (horned plates, «Мины готовы»), and the word «ловушка» is being retired.
+- **Except next to "word"**: `bombWord` and `BOMB_HIT` stay as they are — `mineWord` would be the forbidden "Word Mines", just as `trapWord` is Trapwords.
+- The existing `curse*`/`trap*` names in code and docs are renamed by plan item **6.8** (rules → domain → screens → mockups). Until it lands, **new code adds no fresh `curse`/`trap` names**: a new identifier in this zone is written with `prank`/`mine` from the start, and the rename catches up with the old ones.
 
 ## Rules no tool can catch
 
