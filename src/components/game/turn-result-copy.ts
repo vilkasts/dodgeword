@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import type { CatMood } from '@/components/ui/cat';
-import type { TurnResultTone } from '@/components/game/turn-result-screen';
+import type { TurnResultProp, TurnResultTone } from '@/components/game/turn-result-screen';
 import type { TurnOutcome } from '@/game';
 
 /** Факты хода, из которых складывается приговор (§8 уже посчитан правилами). */
@@ -24,6 +24,7 @@ export type TurnResultFacts = {
 export type TurnResultCopy = {
   tone: TurnResultTone;
   catMood: CatMood;
+  prop: TurnResultProp | null;
   headline: string;
   verdict: string;
   explainingNote: string;
@@ -41,6 +42,7 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
     return {
       tone: 'success',
       catMood: 'happy',
+      prop: null,
       headline: t('guessed.headline'),
       verdict: t('guessed.verdict', {
         word: facts.targetWord,
@@ -55,11 +57,26 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
     };
   }
 
-  // BOMB_HIT. `TIMEOUT` сюда не доходит: хаб держит его на заглушке, пока у
-  // него нет своего тона и приговора (пункт плана 6.7.3).
+  if (facts.outcome === 'TIMEOUT') {
+    return {
+      // Томатный, как подрыв: это цвет таймеров. Отличает исход кот-опоздун
+      // и звенящий будильник, а не оттенок подложки.
+      tone: 'danger',
+      catMood: 'late',
+      prop: 'alarm-clock',
+      headline: t('timeout.headline'),
+      verdict: t('timeout.verdict', { word: facts.targetWord }),
+      explainingNote: t('timeout.explainingNote'),
+      // В EASY до истечения могли сработать мины (§8) — подпись объясняет плюс.
+      trappingNote:
+        facts.pointsTrapping > 0 ? t('timeout.trappingPaid') : t('timeout.trappingNote'),
+    };
+  }
+
   return {
     tone: 'danger',
     catMood: 'scared',
+    prop: null,
     headline: t('bombHit.headline'),
     verdict:
       facts.hitBombWord === null

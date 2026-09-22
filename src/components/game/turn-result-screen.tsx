@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
+import { AlarmClock } from '@/components/ui/alarm-clock';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Cat } from '@/components/ui/cat';
@@ -22,16 +23,22 @@ export type TurnResultRow = {
 };
 
 /**
- * Тон исхода (§8): подрыв — опасность, угадали — успех, время вышло —
- * нейтрально. Тон один на весь экран: он красит подложку и возглас разом,
- * поэтому «зелёный экран с томатной надписью» не собрать по недосмотру.
+ * Тон исхода (§8): подрыв и истёкшее время — опасность (томатный — цвет мин
+ * и таймеров), угадали — успех. Тон один на весь экран: он красит подложку
+ * и возглас разом, поэтому «зелёный экран с томатной надписью» не собрать
+ * по недосмотру.
  */
-export type TurnResultTone = 'danger' | 'success' | 'neutral';
+export type TurnResultTone = 'danger' | 'success';
+
+/** Реквизит рядом с котом: то, что сделало исход, — звенящий будильник. */
+export type TurnResultProp = 'alarm-clock';
 
 type TurnResultScreenProps = {
   tone: TurnResultTone;
-  /** Своя картинка у каждого исхода: ошарашенный кот, довольный, спокойный. */
+  /** Своя картинка у каждого исхода: ошарашенный кот, довольный, опоздавший. */
   catMood: CatMood;
+  /** Реквизит рядом с котом; null — кот справляется сам. */
+  prop: TurnResultProp | null;
   /** «БАБАХ!» — крупный возглас исхода. */
   headline: string;
   /** Строка-приговор: кто и на чём подорвался или какое слово взяли. */
@@ -42,17 +49,16 @@ type TurnResultScreenProps = {
 };
 
 const CAT_SIZE = 140;
+const PROP_SIZE = 64;
 
 const screenToneByTone: Record<TurnResultTone, ScreenTone> = {
   danger: 'blast',
   success: 'leaf-bg',
-  neutral: 'butter',
 };
 // Только цвет: рантайм-классы NativeWind (наклон) у живого узла не меняем.
 const headlineColorByTone: Record<TurnResultTone, string> = {
   danger: 'text-tomato-deep',
   success: 'text-leaf-deep',
-  neutral: 'text-ink',
 };
 
 /**
@@ -60,12 +66,14 @@ const headlineColorByTone: Record<TurnResultTone, string> = {
  * приговор, карточка счёта и кнопка «дальше». Различаются только тон,
  * картинка и тексты, а это данные, а не второй экран.
  *
- * У исхода есть цвет, и он тот же, что у мин и таймеров: томатный — подрыв,
- * зелёный — взятое слово, нейтральный — ничья со временем.
+ * У исхода есть цвет, и он тот же, что у мин и таймеров: томатный — подрыв
+ * и истёкшее время, зелёный — взятое слово. Два томатных исхода различает
+ * кот и реквизит, а не оттенок.
  */
 export const TurnResultScreen: FC<TurnResultScreenProps> = ({
   tone,
   catMood,
+  prop,
   headline,
   verdict,
   rows,
@@ -75,7 +83,16 @@ export const TurnResultScreen: FC<TurnResultScreenProps> = ({
   <Screen testID="result" tone={screenToneByTone[tone]}>
     <View className="flex-1 gap-4">
       <View className="items-center gap-2.5 pt-6">
-        <Cat fill="butter" mood={catMood} size={CAT_SIZE} />
+        <View>
+          <Cat fill="butter" mood={catMood} size={CAT_SIZE} />
+          {/* Реквизит висит сбоку от кота и в раскладке не участвует: кот
+              остаётся по центру экрана, как у остальных исходов. */}
+          {prop === 'alarm-clock' && (
+            <View className="absolute -right-14 top-0" testID="result.prop-alarm">
+              <AlarmClock size={PROP_SIZE} />
+            </View>
+          )}
+        </View>
 
         {/* Наклон постоянный: класс трансформации у смонтированного узла
             менять нельзя, а этот возглас живёт до конца экрана. Цвет —

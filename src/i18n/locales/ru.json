@@ -294,6 +294,13 @@
       "explainingNote": "слово не засчитано, увы",
       "trappingNote": "мина сработала — премия!"
     },
+    "timeout": {
+      "headline": "ДЗЫНЬ!",
+      "verdict": "Слово «{{word}}» так и не прозвучало. Часики-то тикали.",
+      "explainingNote": "не успели — слово сгорело",
+      "trappingNote": "мины не пригодились",
+      "trappingPaid": "мины сработали — премия!"
+    },
     "guessed": {
       "headline": "ЕСТЬ!",
       "verdict": "Слово «{{word}}» взято. Темп «{{tempo}}» — плюс {{points}}.",

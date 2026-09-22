@@ -294,6 +294,13 @@
       "explainingNote": "the word does not count, alas",
       "trappingNote": "the mine paid off — bonus!"
     },
+    "timeout": {
+      "headline": "RRRING!",
+      "verdict": "«{{word}}» was never said. The clock was ticking.",
+      "explainingNote": "too slow — the word is gone",
+      "trappingNote": "the mines went unused",
+      "trappingPaid": "the mines paid off — bonus!"
+    },
     "guessed": {
       "headline": "GOT IT!",
       "verdict": "The word «{{word}}» is taken. Tempo «{{tempo}}» — plus {{points}}.",
