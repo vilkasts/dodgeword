@@ -7,9 +7,9 @@ import { CAT_COLORS, SVG_COLORS } from './svg-colors';
  * Эмоции кота — слоты из DESIGN.md «Кот-маскот»: подмигивает (логотип),
  * закрыл глаза лапами (заслонка — «не подглядываю»), смотрит в оба (демка),
  * испугался (демка, момент, когда слово прошло впритирку) и стреляет глазами
- * влево-вправо (демка, пауза на изломе тропы).
+ * влево-вправо (демка, пауза на изломе тропы) и радуется (итог «угадали»).
  */
-type CatMood = 'wink' | 'covered' | 'open' | 'scared' | 'look-left' | 'look-right';
+export type CatMood = 'wink' | 'covered' | 'open' | 'scared' | 'look-left' | 'look-right' | 'happy';
 /** Заливка морды: на медовой заслонке белый кот выглядит вырезанным из другого экрана. */
 type CatFill = 'card' | 'butter';
 
@@ -36,6 +36,10 @@ const MOUTH_WINK = 'M29 43 q3 3 6 0';
 const EYE_OPEN_LEFT = { cx: 26, cy: '34', r: '1.8' };
 // Насколько зрачки уезжают в сторону, когда кот озирается.
 const EYE_DART = 0.7;
+// Радость: зажмурены оба глаза — правый зеркалит дугу подмигивания, — а рот
+// шире и глубже обычного. Одним вторым глазом от логотипа не отличиться.
+const EYE_HAPPY_RIGHT = 'M38 35 q3 3 6 0';
+const MOUTH_HAPPY = 'M27 43 q5 4 10 0';
 // Испуг: глаза остаются открытыми, а рот становится закрашенным кружком «о».
 const MOUTH_SCARED = { cx: '32', cy: '45', r: '2.6' };
 const WHISKER_LEFT = 'M10 38 L20 40';
@@ -53,15 +57,17 @@ const EYE_SHIFT: Record<CatMood, number> = {
   covered: 0,
   open: 0,
   scared: 0,
+  happy: 0,
   'look-left': -EYE_DART,
   'look-right': EYE_DART,
 };
 
 export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 'card' }) => {
   const fillColor = SVG_COLORS[fill];
-  // Подмигивает только логотип; всем остальным настроениям открыты оба глаза,
-  // разница лишь в смещении зрачков.
-  const bothEyesOpen = mood !== 'wink';
+  const isHappy = mood === 'happy';
+  // Зрачки рисуются всем, кроме двух «зажмуренных» настроений: у логотипа
+  // закрыт один глаз, у радости — оба; у остальных разница лишь в смещении.
+  const bothEyesOpen = mood !== 'wink' && !isHappy;
   const eyeShift = EYE_SHIFT[mood];
 
   return (
@@ -103,12 +109,16 @@ export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 
           ) : (
             <Path d={EYE_WINK} />
           )}
-          <Circle
-            cx={EYE_OPEN.cx + eyeShift}
-            cy={EYE_OPEN.cy}
-            fill={SVG_COLORS.ink}
-            r={EYE_OPEN.r}
-          />
+          {isHappy ? (
+            <Path d={EYE_HAPPY_RIGHT} />
+          ) : (
+            <Circle
+              cx={EYE_OPEN.cx + eyeShift}
+              cy={EYE_OPEN.cy}
+              fill={SVG_COLORS.ink}
+              r={EYE_OPEN.r}
+            />
+          )}
           {mood === 'scared' ? (
             <Circle
               cx={MOUTH_SCARED.cx}
@@ -117,7 +127,7 @@ export const Cat: FC<CatProps> = ({ size = VIEW_BOX_SIZE, mood = 'wink', fill = 
               r={MOUTH_SCARED.r}
             />
           ) : (
-            <Path d={MOUTH_WINK} />
+            <Path d={isHappy ? MOUTH_HAPPY : MOUTH_WINK} />
           )}
           <Path d={WHISKER_LEFT} />
           <Path d={WHISKER_RIGHT} />

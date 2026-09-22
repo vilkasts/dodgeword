@@ -4,7 +4,9 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Cat } from '@/components/ui/cat';
+import type { CatMood } from '@/components/ui/cat';
 import { Screen } from '@/components/ui/screen';
+import type { ScreenTone } from '@/components/ui/screen';
 
 /** Строка счёта одной команды: кто, что с ней случилось и сколько теперь. */
 export type TurnResultRow = {
@@ -19,10 +21,20 @@ export type TurnResultRow = {
   testID: string;
 };
 
+/**
+ * Тон исхода (§8): подрыв — опасность, угадали — успех, время вышло —
+ * нейтрально. Тон один на весь экран: он красит подложку и возглас разом,
+ * поэтому «зелёный экран с томатной надписью» не собрать по недосмотру.
+ */
+export type TurnResultTone = 'danger' | 'success' | 'neutral';
+
 type TurnResultScreenProps = {
+  tone: TurnResultTone;
+  /** Своя картинка у каждого исхода: ошарашенный кот, довольный, спокойный. */
+  catMood: CatMood;
   /** «БАБАХ!» — крупный возглас исхода. */
   headline: string;
-  /** Строка-приговор: кто и на чём подорвался. */
+  /** Строка-приговор: кто и на чём подорвался или какое слово взяли. */
   verdict: string;
   rows: readonly TurnResultRow[];
   nextLabel: string;
@@ -31,29 +43,49 @@ type TurnResultScreenProps = {
 
 const CAT_SIZE = 140;
 
+const screenToneByTone: Record<TurnResultTone, ScreenTone> = {
+  danger: 'blast',
+  success: 'leaf-bg',
+  neutral: 'butter',
+};
+// Только цвет: рантайм-классы NativeWind (наклон) у живого узла не меняем.
+const headlineColorByTone: Record<TurnResultTone, string> = {
+  danger: 'text-tomato-deep',
+  success: 'text-leaf-deep',
+  neutral: 'text-ink',
+};
+
 /**
- * Итог хода — подрыв (§6 экран 4, SCORE-03).
+ * Итог хода (§6 экран 4): одна оболочка на все три исхода — кот, возглас,
+ * приговор, карточка счёта и кнопка «дальше». Различаются только тон,
+ * картинка и тексты, а это данные, а не второй экран.
  *
- * Экран целиком на подложке опасности: у исхода есть цвет, и он тот же, что у
- * мин и таймеров. Оболочка — кот, возглас, приговор, карточка счёта и кнопка
- * «дальше» — общая на все три исхода; меняются тон, картинка и тексты
- * (пункты плана 6.7.2 и 6.7.3).
+ * У исхода есть цвет, и он тот же, что у мин и таймеров: томатный — подрыв,
+ * зелёный — взятое слово, нейтральный — ничья со временем.
  */
 export const TurnResultScreen: FC<TurnResultScreenProps> = ({
+  tone,
+  catMood,
   headline,
   verdict,
   rows,
   nextLabel,
   onNext,
 }) => (
-  <Screen testID="result" tone="blast">
+  <Screen testID="result" tone={screenToneByTone[tone]}>
     <View className="flex-1 gap-4">
       <View className="items-center gap-2.5 pt-6">
-        <Cat fill="butter" mood="scared" size={CAT_SIZE} />
+        <Cat fill="butter" mood={catMood} size={CAT_SIZE} />
 
         {/* Наклон постоянный: класс трансформации у смонтированного узла
-            менять нельзя, а этот возглас живёт до конца экрана. */}
-        <Text className="-rotate-2 font-display text-display-lg text-tomato-deep">{headline}</Text>
+            менять нельзя, а этот возглас живёт до конца экрана. Цвет —
+            другое дело, его NativeWind переключает безопасно. */}
+        <Text
+          className={`-rotate-2 font-display text-display-lg ${headlineColorByTone[tone]}`}
+          testID="result.headline"
+        >
+          {headline}
+        </Text>
 
         <Card testID="result.verdict-card">
           <Text

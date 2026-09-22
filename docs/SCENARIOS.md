@@ -399,6 +399,7 @@
 
 - **Дано:** Киты 0, Совы 0; р1; исход `GUESSED`.
 - **Ожидается:** экран итогов: «Угадали!», Киты 0→**1**, Совы 0 (без изменений), анимация изменения, кнопка «Следующий ход».
+- **И экран:** та же оболочка, что у подрыва, но в зелёном ключе: подложка `leaf-bg`, довольный кот (зажмурены оба глаза), «ЕСТЬ!» дисплейным `leaf-deep` с тем же наклоном (`result.headline`), приговор называет слово и цену темпа — «Слово „пляж“ взято. Темп „Прогулка“ — плюс 1.» Подписи в карточке счёта: у объясняющих «слово взято — держите очки», у минирующих «мины не пригодились».
 
 ### SCORE-02. Угадали на быстрых темпах
 
@@ -424,6 +425,7 @@
   2. подрыв «вода»: Киты 0→0, Совы 3→4;
   3. угадали: Киты 0→**1** (слово засчитано несмотря на подрывы);
   4. итоговый экран: Киты 1, Совы 4.
+- **И подпись соперника:** экран зелёный (исход `GUESSED`), но у Сов на нём **плюс 2** — `pointsTrapping` в `RESULT` это итог всего хода, а не завершающего события. Строка обязана объяснить своё число, поэтому при ненулевой дельте подпись другая: «мины сработали — премия!» вместо «мины не пригодились».
 
 ### SCORE-06. Лёгкий режим: штраф при положительном балансе
 
@@ -756,7 +758,7 @@
 | Заслонка          | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                |
 | Объясняющий       | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.trap-count`, `explainer.trap-count`, `explainer.curse`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.btn-ready`                                                                                                                                                           |
 | Судья             | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.curse`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.guess-counter`, `judge.btn-miss`, `judge.timeout-dialog`                                                                                                                                                            |
-| Итог хода         | `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-trapping`, `result.btn-next`                                                                                                                                                                                                                                                                                      |
+| Итог хода         | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-trapping`, `result.btn-next`                                                                                                                                                                                                                                                                   |
 | Финал             | `final.score`, `final.btn-pick-<team>`                                                                                                                                                                                                                                                                                                                                                                                   |
 | Блиц              | `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.timer`, `blitz.score`                                                                                                                                                                                                                                                                                                                                        |
 | Настройки         | `settings.title`, `settings.btn-back`, `settings.btn-about`, `settings.language`, `settings.language-value`, `settings.language-ru`, `settings.language-en`, `settings.packs-card`, `settings.pack-<id>`, `settings.btn-reset-pack-<id>`, `settings.reset-pack-dialog`, `settings.addon-offer`, `settings.btn-how-to-play`                                                                                               |

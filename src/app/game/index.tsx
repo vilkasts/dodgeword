@@ -237,11 +237,12 @@ const GameScreen = () => {
     game !== null &&
     turn !== null &&
     turn.state === 'RESULT' &&
-    turn.outcome === 'BOMB_HIT'
+    turn.outcome !== 'TIMEOUT'
   ) {
     // §8: числа посчитаны правилами в момент события — экран их только показывает.
-    // Два других исхода ждут своих экранов (пункты плана 6.7.2 и 6.7.3): у
-    // каждого свой тон, и рисовать их подрывом было бы враньём.
+    // Подрыв и «угадали» рисует один экран: у исхода свой тон, кот и тексты,
+    // но это данные, а не второй экран. `TIMEOUT` ждёт своего тона (пункт
+    // плана 6.7.3) — до тех пор он уходит в заглушку внизу.
     const explaining = session.teams[turn.explainingTeam];
     const plan = planNextTurn(game, session.teams);
 
@@ -256,8 +257,11 @@ const GameScreen = () => {
           nextTeamName={
             plan === null ? null : teamDisplayName(teamNames, session.teams[plan.explainingTeam])
           }
+          outcome={turn.outcome}
           pointsExplaining={turn.pointsExplaining}
           pointsTrapping={turn.pointsTrapping}
+          targetWord={turn.targetWord}
+          tempo={turn.tempo}
           trappingBalance={game.teamStates[turn.trappingTeam].balance}
           trappingTeam={session.teams[turn.trappingTeam]}
           onNext={() => void nextTurn()}
@@ -305,7 +309,7 @@ const GameScreen = () => {
     );
   }
 
-  // Остальные исходы итога — пункты 6.7.2 и 6.7.3 плана. Заглушка держит
+  // Итог по истёкшему времени — пункт 6.7.3 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>

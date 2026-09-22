@@ -293,6 +293,13 @@
       "verdictUnknown": "Мина сработала. Бывает.",
       "explainingNote": "слово не засчитано, увы",
       "trappingNote": "мина сработала — премия!"
+    },
+    "guessed": {
+      "headline": "ЕСТЬ!",
+      "verdict": "Слово «{{word}}» взято. Темп «{{tempo}}» — плюс {{points}}.",
+      "explainingNote": "слово взято — держите очки",
+      "trappingNote": "мины не пригодились",
+      "trappingPaid": "мины сработали — премия!"
     }
   },
   "final": {},

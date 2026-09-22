@@ -293,6 +293,13 @@
       "verdictUnknown": "A mine went off. It happens.",
       "explainingNote": "the word does not count, alas",
       "trappingNote": "the mine paid off — bonus!"
+    },
+    "guessed": {
+      "headline": "GOT IT!",
+      "verdict": "The word «{{word}}» is taken. Tempo «{{tempo}}» — plus {{points}}.",
+      "explainingNote": "the word counts — points are yours",
+      "trappingNote": "the mines went unused",
+      "trappingPaid": "the mines paid off — bonus!"
     }
   },
   "final": {},
