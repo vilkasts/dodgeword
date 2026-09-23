@@ -404,10 +404,8 @@
       "HARD": "Hard",
       "MIX": "Mix"
     },
-    "coin": "Flip",
-    "coinHint": "Flip a coin to see who goes first",
+    "coin": "Who goes first?",
     "coinResult": "“{{team}}” go first",
-    "start": "May the best team win!",
     "difficultyLabel": "WORD DIFFICULTY"
   },
   "quit": {

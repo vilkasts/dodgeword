@@ -36,9 +36,9 @@ const SPECK_LAYERS = Array.from({ length: LAYER_COUNT }, () =>
   Array.from({ length: SPECKS_PER_LAYER }, createSpeck),
 );
 
-type SpeckLayerProps = { specks: Speck[]; delayMs: number };
+type SpeckLayerProps = { specks: Speck[]; delayMs: number; speckClass: string };
 
-const SpeckLayer: FC<SpeckLayerProps> = ({ specks, delayMs }) => {
+const SpeckLayer: FC<SpeckLayerProps> = ({ specks, delayMs, speckClass }) => {
   const phase = useSharedValue(0);
   const layerStyle = useAnimatedStyle(() => ({
     opacity: SPECK_DIM_OPACITY + (1 - SPECK_DIM_OPACITY) * phase.get(),
@@ -55,7 +55,7 @@ const SpeckLayer: FC<SpeckLayerProps> = ({ specks, delayMs }) => {
     <Animated.View className="absolute inset-0" style={layerStyle}>
       {specks.map((speck) => (
         <View
-          className="absolute rounded-full bg-card"
+          className={`absolute rounded-full ${speckClass}`}
           key={`${speck.left}-${speck.top}`}
           style={{ left: speck.left, top: speck.top, width: speck.size, height: speck.size }}
         />
@@ -65,8 +65,9 @@ const SpeckLayer: FC<SpeckLayerProps> = ({ specks, delayMs }) => {
 };
 
 /**
- * Тон плёнки: `fog` — «никакой» серый на карточках-секретах, `mine` — томатный
- * на самих минах. Второй нужен потому, что мина и без слова обязана читаться
+ * Тон плёнки: `fog` — «никакой» серый на карточках-секретах, `mine` — розовый
+ * в тон самой мине, с томатной рябью (просьба пользователя 2026-09-23: чистый
+ * томатный кричал громче мин под ним). Второй нужен потому, что мина и без слова обязана читаться
  * миной: серая плашка поверх неё выглядела бы поломкой, а не секретом.
  */
 type SpoilerTone = 'fog' | 'mine';
@@ -79,6 +80,12 @@ type SpoilerVeilProps = {
 
 const surfaceByTone: Record<SpoilerTone, string> = {
   fog: 'bg-fog',
+  mine: 'bg-blast-veil',
+};
+
+// Белая рябь на розовом не видна — на мине она томатная.
+const speckByTone: Record<SpoilerTone, string> = {
+  fog: 'bg-card',
   mine: 'bg-tomato',
 };
 
@@ -102,6 +109,7 @@ export const SpoilerVeil: FC<SpoilerVeilProps> = ({ tone = 'fog', isFull = false
       <SpeckLayer
         delayMs={(index * TWINKLE_MS) / LAYER_COUNT}
         key={specks[0]?.left ?? index}
+        speckClass={speckByTone[tone]}
         specks={specks}
       />
     ))}

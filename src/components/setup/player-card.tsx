@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { DragHandleIcon } from '@/components/ui/drag-handle-icon';
 import { UndoIcon } from '@/components/ui/undo-icon';
 
 type PlayerCardProps = {
@@ -22,6 +23,7 @@ type PlayerCardProps = {
   testID: string;
   nameTestID: string;
   resetTestID: string;
+  handleTestID: string;
 };
 
 const NUMBER_SIGN = '№';
@@ -43,9 +45,16 @@ export const PlayerCard: FC<PlayerCardProps> = ({
   testID,
   nameTestID,
   resetTestID,
+  handleTestID,
 }) => (
   <Card testID={testID}>
     <View className="flex-row items-center gap-3.5">
+      {/* «≡» — подсказка, что карточку тянут долгим нажатием, как поля мин;
+          ручкой он не служит, тянется вся карточка. */}
+      <View className="shrink-0" testID={handleTestID}>
+        <DragHandleIcon />
+      </View>
+
       <View className="h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink">
         <Text className="font-display text-body-lg text-butter">
           {NUMBER_SIGN}

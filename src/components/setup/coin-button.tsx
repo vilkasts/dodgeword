@@ -32,6 +32,7 @@ const SPIN_EASING = Easing.inOut(Easing.cubic);
 const PERSPECTIVE = 800;
 const FADE_OUT_MS = 120;
 const FADE_IN_MS = 180;
+const LABEL_MIN_SCALE = 0.7;
 
 /**
  * Кнопка-монета (§4 п.4, SETUP-04): нажатие бросает жребий, кнопка крутится
@@ -105,8 +106,13 @@ export const CoinButton: FC<CoinButtonProps> = ({
         testID={testID}
         onPress={onPress}
       >
+        {/* Длинное название команды («Ходят «Неуловимые Осьминоги»») сжимает
+            кегль, а не переносится: кнопка держит высоту остальных кнопок. */}
         <Animated.Text
+          adjustsFontSizeToFit
           className="text-center font-body-extrabold text-body-lg text-ink"
+          minimumFontScale={LABEL_MIN_SCALE}
+          numberOfLines={1}
           style={labelStyle}
         >
           {label}

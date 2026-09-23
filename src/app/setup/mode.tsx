@@ -2,7 +2,6 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
 import { ADDON_ITEMS, AddonOffer } from '@/components/ui/addon-offer';
@@ -23,8 +22,6 @@ import { useGameStore } from '@/store/game-store';
 
 /** Пауза после остановки монеты: защита от второго нажатия подряд. */
 const READY_DELAY_MS = 400;
-/** Подпись подменяется не резко: проявление мягче, чем скачок текста. */
-const HINT_FADE_MS = 220;
 const SETUP_STEP = 3;
 const SETUP_STEPS_TOTAL = 3;
 
@@ -204,22 +201,16 @@ const ModeScreen = () => {
 
           <View className="flex-1" />
 
-          {/* Подпись несёт результат, кнопка — действие. Меняется она только
-            после остановки монеты: иначе выдала бы победителя заранее. */}
-          <Animated.Text
-            className="text-center font-body text-body-md text-cocoa"
-            entering={FadeIn.duration(HINT_FADE_MS)}
-            key={isCoinSettled ? 'result' : 'hint'}
-            testID="setup.coin-hint"
-          >
-            {isCoinSettled
-              ? t('coinResult', { team: teamDisplayName(teamNames, setup.teams[firstTeam]) })
-              : t('coinHint')}
-          </Animated.Text>
-
+          {/* Подписи над кнопкой нет: и вопрос, и ответ живут на самой монете.
+            Результат приходит на неё, пока надпись погашена броском, поэтому
+            победитель не мелькает раньше остановки. Второе нажатие — старт. */}
           <CoinButton
             isDisabled={isFlipping}
-            label={isCoinSettled ? t('start') : t('coin')}
+            label={
+              isCoinSettled
+                ? t('coinResult', { team: teamDisplayName(teamNames, setup.teams[firstTeam]) })
+                : t('coin')
+            }
             spinToken={spinToken}
             testID={isCoinSettled ? 'setup.btn-start' : 'setup.btn-coin'}
             onPress={isReady ? onStart : onFlip}

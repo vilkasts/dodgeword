@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { PeekCard } from '@/components/game/peek-card';
 import { RevealGate } from '@/components/game/reveal-gate';
+import { SecretWord } from '@/components/game/secret-word';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { CloseButton } from '@/components/ui/close-button';
@@ -213,13 +214,7 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
                     testID="mine-setup.word-card"
                     onFirstPeek={onPeekWord}
                   >
-                    <Text
-                      className="w-9/10 self-center text-center font-display text-display-lg text-ink"
-                      numberOfLines={1}
-                      testID="mine-setup.word"
-                    >
-                      {targetWord}
-                    </Text>
+                    <SecretWord testID="mine-setup.word" word={targetWord} />
                   </PeekCard>
                 </View>
                 <Text className="font-body text-body-md text-cocoa">{hint}</Text>

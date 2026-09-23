@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { PeekCard } from '@/components/game/peek-card';
+import { SecretWord } from '@/components/game/secret-word';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -52,22 +53,29 @@ type JudgeScreenProps = {
   onQuit: () => void;
 };
 
-/** Плашка мины ниже минимальных 44 — зону касания добирает вылет. */
-const MINES_PER_ROW = 2;
+/** Плитка мины 36 — ниже минимальных 44; зону касания добирает вылет. */
+const MINE_HIT_SLOP = 4;
 
-/** Мины парами: ряд из двух плиток, последняя нечётная остаётся в своей колонке. */
-const toRows = (bombs: readonly JudgeBombWord[]): readonly (readonly JudgeBombWord[])[] => {
-  const rows: JudgeBombWord[][] = [];
+/**
+ * Россыпь, а не таблица: каждая мина получает свой сдвиг вниз и крен из
+ * этого узора — по номеру, поэтому у мины он постоянный и между рендерами
+ * не прыгает (класс трансформации на живом элементе не меняется).
+ * Девять мест — больше мин за ход не бывает (7 в пятом раунде + 2
+ * докупленные); по модулю узор всё равно не сломается, если норму поднимут.
+ */
+const SCATTER = [
+  'mt-1 -rotate-2',
+  'mt-5 rotate-1',
+  'mt-0 rotate-3',
+  'mt-4 -rotate-1',
+  'mt-2 rotate-2',
+  'mt-6 -rotate-3',
+  'mt-0 rotate-1',
+  'mt-3 -rotate-2',
+  'mt-1 rotate-2',
+] as const;
 
-  for (const bomb of bombs) {
-    const last = rows[rows.length - 1];
-
-    if (last === undefined || last.length === MINES_PER_ROW) rows.push([bomb]);
-    else last.push(bomb);
-  }
-
-  return rows;
-};
+const scatterClass = (index: number): string => SCATTER[index % SCATTER.length] ?? '';
 
 /**
  * Экран судьи (§6 экран 3): один на оба состояния хода — `JUDGE_SETUP` до
@@ -99,8 +107,6 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
   onHitBomb,
   onQuit,
 }) => {
-  const bombRows = toRows(bombWords);
-
   return (
     <Screen isScrollable testID="judge">
       <View className="flex-1 gap-4">
@@ -135,9 +141,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
         >
           <View className="h-12 w-full items-center justify-center gap-1">
             <Text className="font-body-extrabold text-label uppercase text-cocoa">{wordLabel}</Text>
-            <Text className="font-display text-display-md text-ink" testID="judge.word">
-              {targetWord}
-            </Text>
+            <SecretWord size="md" testID="judge.word" word={targetWord} />
           </View>
         </PeekCard>
 
@@ -166,50 +170,43 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
               {bombWordsLabel}
             </Text>
 
-            {/* По две в строке, ширина у каждой своя — по слову: одинаковые
-              плитки читались бы клавиатурой, разные — россыпью мин.
-              Зазор 36, а не 16: рожки торчат на 10 за плашку с каждой стороны,
-              и между двумя плитками их «съедается» 20. Воздуха остаётся ровно
-              16 — столько и просили. */}
-            <View className="gap-9 pt-4">
-              {bombRows.map((row) => (
-                <View
-                  className="flex-row items-center gap-9"
-                  key={row.map((bomb) => bomb.word).join('|')}
-                >
-                  {row.map((bomb) => {
-                    // Номер мины тот же, что видел объясняющий: список полный,
-                    // снятая стоит на своём месте (MINE-09, правила 1.18).
-                    const number = bombWords.indexOf(bomb) + 1;
-                    // До старта снятая неотличима от остальных: серый контур
-                    // под плёнкой выдал бы само разминирование (JUDGE-01).
-                    const isDisarmedShown = bomb.isDisarmed && isRunning;
+            {/* Россыпью, а не по две в строке: минное поле, а не таблица.
+              Ширина у каждой своя — по слову. Зазоры от рожков: они торчат на
+              10 с каждой стороны, поэтому 32 по горизонтали — это 12 воздуха,
+              по вертикали столько же плюс сдвиги узора. */}
+            <View className="flex-row flex-wrap items-start justify-center gap-x-8 gap-y-8 pt-4">
+              {bombWords.map((bomb, index) => {
+                // Номер мины тот же, что видел объясняющий: список полный,
+                // снятая стоит на своём месте (MINE-09, правила 1.18).
+                const number = index + 1;
+                // До старта снятая неотличима от остальных: серый контур
+                // под плёнкой выдал бы само разминирование (JUDGE-01).
+                const isDisarmedShown = bomb.isDisarmed && isRunning;
 
-                    return (
-                      <Pressable
-                        accessibilityRole="button"
-                        className="shrink"
-                        disabled={bomb.isHit || bomb.isBlasting || isDisarmedShown}
-                        key={bomb.word}
-                        testID={`judge.bomb-${number}`}
-                        // До старта любое касание плёнки запускает ход, и только
-                        // потом мина становится миной (§6 экран 3).
-                        onPress={() => (isRunning ? onHitBomb(bomb.word) : onStart())}
-                      >
-                        {/* Снятая после старта выглядит как сработавшая: для
-                            судьи обе значат «больше не стреляет». */}
-                        <MinePlate
-                          isBlasting={bomb.isBlasting}
-                          isSpent={bomb.isHit || isDisarmedShown}
-                          isVeiled={!isRunning}
-                          label={bomb.word}
-                          variant="tile"
-                        />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ))}
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    className={`shrink ${scatterClass(index)}`}
+                    disabled={bomb.isHit || bomb.isBlasting || isDisarmedShown}
+                    hitSlop={MINE_HIT_SLOP}
+                    key={bomb.word}
+                    testID={`judge.bomb-${number}`}
+                    // До старта любое касание плёнки запускает ход, и только
+                    // потом мина становится миной (§6 экран 3).
+                    onPress={() => (isRunning ? onHitBomb(bomb.word) : onStart())}
+                  >
+                    {/* Снятая после старта выглядит как сработавшая: для
+                        судьи обе значат «больше не стреляет». */}
+                    <MinePlate
+                      isBlasting={bomb.isBlasting}
+                      isSpent={bomb.isHit || isDisarmedShown}
+                      isVeiled={!isRunning}
+                      label={bomb.word}
+                      variant="tile"
+                    />
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         )}

@@ -150,6 +150,7 @@ const PlayersScreen = () => {
                 <PlayerCard
                   canReset={player.customName !== null}
                   draftName={draftName}
+                  handleTestID={`players.handle-${player.number}`}
                   hint={player.customName === null ? t('hintTap') : t('hintManual')}
                   isEditing={editedNumber === player.number}
                   name={name}

@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { DisarmPanel } from '@/components/game/disarm-panel';
 import type { DisarmPanelProps } from '@/components/game/disarm-panel';
 import { PeekCard } from '@/components/game/peek-card';
+import { SecretWord } from '@/components/game/secret-word';
 import { TempoCard } from '@/components/game/tempo-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -136,15 +137,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
           <View className="h-12 w-full justify-center">
             {/* До первого касания слова нет в дереве, после запирания — снова нет
                 (INV-09): плёнка прячет карточку, а не текст под ней. */}
-            {isRevealed && !isTimeUp && (
-              <Text
-                className="w-9/10 self-center text-center font-display text-display-lg text-ink"
-                numberOfLines={1}
-                testID="explainer.word"
-              >
-                {targetWord}
-              </Text>
-            )}
+            {isRevealed && !isTimeUp && <SecretWord testID="explainer.word" word={targetWord} />}
           </View>
         </PeekCard>
 

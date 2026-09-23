@@ -15,7 +15,7 @@ import { SVG_COLORS } from '@/components/ui/svg-colors';
 
 /**
  * `chip` — маленькая плашка по ширине слова (демка главного экрана);
- * `tile` — крупная плитка на всю ширину колонки (список мин у судьи).
+ * `tile` — плитка списка мин у судьи.
  */
 type MinePlateVariant = 'chip' | 'tile';
 
@@ -44,12 +44,15 @@ const surfaceByVariant: Record<MinePlateVariant, string> = {
   chip: 'rounded-full px-3 py-1.5',
   // Высота фиксирована, ширину задаёт слово: одинаковые плитки читались бы
   // клавиатурой, а разные — россыпью мин, которая тут и нужна.
-  tile: 'h-14 items-center justify-center rounded-full px-5',
+  // 36 и 13 — прежние 56 и 20, уменьшенные в полтора раза (просьба 2026-09-23).
+  tile: 'h-9 items-center justify-center rounded-full px-3.25',
 };
 
 const labelByVariant: Record<MinePlateVariant, string> = {
   chip: 'font-display text-body-md',
-  tile: 'font-display text-body-lg',
+  // Кегль не делится на полтора: 11 px судья с расстояния вытянутой руки
+  // не прочтёт, поэтому 17 → 15.
+  tile: 'font-display text-body-md',
 };
 
 type PlateSize = { width: number; height: number };
@@ -225,7 +228,8 @@ export const MinePlate: FC<MinePlateProps> = ({
 
         {/* Плёнка поверх слова, а не вместо него: ширину плитки по-прежнему
             задаёт само слово, поэтому мины стоят россыпью разной длины и до
-            старта. Томатная, а не серая: мина без слова обязана читаться миной. */}
+            старта. Розовая в тон мине, а не серая: мина без слова обязана
+            читаться миной. */}
         {isVeiled && (
           <View className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
             <SpoilerVeil isFull tone="mine" />
