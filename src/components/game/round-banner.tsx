@@ -3,6 +3,7 @@ import { Modal, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { MascotCat } from '@/components/ui/mascot-cat';
 
 type RoundBannerProps = {
   /** «Раунд 3» — ярлык над заголовком. */
@@ -15,6 +16,9 @@ type RoundBannerProps = {
   testID: string;
   onStart: () => void;
 };
+
+/** Мудрый кот в очках над ярлыком раунда: он и есть «промежуточный экран с правилами». */
+const CAT_SIZE = 100;
 
 /**
  * Подсказка «Новое в этом раунде» (§5, ROUND-01): правила раскрываются по
@@ -38,6 +42,7 @@ export const RoundBanner: FC<RoundBannerProps> = ({
       <View className="relative rotate-1">
         <View className="absolute inset-0 translate-x-1 translate-y-1 rounded-card-lg bg-ink" />
         <View className="items-center gap-3 rounded-card-lg border-3 border-ink bg-cream px-5 py-6">
+          <MascotCat emotion="wise" size={CAT_SIZE} testID={`${testID}-cat`} />
           <Chip label={roundLabel} testID={`${testID}-round`} variant="accent" />
 
           <Text className="text-center font-body-extrabold text-body-lg text-cocoa">{title}</Text>

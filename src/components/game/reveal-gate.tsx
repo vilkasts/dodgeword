@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import { PeekCard } from '@/components/game/peek-card';
 import { Button } from '@/components/ui/button';
-import { Cat } from '@/components/ui/cat';
+import { MascotCat } from '@/components/ui/mascot-cat';
 
 type RevealGateProps = {
   /** §2 RevealGate: раскрыта ли шторка; приходит из `turn.revealedAt` экрана. */
@@ -33,7 +33,8 @@ type RevealGateProps = {
   onReveal: () => void;
 };
 
-const CAT_SIZE = 110;
+/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
+const CAT_SIZE = 138;
 
 /**
  * Шторка (§6, «правило шторки»): любой экран с секретом открывается скрытым,
@@ -63,7 +64,7 @@ export const RevealGate: FC<RevealGateProps> = ({
     // посреди экрана, где она оказывалась бы на разной высоте от содержимого.
     <View className="flex-1 gap-4" testID={testID}>
       <View className="flex-1 items-center justify-center gap-4">
-        <Cat mood="covered" size={CAT_SIZE} />
+        <MascotCat emotion="sly" size={CAT_SIZE} />
 
         <PeekCard secretLabel={secretLabel} testID={`${testID}-card`}>
           {/* Ширина ровно как у плёнки: текст, вылезший за её край, выдал бы

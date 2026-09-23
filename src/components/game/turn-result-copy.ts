@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 
-import type { CatMood } from '@/components/ui/cat';
-import type { TurnResultProp, TurnResultTone } from '@/components/game/turn-result-screen';
+import type { CatEmotion } from '@/components/ui/mascot-cat-shapes';
+import type { TurnResultTone } from '@/components/game/turn-result-screen';
 import type { TurnOutcome } from '@/game';
 
 /** Факты хода, из которых складывается приговор (§8 уже посчитан правилами). */
@@ -23,8 +23,7 @@ export type TurnResultFacts = {
 /** Всё, чем один исход отличается от другого: тон, картинка и четыре строки. */
 export type TurnResultCopy = {
   tone: TurnResultTone;
-  catMood: CatMood;
-  prop: TurnResultProp | null;
+  catEmotion: CatEmotion;
   headline: string;
   verdict: string;
   explainingNote: string;
@@ -41,8 +40,7 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
   if (facts.outcome === 'GUESSED') {
     return {
       tone: 'success',
-      catMood: 'happy',
-      prop: null,
+      catEmotion: 'success',
       headline: t('guessed.headline'),
       verdict: t('guessed.verdict', {
         word: facts.targetWord,
@@ -59,10 +57,9 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
   if (facts.outcome === 'TIMEOUT') {
     return {
       // Томатный, как подрыв: это цвет таймеров. Отличает исход кот-опоздун
-      // и звенящий будильник, а не оттенок подложки.
+      // с будильником над головой, а не оттенок подложки.
       tone: 'danger',
-      catMood: 'late',
-      prop: 'alarm-clock',
+      catEmotion: 'late',
       headline: t('timeout.headline'),
       verdict: t('timeout.verdict', { word: facts.targetWord }),
       explainingNote: t('timeout.explainingNote'),
@@ -73,8 +70,7 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
 
   return {
     tone: 'danger',
-    catMood: 'scared',
-    prop: null,
+    catEmotion: 'blasted',
     headline: t('bombHit.headline'),
     verdict:
       facts.hitBombWord === null

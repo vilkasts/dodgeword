@@ -7,7 +7,7 @@ import { PlayerCard } from '@/components/setup/player-card';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Cat } from '@/components/ui/cat';
+import { MascotCat } from '@/components/ui/mascot-cat';
 import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { ReorderableList } from '@/components/ui/reorderable-list';
 import { Screen } from '@/components/ui/screen';
@@ -24,7 +24,8 @@ const TEAMS_TOTAL = 2;
 const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
 const FIRST_TEAM_ORDER = 0;
 const FIRST_PLAYER_NUMBER = 1;
-const CAT_SIZE = 34;
+/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
+const CAT_SIZE = 42;
 
 const PlayersScreen = () => {
   const teamNames = useTeamNameLists();
@@ -172,7 +173,7 @@ const PlayersScreen = () => {
 
           <View className="flex-row items-start gap-2.5 px-1">
             <View className="shrink-0">
-              <Cat size={CAT_SIZE} />
+              <MascotCat emotion="calm" size={CAT_SIZE} />
             </View>
             <Text className="flex-1 font-body text-body-sm text-cocoa">
               {t('queueHint', { chain: queueChain })}

@@ -1,11 +1,10 @@
 import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
-import { AlarmClock } from '@/components/ui/alarm-clock';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Cat } from '@/components/ui/cat';
-import type { CatMood } from '@/components/ui/cat';
+import { MascotCat } from '@/components/ui/mascot-cat';
+import type { CatEmotion } from '@/components/ui/mascot-cat-shapes';
 import { Screen } from '@/components/ui/screen';
 import type { ScreenTone } from '@/components/ui/screen';
 
@@ -30,15 +29,10 @@ export type TurnResultRow = {
  */
 export type TurnResultTone = 'danger' | 'success';
 
-/** Реквизит рядом с котом: то, что сделало исход, — звенящий будильник. */
-export type TurnResultProp = 'alarm-clock';
-
 type TurnResultScreenProps = {
   tone: TurnResultTone;
-  /** Своя картинка у каждого исхода: ошарашенный кот, довольный, опоздавший. */
-  catMood: CatMood;
-  /** Реквизит рядом с котом; null — кот справляется сам. */
-  prop: TurnResultProp | null;
+  /** Своя картинка у каждого исхода: подорвавшийся кот, справившийся, опоздавший с будильником. */
+  catEmotion: CatEmotion;
   /** «БАБАХ!» — крупный возглас исхода. */
   headline: string;
   /** Строка-приговор: кто и на чём подорвался или какое слово взяли. */
@@ -48,8 +42,8 @@ type TurnResultScreenProps = {
   onNext: () => void;
 };
 
-const CAT_SIZE = 140;
-const PROP_SIZE = 64;
+/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
+const CAT_SIZE = 176;
 
 const screenToneByTone: Record<TurnResultTone, ScreenTone> = {
   danger: 'blast',
@@ -72,8 +66,7 @@ const headlineColorByTone: Record<TurnResultTone, string> = {
  */
 export const TurnResultScreen: FC<TurnResultScreenProps> = ({
   tone,
-  catMood,
-  prop,
+  catEmotion,
   headline,
   verdict,
   rows,
@@ -83,16 +76,7 @@ export const TurnResultScreen: FC<TurnResultScreenProps> = ({
   <Screen testID="result" tone={screenToneByTone[tone]}>
     <View className="flex-1 gap-4">
       <View className="items-center gap-2.5 pt-6">
-        <View>
-          <Cat fill="butter" mood={catMood} size={CAT_SIZE} />
-          {/* Реквизит висит сбоку от кота и в раскладке не участвует: кот
-              остаётся по центру экрана, как у остальных исходов. */}
-          {prop === 'alarm-clock' && (
-            <View className="absolute -right-14 top-0" testID="result.prop-alarm">
-              <AlarmClock size={PROP_SIZE} />
-            </View>
-          )}
-        </View>
+        <MascotCat emotion={catEmotion} size={CAT_SIZE} />
 
         {/* Наклон постоянный: класс трансформации у смонтированного узла
             менять нельзя, а этот возглас живёт до конца экрана. Цвет —

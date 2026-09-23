@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Cat } from '@/components/ui/cat';
+import { MascotCat } from '@/components/ui/mascot-cat';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 
@@ -23,7 +23,8 @@ type PauseScreenProps = {
   onBack: () => void;
 };
 
-const CAT_SIZE = 120;
+/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
+const CAT_SIZE = 150;
 
 /**
  * Экран паузы (§14, правила 1.23, PAUSE-01): между главным экраном и ходом.
@@ -53,7 +54,7 @@ export const PauseScreen: FC<PauseScreenProps> = ({
       />
 
       <View className="flex-1 items-center justify-center gap-5">
-        <Cat mood="covered" size={CAT_SIZE} />
+        <MascotCat emotion="sleeping" size={CAT_SIZE} />
 
         <Card testID="pause.card" tilt="right" variant="accent">
           <View className="gap-1.5">

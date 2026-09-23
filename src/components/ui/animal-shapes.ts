@@ -1,4 +1,5 @@
 import { ANIMAL_COLORS, SVG_COLORS } from './svg-colors';
+import type { SvgShape } from './svg-shape';
 
 /**
  * Звери названий команд (§4 п.1): по одному на каждое существительное из
@@ -15,33 +16,8 @@ import { ANIMAL_COLORS, SVG_COLORS } from './svg-colors';
  * `badger`): команда хранит `nounId`, и экран передаёт его сюда напрямую.
  */
 
-/**
- * Свои обводка, толщина и пунктир — у фигур, которые отличаются от общих
- * настроек иконки (обводка `ink` 2.5): блики без обводки, тонкие усы, белые
- * штрихи на иглах, пунктирный хвост лемура.
- */
-export type AnimalShapeStyle = {
-  fill?: string;
-  /** 'none' — фигура без обводки (блик, румянец). */
-  stroke?: string;
-  strokeWidth?: number;
-  strokeDasharray?: readonly number[];
-  strokeLinecap?: 'butt' | 'round' | 'square';
-};
-
-/** Одна фигура иконки. Заливка есть не у всех: контуры остаются пустыми. */
-export type AnimalShape =
-  | ({ kind: 'path'; d: string } & AnimalShapeStyle)
-  | ({ kind: 'circle'; cx: number; cy: number; r: number } & AnimalShapeStyle)
-  | ({
-      kind: 'ellipse';
-      cx: number;
-      cy: number;
-      rx: number;
-      ry: number;
-      /** Поворот вокруг центра эллипса, в градусах (уши тушканчика, глаза ленивца). */
-      rotation?: number;
-    } & AnimalShapeStyle);
+/** Фигура зверя — общая фигура рисунка из превью (`svg-shape.tsx`). */
+export type AnimalShape = SvgShape;
 
 export const ANIMAL_VIEW_BOX_SIZE = 64;
 

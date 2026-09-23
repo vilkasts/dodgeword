@@ -94,9 +94,8 @@ export const ResultStep: FC<ResultStepProps> = ({
 
   return (
     <TurnResultScreen
-      catMood={copy.catMood}
+      catEmotion={copy.catEmotion}
       headline={copy.headline}
-      prop={copy.prop}
       nextLabel={nextTeamName === null ? t('nextFinal') : t('next', { team: nextTeamName })}
       rows={rows}
       tone={copy.tone}

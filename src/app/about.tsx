@@ -6,11 +6,12 @@ import credits from '@/assets/credits.json';
 import { CreditsCard } from '@/components/about/credits-card';
 import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
-import { Cat } from '@/components/ui/cat';
+import { MascotCat } from '@/components/ui/mascot-cat';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 
-const CAT_SIZE = 96;
+/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
+const CAT_SIZE = 120;
 
 /**
  * «О приложении» (пункт плана 9.5): кто сделал игру и чьим трудом она играет.
@@ -41,7 +42,7 @@ const About = () => {
 
         <Card testID="about.authors-card">
           <View className="items-center gap-3">
-            <Cat mood="wink" size={CAT_SIZE} />
+            <MascotCat emotion="calm" size={CAT_SIZE} />
             <Text className="text-center font-body text-body-md text-ink">{t('authors')}</Text>
             <Text className="text-center font-body text-body-sm text-cocoa">{t('thanks')}</Text>
           </View>

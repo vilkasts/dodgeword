@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Cat } from '@/components/ui/cat';
+import { MascotCat } from '@/components/ui/mascot-cat';
 import { Screen } from '@/components/ui/screen';
 
 type HandoverScreenProps = {
@@ -19,7 +19,8 @@ type HandoverScreenProps = {
   onPass: () => void;
 };
 
-const CAT_SIZE = 130;
+/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
+const CAT_SIZE = 162;
 
 /**
  * Заслонка передачи телефона (§6, HAND-01/02). Экран целиком медовый и не
@@ -46,7 +47,7 @@ export const HandoverScreen: FC<HandoverScreenProps> = ({
   <Screen testID="handover" tone="honey">
     <View className="flex-1 gap-5">
       <View className="flex-1 items-center justify-center gap-5">
-        <Cat fill="butter" mood="covered" size={CAT_SIZE} />
+        <MascotCat emotion="blindfolded" size={CAT_SIZE} />
 
         <View className="items-center gap-2">
           <Text className="font-body-extrabold text-body-lg text-ink">{passToLabel}</Text>
