@@ -97,7 +97,7 @@
       },
       "DISARM": {
         "title": "Disarming",
-        "note": "For one point the explainer removes one random bomb word — and gets to see which one it was."
+        "note": "For one point the explainer picks which mine to remove — by its number, without seeing the word."
       },
       "FINAL": {
         "title": "Rematch final",

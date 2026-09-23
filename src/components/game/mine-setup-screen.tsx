@@ -41,7 +41,7 @@ type MineSetupScreenProps = {
   counterLabel: string;
   emptyOkNote: string;
   maxLength: number;
-  /** «Пакость куплена: Три попытки» — null, если в магазине ничего не взяли. */
+  /** «Пакость куплена: По одному слову» — null, если в магазине ничего не взяли. */
   prankLabel: string | null;
   /**
    * Подпись кнопки. Их три: рабочая и две объясняющие, почему кнопка не жмётся —
