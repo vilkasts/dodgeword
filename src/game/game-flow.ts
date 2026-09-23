@@ -121,6 +121,7 @@ export const createGame = ({
       finalFirstTeam: null,
       blitzRounds: [],
       result: null,
+      pausedAt: null,
     },
     decks: second.decks,
   };

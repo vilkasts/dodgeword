@@ -14,9 +14,11 @@ import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
  *
  * Таймеры переживают перезапуск сами: в снимке лежат отметки `revealedAt` и
  * `startedAt`, а остаток времени считается от `Date.now()` (§6, JUDGE-08).
+ * Закрытая посреди партии игра лежит в снимке на паузе (`pausedAt`, правила
+ * 1.23): отметки сдвинутся при возобновлении, и ночь не съест таймер.
  */
 
-const SESSION_VERSION = 7;
+const SESSION_VERSION = 8;
 
 const TEAM_IDS: readonly TeamId[] = ['FIRST', 'SECOND'];
 const GAME_MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];
@@ -113,6 +115,7 @@ const isGame = (value: unknown): boolean => {
     isByTeam(game.teamStates, isTeamGameState) &&
     Array.isArray(game.rounds) &&
     Array.isArray(game.blitzRounds) &&
+    (game.pausedAt === null || typeof game.pausedAt === 'number') &&
     (game.currentTurn === null || (turn !== null && typeof turn.state === 'string'))
   );
 };

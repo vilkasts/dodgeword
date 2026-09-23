@@ -18,6 +18,7 @@ export * from './scoring';
 export * from './list-order';
 export * from './shop';
 export * from './mines';
+export * from './pause';
 export * from './turn-machine';
 export * from './word-packs';
 export * from './word-selection';
