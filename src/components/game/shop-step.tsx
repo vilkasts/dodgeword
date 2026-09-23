@@ -31,6 +31,8 @@ type ShopStepProps = {
    * причина отказа, и ход остался в магазине.
    */
   onCheckout: (cart: ShopCart) => PurchaseError | null;
+  /** Крестик в шапке: окно выхода живёт в маршруте, шаг только просит его. */
+  onQuit: () => void;
 };
 
 /**
@@ -43,10 +45,10 @@ type ShopStepProps = {
  * `canAddExtraMineToCart`) — цена, лимит и «одна пакость за ход» живут в §9,
  * а не в экране.
  */
-export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout }) => {
+export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout, onQuit }) => {
   const { t } = useTranslation('shop');
+  const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
-  const { t: tRound } = useTranslation('round');
   // SHOP-03: одновременно открыта не больше одной карты.
   const [openTier, setOpenTier] = useState<PrankTier | null>(null);
   // SHOP-05: категория, для которой выбирают буквы; null — выбора нет.
@@ -123,10 +125,7 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
   return (
     <>
       <ShopScreen
-        balanceLabel={t('balance', {
-          team: teamDisplayName(teamNames, team),
-          points: t('points', { count: remainder }),
-        })}
+        buyerLabel={t('buyer', { team: teamDisplayName(teamNames, team) })}
         boughtLabel={
           cartPrank === null ? null : t('bought', { prank: t(`pranks.${cartPrank.id}.name`) })
         }
@@ -141,14 +140,21 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
         nextLabel={t('next')}
         note={t('note')}
         openTier={openTier}
-        roundLabel={tRound('label', { round })}
+        intro={t('intro')}
+        quitLabel={tQuit('confirm')}
+        roundLabel={t('roundLabel', { round })}
         skipLabel={t('skip')}
-        subtitle={t('subtitle')}
         title={t('title')}
+        wallet={{
+          points: remainder,
+          unitLabel: t('walletUnit', { count: remainder }),
+          accessibilityLabel: t('walletA11y', { count: remainder }),
+        }}
         onBuyPrank={startPurchase}
         onBuyExtraMine={putExtraMine}
         onFlip={(tier) => setOpenTier(openTier === tier ? null : tier)}
         onLeave={leave}
+        onQuit={onQuit}
         onSkip={() => onCheckout(EMPTY_SHOP_CART)}
       />
 

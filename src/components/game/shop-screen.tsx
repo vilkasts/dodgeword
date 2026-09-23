@@ -3,9 +3,12 @@ import { Text, View } from 'react-native';
 
 import { PrankCard } from '@/components/game/prank-card';
 import { ExtraMineRow } from '@/components/game/extra-mine-row';
+import { ShopWallet } from '@/components/game/shop-wallet';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { CloseButton } from '@/components/ui/close-button';
 import { Screen } from '@/components/ui/screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import type { PrankTier } from '@/game';
 
 /** Одна карта витрины, уже переведённая на язык интерфейса. */
@@ -20,10 +23,18 @@ export type ShopCard = {
 };
 
 type ShopScreenProps = {
+  /** Ярлык-капс шапки: «РАУНД 3». */
   roundLabel: string;
-  balanceLabel: string;
+  /** Заголовок: «Магазин пакостей». */
   title: string;
-  subtitle: string;
+  /** Подпись под заголовком: «закупаются Хитрые Совы» — чей магазин (§4). */
+  buyerLabel: string;
+  /** Подпись крестика: выход один — из партии. */
+  quitLabel: string;
+  /** Остаток после корзины (правила 1.20) — монета в шапке. */
+  wallet: { points: number; unitLabel: string; accessibilityLabel: string };
+  /** Строка под шапкой: одна пакость за ход, платить на выходе. */
+  intro: string;
   /** Пояснение внизу: некупленные карты ждут следующего раунда (§9). */
   note: string;
   flipHint: string;
@@ -42,6 +53,7 @@ type ShopScreenProps = {
   openTier: PrankTier | null;
   onFlip: (tier: PrankTier) => void;
   onLeave: () => void;
+  onQuit: () => void;
   /** «Пропустить»: уйти, ничего не оплатив, даже если корзина не пуста. */
   onSkip: () => void;
 };
@@ -55,9 +67,11 @@ type ShopScreenProps = {
  */
 export const ShopScreen: FC<ShopScreenProps> = ({
   roundLabel,
-  balanceLabel,
   title,
-  subtitle,
+  buyerLabel,
+  quitLabel,
+  wallet,
+  intro,
   note,
   flipHint,
   nextLabel,
@@ -73,22 +87,33 @@ export const ShopScreen: FC<ShopScreenProps> = ({
   onBuyPrank,
   onBuyExtraMine,
   onLeave,
+  onQuit,
   onSkip,
 }) => (
   <Screen isScrollable testID="shop">
     <View className="flex-1 gap-3.5">
-      <View className="flex-row items-center justify-between gap-2">
-        <Chip label={roundLabel} testID="shop.round" />
-        <Chip label={balanceLabel} testID="shop.balance" variant="accent" />
-      </View>
+      <ScreenHeader
+        action={
+          <CloseButton accessibilityLabel={quitLabel} testID="shop.btn-quit" onPress={onQuit} />
+        }
+        aside={
+          <ShopWallet
+            accessibilityLabel={wallet.accessibilityLabel}
+            points={wallet.points}
+            testID="shop.balance"
+            unitLabel={wallet.unitLabel}
+          />
+        }
+        label={roundLabel}
+        subtitle={buyerLabel}
+        title={title}
+        titleTestID="shop.title"
+      />
+
+      <Text className="font-body text-body-sm text-cocoa">{intro}</Text>
 
       <View className="flex-row">
         {boughtLabel !== null && <Chip label={boughtLabel} testID="shop.bought" variant="dark" />}
-      </View>
-
-      <View className="gap-0.5">
-        <Text className="-rotate-1 font-display text-display-sm text-ink">{title}</Text>
-        <Text className="font-body text-body-sm text-cocoa">{subtitle}</Text>
       </View>
 
       {cards.map((card) => (

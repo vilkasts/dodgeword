@@ -304,6 +304,7 @@ const GameScreen = () => {
           team={session.teams[turn.miningTeam]}
           teamState={game.teamStates[turn.miningTeam]}
           onCheckout={checkoutShop}
+          onQuit={askQuit}
         />
         {bannerLayer}
         {quitLayer}
