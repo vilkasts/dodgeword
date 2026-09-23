@@ -9,12 +9,16 @@ import type { PrankId } from '@/game';
 type PrankIconProps = {
   id: PrankId;
   size: number;
+  /** Карта недоступна: весь рисунок песочный, и запрет тоже — он больше ничего не значит. */
+  isMuted?: boolean;
 };
 
 const STROKE_WIDTH = 2.5;
 
-const renderShape = (shape: PrankIconShape, index: number) => {
-  const paint = { stroke: shape.stroke, fill: shape.fill };
+const renderShape = (shape: PrankIconShape, index: number, isMuted: boolean) => {
+  const muted = (color: string | undefined): string | undefined =>
+    color === undefined || !isMuted ? color : SVG_COLORS.sand;
+  const paint = { stroke: muted(shape.stroke), fill: muted(shape.fill) };
 
   if (shape.kind === 'circle') {
     return <Circle cx={shape.cx} cy={shape.cy} key={index} r={shape.r} {...paint} />;
@@ -38,17 +42,17 @@ const renderShape = (shape: PrankIconShape, index: number) => {
 };
 
 /** Значок пакости (§9 «Вид карты»): рисунок с борда `PrankIcons`, без заливки. */
-export const PrankIcon: FC<PrankIconProps> = ({ id, size }) => (
+export const PrankIcon: FC<PrankIconProps> = ({ id, size, isMuted = false }) => (
   <Svg
     fill="none"
     height={size}
-    stroke={SVG_COLORS.ink}
+    stroke={isMuted ? SVG_COLORS.sand : SVG_COLORS.ink}
     strokeLinecap="round"
     strokeLinejoin="round"
     strokeWidth={STROKE_WIDTH}
     viewBox={`0 0 ${PRANK_ICON_VIEW_BOX} ${PRANK_ICON_VIEW_BOX}`}
     width={size}
   >
-    {PRANK_ICON_SHAPES[id].map(renderShape)}
+    {PRANK_ICON_SHAPES[id].map((shape, index) => renderShape(shape, index, isMuted))}
   </Svg>
 );

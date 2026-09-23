@@ -16,7 +16,7 @@ import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
  * `startedAt`, а остаток времени считается от `Date.now()` (§6, JUDGE-08).
  */
 
-const SESSION_VERSION = 6;
+const SESSION_VERSION = 7;
 
 const TEAM_IDS: readonly TeamId[] = ['FIRST', 'SECOND'];
 const GAME_MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];
@@ -74,6 +74,8 @@ const isTeamGameState = (value: unknown): boolean => {
     typeof state.bombHitsSuffered === 'number' &&
     typeof state.nextExplainerIndex === 'number' &&
     isStringArray(state.failedWords) &&
+    Array.isArray(state.usedPrankTiers) &&
+    state.usedPrankTiers.every((tier) => tier === 1 || tier === 2 || tier === 3) &&
     offer !== null &&
     [1, 2, 3].every((tier) => {
       const card = asFields(offer[tier]);

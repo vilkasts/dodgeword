@@ -109,21 +109,17 @@
     "roundLabel": "ROUND {{round}}",
     "buyer": "{{team}} are shopping",
     "intro": "One prank per turn. Tap a card to flip it. You pay on the way out — until then, change your mind all you like.",
-    "walletUnit_one": "point",
-    "walletUnit_few": "points",
-    "walletUnit_many": "points",
-    "walletUnit_other": "points",
-    "walletA11y": "Points left: {{count}}",
+    "walletUnit": "points",
+    "walletA11y": "Points: {{count}}",
     "title": "Prank shop",
     "flipHint": "tap to flip",
     "inCart": "in the cart",
     "add": "Put “{{prank}}” in the cart",
     "remove": "Take “{{prank}}” out of the cart",
     "reasons": {
-      "inCart": "In the cart",
+      "used": "used",
       "otherInCart": "Another prank is picked",
-      "notEnough": "Not enough points",
-      "mineLimit": "{{count}} is the limit"
+      "notEnough": "Not enough points"
     },
     "note": "Skip and the cards wait for the next round. A bought card goes to the pile and stays there until its tier runs out.",
     "points_one": "{{count}} point",
@@ -131,11 +127,11 @@
     "points_many": "{{count}} points",
     "points_other": "{{count}} points",
     "next": "On to the mines",
-    "skip": "Skip the shop",
     "extraMine": {
-      "title": "One more bomb word · {{points}}",
-      "note": "+1 slot for a mine, {{count}} at most",
-      "inCart": "In the cart: {{count}} of {{max}}",
+      "title": "Extra mine",
+      "description": "One more mine field. Up to {{count}} per turn.",
+      "status": "Mines in the cart: {{count}} of {{max}}",
+      "inCart": "in the cart: {{count}}",
       "add": "Add a mine field",
       "remove": "Remove a mine field"
     },
@@ -193,6 +189,12 @@
         "name": "Two letters",
         "description": "The rivals pick two letters at once, and both are banned."
       }
+    },
+    "emptyConfirm": {
+      "title": "Leaving empty-handed?",
+      "note": "The rivals will explain without a single prank and are already rubbing their paws. If it is a cunning plan to save up for the final — fair enough.",
+      "confirm": "Skip",
+      "close": "Back to the counter"
     }
   },
   "mine-setup": {

@@ -1,30 +1,15 @@
-import type { FC } from 'react';
+import type { ComponentProps, FC } from 'react';
 import { Text, View } from 'react-native';
 
-import { ExtraMineRow } from '@/components/game/extra-mine-row';
-import { PrankCard } from '@/components/game/prank-card';
+import { ShopFlipCard } from '@/components/game/shop-flip-card';
 import { ShopWallet } from '@/components/game/shop-wallet';
 import { Button } from '@/components/ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import type { PrankId, PrankTier } from '@/game';
 
-/** Одна карта витрины, уже переведённая на язык интерфейса. */
-export type ShopCard = {
-  tier: PrankTier;
-  id: PrankId;
-  name: string;
-  description: string;
-  priceLabel: string;
-  isInCart: boolean;
-  /** «+» доступен (правила 1.20): спрошено у `canAddPrankToCart`. */
-  canAdd: boolean;
-  /** Почему «+» не нажимается; null — объяснять нечего. */
-  reason: string | null;
-  addLabel: string;
-  removeLabel: string;
-};
+/** Карта витрины, уже собранная шагом: пакость или «Ещё мина» (правила 1.20). */
+export type ShopCardView = ComponentProps<typeof ShopFlipCard> & { key: string };
 
 type ShopScreenProps = {
   /** Ярлык-капс шапки: «РАУНД 3». */
@@ -41,40 +26,16 @@ type ShopScreenProps = {
   intro: string;
   /** Пояснение внизу: некупленные карты ждут следующего раунда (§9). */
   note: string;
-  flipHint: string;
-  inCartLabel: string;
   nextLabel: string;
-  skipLabel: string;
-  cards: readonly ShopCard[];
-  /** «Ещё мина»: счётчик в корзине и готовые подписи (правила 1.20, SHOP-08). */
-  extraMine: {
-    title: string;
-    status: string;
-    count: number;
-    reason: string | null;
-    canAdd: boolean;
-    addLabel: string;
-    removeLabel: string;
-  };
-  onAddPrank: (tier: PrankTier) => void;
-  onRemovePrank: () => void;
-  onAddExtraMine: () => void;
-  onRemoveExtraMine: () => void;
-  /** Категория перевёрнутой карты; null — все лежат лицом (SHOP-03). */
-  openTier: PrankTier | null;
-  onFlip: (tier: PrankTier) => void;
+  /** Три пакости витрины и «Ещё мина» последней — одна и та же карта. */
+  cards: readonly ShopCardView[];
   onLeave: () => void;
   onQuit: () => void;
-  /** «Пропустить»: уйти, ничего не оплатив, даже если корзина не пуста. */
-  onSkip: () => void;
 };
 
 /**
  * Магазин (§6 экран 0, §9): отдельный экран перед минами, с 3-го раунда.
  * Телефон у минирующей команды, таймер мин здесь ещё не идёт (SHOP-01).
- *
- * Какая карта перевёрнута — состояние показа, поэтому живёт в шаге выше, а
- * не в самой карте: одновременно открыта не больше одной.
  */
 export const ShopScreen: FC<ShopScreenProps> = ({
   roundLabel,
@@ -84,24 +45,13 @@ export const ShopScreen: FC<ShopScreenProps> = ({
   wallet,
   intro,
   note,
-  flipHint,
-  inCartLabel,
   nextLabel,
-  skipLabel,
   cards,
-  extraMine,
-  openTier,
-  onFlip,
-  onAddPrank,
-  onRemovePrank,
-  onAddExtraMine,
-  onRemoveExtraMine,
   onLeave,
   onQuit,
-  onSkip,
 }) => (
   <Screen isScrollable testID="shop">
-    <View className="flex-1 gap-3.5">
+    <View className="flex-1 gap-3">
       <ScreenHeader
         action={
           <CloseButton accessibilityLabel={quitLabel} testID="shop.btn-quit" onPress={onQuit} />
@@ -122,49 +72,18 @@ export const ShopScreen: FC<ShopScreenProps> = ({
 
       <Text className="font-body text-body-sm text-cocoa">{intro}</Text>
 
-      {cards.map((card) => (
-        <PrankCard
-          addLabel={card.addLabel}
-          canAdd={card.canAdd}
-          description={card.description}
-          flipHint={flipHint}
-          id={card.id}
-          inCartLabel={inCartLabel}
-          isInCart={card.isInCart}
-          isOpen={openTier === card.tier}
-          key={card.tier}
-          name={card.name}
-          priceLabel={card.priceLabel}
-          reason={card.reason}
-          removeLabel={card.removeLabel}
-          testID={`shop.card-${card.tier}`}
-          tier={card.tier}
-          onAdd={() => onAddPrank(card.tier)}
-          onFlip={() => onFlip(card.tier)}
-          onRemove={onRemovePrank}
-        />
+      {cards.map(({ key, ...card }) => (
+        <ShopFlipCard key={key} {...card} />
       ))}
-
-      <ExtraMineRow
-        addLabel={extraMine.addLabel}
-        canAdd={extraMine.canAdd}
-        count={extraMine.count}
-        reason={extraMine.reason}
-        removeLabel={extraMine.removeLabel}
-        status={extraMine.status}
-        title={extraMine.title}
-        onAdd={onAddExtraMine}
-        onRemove={onRemoveExtraMine}
-      />
 
       <Text className="font-body text-body-sm text-cocoa">{note}</Text>
 
       <View className="flex-1" />
 
-      <View className="gap-2">
-        <Button label={nextLabel} testID="shop.btn-next" onPress={onLeave} />
-        <Button label={skipLabel} testID="shop.btn-skip" variant="ghost" onPress={onSkip} />
-      </View>
+      {/* Выход вперёд один (правила 1.20): вторая кнопка «Пропустить» рядом
+          приглашала уйти, не заглянув в витрину. Пустую корзину переспрашивает
+          шаг выше. */}
+      <Button label={nextLabel} testID="shop.btn-next" onPress={onLeave} />
     </View>
   </Screen>
 );

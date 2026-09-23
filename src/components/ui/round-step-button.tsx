@@ -9,7 +9,8 @@ type RoundStepButtonProps = {
   /** Для скринридера: что именно прибавится или убавится. */
   accessibilityLabel: string;
   isDisabled: boolean;
-  testID: string;
+  /** Необязателен: у скрытой стороны карты магазина метки нет. */
+  testID?: string;
   onPress: () => void;
 };
 

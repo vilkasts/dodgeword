@@ -17,7 +17,6 @@ import {
   createGame,
   createTurn,
   disarmBombWord,
-  discardPrank,
   explainerFor,
   finalChooser,
   finishGame,
@@ -31,7 +30,6 @@ import {
   pickTurnWord,
   playerDisplayName,
   planNextTurn,
-  refillPrankOfferSlot,
   renamePlayer as renamePlayerInList,
   resetPlayerName as resetPlayerNameInList,
   resolveGame,
@@ -675,6 +673,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
       const mining = game.teamStates[turn.miningTeam];
       const checkout = checkoutShopCart(cart, {
+        usedTiers: mining.usedPrankTiers,
         offer: mining.prankOffer,
         balance: mining.balance,
         round: turn.round,
@@ -683,33 +682,20 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (!checkout.isAllowed) return checkout.error;
 
       const { activePrank, boughtTier, extraMines, balanceAfter } = checkout.purchase;
-      // §9: купленная карта уходит в отработанные, её слот получает новую —
-      // к следующему визиту команды. Некупленные остаются на местах.
-      const restocked =
-        boughtTier === null
-          ? { offer: mining.prankOffer, decks: session.prankDecks }
-          : refillPrankOfferSlot(
-              mining.prankOffer,
-              {
-                ...session.prankDecks,
-                [boughtTier]: discardPrank(
-                  session.prankDecks[boughtTier],
-                  mining.prankOffer[boughtTier].id,
-                ),
-              },
-              boughtTier,
-              random,
-            );
+      // Правила 1.21: купленная карта остаётся в слоте использованной — не
+      // уходит в отбой и не подменяется новой. В отработанные её вернёт конец
+      // партии вместе с остальными картами витрины (§9).
+      const usedPrankTiers =
+        boughtTier === null ? mining.usedPrankTiers : [...mining.usedPrankTiers, boughtTier];
 
       commit({
         ...session,
-        prankDecks: restocked.decks,
         game: {
           ...game,
           currentTurn: advanceTurn({ ...turn, activePrank, extraMines }),
           teamStates: {
             ...game.teamStates,
-            [turn.miningTeam]: { ...mining, balance: balanceAfter, prankOffer: restocked.offer },
+            [turn.miningTeam]: { ...mining, balance: balanceAfter, usedPrankTiers },
           },
         },
       });

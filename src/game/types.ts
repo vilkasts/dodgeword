@@ -257,6 +257,11 @@ export type TeamGameState = {
   failedWords: readonly string[];
   /** §9: некупленные карты остаются между раундами. */
   prankOffer: PrankOffer;
+  /**
+   * §9, правила 1.21: категории, из которых команда уже купила пакость в этой
+   * партии. Купленная карта остаётся в слоте серой и больше не продаётся.
+   */
+  usedPrankTiers: readonly PrankTier[];
   /** §4: позиция в очереди объясняющих, по кругу. */
   nextExplainerIndex: number;
 };

@@ -86,6 +86,7 @@ const emptyTeamState = (prankOffer: TeamGameState['prankOffer']): TeamGameState 
   bombHitsSuffered: 0,
   failedWords: [],
   prankOffer,
+  usedPrankTiers: [],
   nextExplainerIndex: 0,
 });
 

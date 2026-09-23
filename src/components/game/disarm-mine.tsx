@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Circle, Path, Svg } from 'react-native-svg';
 
+import { MineIcon } from '@/components/ui/mine-icon';
 import { SVG_COLORS } from '@/components/ui/svg-colors';
 
 type DisarmMineState = 'idle' | 'selected' | 'disabled';
@@ -18,43 +18,7 @@ type DisarmMineProps = {
   onPress: () => void;
 };
 
-// Все размеры — в системе координат холста 56×56: плитка ровно такой ширины,
-// и рожки не вылезают за её коробку, поэтому зазоры в ряду честные.
 const SIZE = 56;
-const CENTER = SIZE / 2;
-const BODY_RADIUS = 17;
-const BODY_STROKE = 2.5;
-const HORN_STROKE = 2;
-/** Основание рожка уходит под корпус: там его линию прячет заливка. */
-const HORN_FROM = 14;
-const HORN_TO = 25;
-const HORN_BASE_HALF = 2.4;
-const HORN_TIP_HALF = 3.4;
-const HORN_COUNT = 8;
-const FULL_TURN_DEG = 360;
-const DEG_TO_RAD = Math.PI / 180;
-
-/** Точка на луче `angle` на расстоянии `radius`, сдвинутая поперёк луча на `side`. */
-const pointAt = (angle: number, radius: number, side: number): string => {
-  const x = CENTER + Math.cos(angle) * radius - Math.sin(angle) * side;
-  const y = CENTER + Math.sin(angle) * radius + Math.cos(angle) * side;
-
-  return `${x.toFixed(2)} ${y.toFixed(2)}`;
-};
-
-// Рожки считаются один раз: их форма не зависит ни от номера, ни от выбора.
-// Тупой столбик, чуть шире к торцу, — тот же рожок, что у плашек мин (mine-plate).
-const HORN_PATHS = Array.from({ length: HORN_COUNT }, (_, index) => {
-  const angle = ((FULL_TURN_DEG / HORN_COUNT) * index - FULL_TURN_DEG / 4) * DEG_TO_RAD;
-
-  return [
-    `M${pointAt(angle, HORN_FROM, -HORN_BASE_HALF)}`,
-    `L${pointAt(angle, HORN_TO, -HORN_TIP_HALF)}`,
-    `L${pointAt(angle, HORN_TO, HORN_TIP_HALF)}`,
-    `L${pointAt(angle, HORN_FROM, HORN_BASE_HALF)}`,
-    'Z',
-  ].join(' ');
-});
 
 // Выбор красится медовым — тот же цвет выбранного пункта, что у списков
 // (DESIGN.md). Только цвета: классы трансформаций у живого узла не меняем.
@@ -101,26 +65,7 @@ export const DisarmMine: FC<DisarmMineProps> = ({
       onPress={onPress}
     >
       <View className="absolute inset-0">
-        <Svg height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE}>
-          {HORN_PATHS.map((path) => (
-            <Path
-              d={path}
-              fill={fillByState[state]}
-              key={path}
-              stroke={strokeByState[state]}
-              strokeLinejoin="round"
-              strokeWidth={HORN_STROKE}
-            />
-          ))}
-          <Circle
-            cx={CENTER}
-            cy={CENTER}
-            fill={fillByState[state]}
-            r={BODY_RADIUS}
-            stroke={strokeByState[state]}
-            strokeWidth={BODY_STROKE}
-          />
-        </Svg>
+        <MineIcon fill={fillByState[state]} size={SIZE} stroke={strokeByState[state]} />
       </View>
       {/* Номер — главное на плитке: по нему, а не по счёту слева направо,
           объясняющий понимает, какую мину снимает. */}

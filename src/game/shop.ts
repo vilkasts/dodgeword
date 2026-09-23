@@ -2,8 +2,9 @@
  * Магазин пакостей: каталог и колоды (§9).
  *
  * Колода работает как набор слов (§14): вытянутая карта в колоду не
- * возвращается — она лежит в витрине команды, пока её не купят; купленная
- * уходит в отработанные (`discard`). Когда тянуть больше нечего, отработанные
+ * возвращается — она лежит в витрине команды до конца партии, купленная тоже:
+ * она остаётся в слоте использованной (правила 1.21). В отработанные (`discard`)
+ * витрины уходят в конце партии. Когда тянуть больше нечего, отработанные
  * перетасовываются обратно.
  *
  * Весь недетерминизм инъецируется: `random` приходит аргументом (ARCHITECTURE §3).
@@ -58,9 +59,16 @@
  *   —        корзина за 5 при балансе 4: оплата отказывает, store не трогает
  *            ни баланс, ни состояние (ход остался в SHOP)
  *   SHOP-04  оплата «карта за 3 + мина»: баланс 4 → 0, ход в MINE_SETUP,
- *            пакость хода — купленная, мин +1, карта в отработанных, слот 3
- *            пополнен другой, слоты 1 и 2 те же (SHOP-06)
+ *            пакость хода — купленная, мин +1 (про судьбу карты — ниже, 1.21)
  *   SHOP-10  пустая корзина: баланс не тронут, пакости нет, витрина та же
+ *
+ * Использованная пакость (правила 1.21) — тот же способ, партия до р4:
+ *   SHOP-06  куплена карта за 3 в р3 → она в слоте 3, категория 3 помечена
+ *            использованной, в отбой не ушла; у второй команды — ничего
+ *   SHOP-06  в р4 у покупателя в слоте 3 та же карта; положить её →
+ *            PRANK_USED (раньше нехватки очков), store отказывает и ничего не
+ *            меняет; категория 1 по-прежнему покупается
+ *   §12      все 11 карт учтены: колоды, отбой и обе витрины без повторов
  */
 
 import { GameConfig } from './config';
@@ -219,25 +227,6 @@ export const createPrankOffer = (decks: PrankDecks, random: () => number): Prank
 };
 
 /**
- * §9, SHOP-06: пополняется **только** слот купленной карты, к следующему ходу
- * команды. Остальные слоты не трогаются — некупленные карты остаются в витрине
- * между раундами, и «Пропустить» витрину не меняет (SHOP-10).
- */
-export const refillPrankOfferSlot = (
-  offer: PrankOffer,
-  decks: PrankDecks,
-  tier: PrankTier,
-  random: () => number,
-): PrankOfferDraw => {
-  const drawn = drawForSlot(decks[tier], tier, random);
-
-  return {
-    offer: { ...offer, [tier]: drawn.prank },
-    decks: { ...decks, [tier]: drawn.deck },
-  };
-};
-
-/**
  * Возвращает карты витрины в отработанные — вызывается при закрытии партии.
  *
  * §9: витрина живёт партию, по её окончании карты уходят в отработанные, и
@@ -259,6 +248,7 @@ export const returnPrankOfferToDecks = (offer: PrankOffer, decks: PrankDecks): P
 export type PurchaseError =
   | 'NOT_ENOUGH_POINTS'
   | 'PRANK_ALREADY_BOUGHT'
+  | 'PRANK_USED'
   | 'EXTRA_MINES_LIMIT'
   | 'ALREADY_DISARMED'
   | 'NOTHING_TO_DISARM'
@@ -450,6 +440,8 @@ export type ShopCartContext = {
   offer: PrankOffer;
   balance: number;
   round: number;
+  /** Правила 1.21: категории, из которых команда уже покупала в этой партии. */
+  usedTiers: readonly PrankTier[];
 };
 
 export type ShopCartResult =
@@ -476,13 +468,18 @@ export const canAddPrankToCart = (
   cart: ShopCart,
   tier: PrankTier,
   context: ShopCartContext,
-): PurchaseError | null =>
-  canBuyPrank({
+): PurchaseError | null => {
+  // Правила 1.21: использованная карта не продаётся — раньше прочих причин,
+  // потому что ни очки, ни пустая корзина её уже не вернут.
+  if (context.usedTiers.includes(tier)) return 'PRANK_USED';
+
+  return canBuyPrank({
     prank: context.offer[tier],
     balance: shopCartRemainder(cart, context),
     round: context.round,
     hasBoughtPrank: cart.prank !== null,
   });
+};
 
 /** SHOP-04/05: пакость в корзину; буквы нужны там же, где при покупке. */
 export const addPrankToCart = (
@@ -535,7 +532,7 @@ export const removeExtraMineFromCart = (cart: ShopCart): ShopCart => ({
 
 export type ShopCheckout = {
   activePrank: ActivePrank | null;
-  /** Категория купленной карты: её слот store пополняет из колоды (§9). */
+  /** Категория купленной карты: store помечает её использованной (правила 1.21). */
   boughtTier: PrankTier | null;
   extraMines: number;
   balanceAfter: number;
@@ -555,6 +552,8 @@ export const checkoutShopCart = (
   let activePrank: ActivePrank | null = null;
 
   if (cart.prank !== null) {
+    if (context.usedTiers.includes(cart.prank.tier)) return refuse('PRANK_USED');
+
     const bought = buyPrank({
       prank: context.offer[cart.prank.tier],
       letters: cart.prank.letters,

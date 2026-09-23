@@ -3,8 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LetterPicker } from '@/components/game/letter-picker';
+import { PrankIcon } from '@/components/game/prank-icon';
+import type { ShopCardNote } from '@/components/game/shop-flip-card';
 import { ShopScreen } from '@/components/game/shop-screen';
-import type { ShopCard } from '@/components/game/shop-screen';
+import type { ShopCardView } from '@/components/game/shop-screen';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { MineIcon } from '@/components/ui/mine-icon';
+import { SVG_COLORS } from '@/components/ui/svg-colors';
 import {
   EMPTY_SHOP_CART,
   PRANK_TIERS_ORDER,
@@ -13,6 +18,7 @@ import {
   addPrankToCart,
   canAddExtraMineToCart,
   canAddPrankToCart,
+  isShopCartEmpty,
   prankPrice,
   removeExtraMineFromCart,
   removePrankFromCart,
@@ -37,9 +43,17 @@ type ShopStepProps = {
   onQuit: () => void;
 };
 
+/** Ключ карты «Ещё мина» среди открытых: у пакостей ключ — категория. */
+const EXTRA_MINE_KEY = 'mine';
+type CardKey = PrankTier | typeof EXTRA_MINE_KEY;
+
+const ICON_SIZE = 32;
+/** «Ещё мина» — фиксированная опция по цене категории 1 (§9); цвет цены тот же. */
+const EXTRA_MINE_PRICE_TIER: PrankTier = 1;
+
 /**
  * Состояние `SHOP` автомата §15: собирает витрину из идентификаторов в
- * подписи локали, держит перевёрнутую карту, выбор запретных букв и корзину.
+ * подписи локали, держит открытые карты, выбор запретных букв и корзину.
  *
  * Корзина живёт здесь, а не в store: до ухода из магазина ничего не куплено
  * (правила 1.20), и перезапуск честно начинает магазин с пустой (SHOP-13).
@@ -51,48 +65,28 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
   const { t } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
-  // SHOP-03: одновременно открыта не больше одной карты.
-  const [openTier, setOpenTier] = useState<PrankTier | null>(null);
+  // SHOP-03: каждая карта переворачивается сама — можно открыть все и сравнить.
+  const [openCards, setOpenCards] = useState<readonly CardKey[]>([]);
   // SHOP-05: категория, для которой выбирают буквы; null — выбора нет.
   const [letterTier, setLetterTier] = useState<PrankTier | null>(null);
   const [letters, setLetters] = useState<readonly string[]>([]);
   const [cart, setCart] = useState<ShopCart>(EMPTY_SHOP_CART);
+  // SHOP-10: «Дальше» с пустой корзиной спрашивает, а не уводит молча.
+  const [isEmptyAsked, setEmptyAsked] = useState(false);
 
-  const context = { offer: teamState.prankOffer, balance: teamState.balance, round };
+  const context = {
+    offer: teamState.prankOffer,
+    balance: teamState.balance,
+    round,
+    usedTiers: teamState.usedPrankTiers,
+  };
   const remainder = shopCartRemainder(cart, context);
 
-  // Причина под погасшим «+»: у круглой кнопки нет места для подписи. Своя
-  // карта в корзине тоже гасит «+», но это не отказ, а состояние.
-  const reasonFor = (tier: PrankTier): string | null => {
-    if (cart.prank?.tier === tier) return t('reasons.inCart');
+  const toggleCard = (key: CardKey): void =>
+    setOpenCards((open) =>
+      open.includes(key) ? open.filter((item) => item !== key) : [...open, key],
+    );
 
-    const blocked = canAddPrankToCart(cart, tier, context);
-
-    if (blocked === 'PRANK_ALREADY_BOUGHT') return t('reasons.otherInCart');
-    if (blocked === 'NOT_ENOUGH_POINTS') return t('reasons.notEnough');
-
-    return null;
-  };
-
-  const cards: readonly ShopCard[] = PRANK_TIERS_ORDER.map((tier) => {
-    const prank = teamState.prankOffer[tier];
-    const name = t(`pranks.${prank.id}.name`);
-
-    return {
-      tier,
-      id: prank.id,
-      name,
-      description: t(`pranks.${prank.id}.description`),
-      priceLabel: t('points', { count: prankPrice(prank) }),
-      isInCart: cart.prank?.tier === tier,
-      canAdd: canAddPrankToCart(cart, tier, context) === null,
-      reason: reasonFor(tier),
-      addLabel: t('add', { prank: name }),
-      removeLabel: t('remove', { prank: name }),
-    };
-  });
-
-  // Карта остаётся перевёрнутой: так видно, что «−» ожил, а «+» погас.
   const putPrank = (tier: PrankTier, chosenLetters: readonly string[]): void => {
     const added = addPrankToCart(cart, tier, chosenLetters, context);
 
@@ -118,26 +112,104 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
     if (added.isAllowed) setCart(added.cart);
   };
 
-  // SHOP-08/09: почему «+» у «Ещё мины» погас — лимит или нехватка очков.
-  const extraMineBlocked = canAddExtraMineToCart(cart, context);
-  const extraMineReasons: Partial<Record<PurchaseError, string>> = {
-    EXTRA_MINES_LIMIT: t('reasons.mineLimit', { count: GameConfig.maxExtraMines }),
-    NOT_ENOUGH_POINTS: t('reasons.notEnough'),
-  };
-  const extraMine = {
-    title: t('extraMine.title', { points: t('points', { count: GameConfig.extraMinePrice }) }),
-    status:
-      cart.extraMines === 0
-        ? t('extraMine.note', { count: GameConfig.maxExtraMines })
-        : t('extraMine.inCart', { count: cart.extraMines, max: GameConfig.maxExtraMines }),
-    count: cart.extraMines,
-    reason: extraMineBlocked === null ? null : (extraMineReasons[extraMineBlocked] ?? null),
-    canAdd: extraMineBlocked === null,
-    addLabel: t('extraMine.add'),
-    removeLabel: t('extraMine.remove'),
+  const hintNote: ShopCardNote = { text: t('flipHint'), tone: 'hint' };
+
+  // Карта пакости недоступна целиком (правила 1.20–1.21), если уже куплена в
+  // этой партии, в корзине другая или не хватает очков: серая, но перевернуть
+  // и прочитать можно. Своя карта в корзине доступна — на ней «−».
+  const prankCard = (tier: PrankTier): ShopCardView => {
+    const prank = teamState.prankOffer[tier];
+    const name = t(`pranks.${prank.id}.name`);
+    const isInCart = cart.prank?.tier === tier;
+    const blocked = isInCart ? null : canAddPrankToCart(cart, tier, context);
+    const isDisabled = blocked !== null;
+    const notes: Partial<Record<PurchaseError, ShopCardNote>> = {
+      PRANK_USED: { text: t('reasons.used'), tone: 'muted' },
+      PRANK_ALREADY_BOUGHT: { text: t('reasons.otherInCart'), tone: 'muted' },
+      NOT_ENOUGH_POINTS: { text: t('reasons.notEnough'), tone: 'danger' },
+    };
+    const note: ShopCardNote = isInCart
+      ? { text: t('inCart'), tone: 'success' }
+      : ((blocked === null ? null : notes[blocked]) ?? hintNote);
+
+    return {
+      key: `prank-${tier}`,
+      icon: <PrankIcon id={prank.id} isMuted={isDisabled} size={ICON_SIZE} />,
+      name,
+      priceLabel: t('points', { count: prankPrice(prank) }),
+      priceTier: tier,
+      description: t(`pranks.${prank.id}.description`),
+      status: null,
+      note,
+      surface: 'card',
+      isOpen: openCards.includes(tier),
+      isInCart,
+      isDisabled,
+      canAdd: !isInCart && !isDisabled,
+      canRemove: isInCart,
+      addLabel: t('add', { prank: name }),
+      removeLabel: t('remove', { prank: name }),
+      testID: `shop.card-${tier}`,
+      onFlip: () => toggleCard(tier),
+      onAdd: () => startPurchase(tier),
+      onRemove: () => setCart(removePrankFromCart(cart)),
+    };
   };
 
+  // «Ещё мина» серая, только если взять нельзя ни одной: мина уже в корзине —
+  // карта жива, на ней работает «−», даже когда «+» упёрся в лимит.
+  const extraMineCard = (): ShopCardView => {
+    const count = cart.extraMines;
+    const blocked = canAddExtraMineToCart(cart, context);
+    const isDisabled = count === 0 && blocked !== null;
+    const note: ShopCardNote =
+      count > 0
+        ? { text: t('extraMine.inCart', { count }), tone: 'success' }
+        : blocked === 'NOT_ENOUGH_POINTS'
+          ? { text: t('reasons.notEnough'), tone: 'danger' }
+          : hintNote;
+
+    return {
+      key: EXTRA_MINE_KEY,
+      icon: (
+        <MineIcon
+          fill={isDisabled ? SVG_COLORS.butter : SVG_COLORS.blast}
+          size={ICON_SIZE}
+          stroke={isDisabled ? SVG_COLORS.sand : SVG_COLORS.ink}
+        />
+      ),
+      name: t('extraMine.title'),
+      priceLabel: t('points', { count: GameConfig.extraMinePrice }),
+      priceTier: EXTRA_MINE_PRICE_TIER,
+      description: t('extraMine.description', { count: GameConfig.maxExtraMines }),
+      status: t('extraMine.status', { count, max: GameConfig.maxExtraMines }),
+      note,
+      surface: 'blast',
+      isOpen: openCards.includes(EXTRA_MINE_KEY),
+      isInCart: false,
+      isDisabled,
+      canAdd: blocked === null,
+      canRemove: count > 0,
+      addLabel: t('extraMine.add'),
+      removeLabel: t('extraMine.remove'),
+      testID: 'shop.extra-mine',
+      onFlip: () => toggleCard(EXTRA_MINE_KEY),
+      onAdd: putExtraMine,
+      onRemove: () => setCart(removeExtraMineFromCart(cart)),
+    };
+  };
+
+  const cards: readonly ShopCardView[] = [...PRANK_TIERS_ORDER.map(prankCard), extraMineCard()];
+
   const leave = (): void => {
+    // Вопрос здесь дёшев: таймера в магазине нет, никто не торопит, а уйти
+    // ни с чем — отдать сопернику ход без пакости (правила 1.20).
+    if (isShopCartEmpty(cart)) {
+      setEmptyAsked(true);
+
+      return;
+    }
+
     // Отказ здесь недостижим — «+» гаснет ровно там, где отказала бы оплата.
     // Если он всё же случился, корзина честно пустеет, и баланс на экране
     // снова совпадает с настоящим: молча остаться с кнопкой без ответа нельзя.
@@ -161,30 +233,19 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
       <ShopScreen
         buyerLabel={t('buyer', { team: teamDisplayName(teamNames, team) })}
         cards={cards}
-        extraMine={extraMine}
-        flipHint={t('flipHint')}
-        inCartLabel={t('inCart')}
+        intro={t('intro')}
         nextLabel={t('next')}
         note={t('note')}
-        openTier={openTier}
-        intro={t('intro')}
         quitLabel={tQuit('confirm')}
         roundLabel={t('roundLabel', { round })}
-        skipLabel={t('skip')}
         title={t('title')}
         wallet={{
           points: remainder,
-          unitLabel: t('walletUnit', { count: remainder }),
+          unitLabel: t('walletUnit'),
           accessibilityLabel: t('walletA11y', { count: remainder }),
         }}
-        onAddPrank={startPurchase}
-        onRemovePrank={() => setCart(removePrankFromCart(cart))}
-        onAddExtraMine={putExtraMine}
-        onRemoveExtraMine={() => setCart(removeExtraMineFromCart(cart))}
-        onFlip={(tier) => setOpenTier(openTier === tier ? null : tier)}
         onLeave={leave}
         onQuit={onQuit}
-        onSkip={() => onCheckout(EMPTY_SHOP_CART)}
       />
 
       {letterTier !== null && letterPrank !== null && (
@@ -203,6 +264,18 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
             setLetterTier(null);
           }}
           onToggle={toggleLetter}
+        />
+      )}
+
+      {isEmptyAsked && (
+        <ConfirmDialog
+          closeLabel={t('emptyConfirm.close')}
+          confirmLabel={t('emptyConfirm.confirm')}
+          note={t('emptyConfirm.note')}
+          testID="shop.empty-dialog"
+          title={t('emptyConfirm.title')}
+          onClose={() => setEmptyAsked(false)}
+          onConfirm={() => onCheckout(EMPTY_SHOP_CART)}
         />
       )}
     </>
