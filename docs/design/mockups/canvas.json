@@ -135,6 +135,22 @@
       "w": 800,
       "x": 2350,
       "y": 2048
+    },
+    "QuitDialog.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Выход из партии: пауза или конец",
+      "w": 390,
+      "x": 2820,
+      "y": 964
+    },
+    "Pause.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Партия на паузе",
+      "w": 390,
+      "x": 3290,
+      "y": 964
     }
   },
   "createdOnFiles": {
@@ -156,7 +172,7 @@
     "title": {
       "kind": "title1",
       "maxW": 2740,
-      "text": "Dodgeword — светлая тёплая тема, «наклейки» и коты · флоу по SCENARIOS.md (правила 1.19)",
+      "text": "Dodgeword — светлая тёплая тема, «наклейки» и коты · флоу по SCENARIOS.md (правила 1.23)",
       "w": 240,
       "x": 0,
       "y": -300
@@ -173,6 +189,8 @@
     "Reveal.dc.html",
     "Explainer.dc.html",
     "Judge.dc.html",
+    "QuitDialog.dc.html",
+    "Pause.dc.html",
     "Result.dc.html",
     "Final.dc.html",
     "Blitz.dc.html",
