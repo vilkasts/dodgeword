@@ -14,6 +14,7 @@ Dodgeword rules live in several synchronized artifacts. Any rules edit that does
 3. **`docs/HOW_TO_PLAY.md`** — the same change in human language, in the same edit. Tone — friendly, with humor, but the mechanics described precisely.
 4. **`docs/SCENARIOS.md`** — update the affected scenarios (steps, expected numbers, testIDs); for a new mechanic — add scenarios with new stable IDs. Recalculate scenario numbers against the new §8/§3.
 5. **`src/game/config.ts`** (if it exists) — the changed numbers; **`src/game`** — affected logic (that is a separate plan item; if the change is big — agree it with the user).
+   **UI texts:** grep `src/i18n/locales/*.json` (both) for words of the old mechanic — banners, notes, hints, button labels. The docs are edited by this ritual, the strings are not, and they keep describing the old rules unnoticed (2026-09-23: the round-4 banner after 1.18, the shop footnote after 1.21). A stale string is fixed in the same change.
 6. **Mockups** — if the change is visible on screens: update the canvas boards (see `docs/DESIGN.md`; re-read live files before publishing) and the snapshot `docs/design/mockups/`.
 7. **Project memory** — if the change cancels or adds an "irreversible decision", update the `rules-decisions` memory note.
 8. **Trademarks:** check new names/terms against the forbidden list in CLAUDE.md (no trap+word combinations, no other games' names).
