@@ -32,7 +32,9 @@ import {
   planNextTurn,
   renamePlayer as renamePlayerInList,
   resetPlayerName as resetPlayerNameInList,
+  pauseGame,
   resolveGame,
+  resumeGame,
   revealTurn,
   revengeWordFor,
   selectTempo as selectTempoInTurn,
@@ -255,6 +257,13 @@ export type GameStore = {
   /** §10 п.1: кто выбирает порядок финала; null — выбор не нужен. */
   finalChooserTeam: TeamId | null;
 
+  /**
+   * Правила 1.23: поставить партию на паузу — часы стоят. Повторная пауза
+   * ничего не меняет, поэтому звать можно из любого места, где партию бросают.
+   */
+  pause: () => void;
+  /** Снять паузу: отметки таймеров сдвигаются на её длину (`resumeGame`). */
+  resume: () => void;
   /** §6: раскрытие шторки текущего экрана (MINE-08, EXPL-01, JUDGE-01). */
   reveal: () => void;
   /** §6 экран 1: поля мин; пустые отбрасываются (MINE-03). */
@@ -312,7 +321,10 @@ export const useGameStore = create<GameStore>((set, get) => {
     const game = session?.game ?? null;
     const turn = game?.currentTurn ?? null;
 
-    if (session === null || game === null || turn === null) return;
+    // На паузе ход не принимает событий (§12, правила 1.23): таймер экрана
+    // при возврате из фона мог бы успеть сказать «время вышло» раньше, чем
+    // пауза снимется, — и ход закончился бы за время, которого не было.
+    if (session === null || game === null || turn === null || game.pausedAt !== null) return;
 
     const next = patch(turn, session);
 
@@ -329,7 +341,15 @@ export const useGameStore = create<GameStore>((set, get) => {
     const game = session?.game ?? null;
     const turn = game?.currentTurn ?? null;
 
-    if (session === null || game === null || turn === null || turn.state !== 'RUNNING') return;
+    if (
+      session === null ||
+      game === null ||
+      turn === null ||
+      turn.state !== 'RUNNING' ||
+      game.pausedAt !== null
+    ) {
+      return;
+    }
 
     commit({ ...session, game: { ...game, currentTurn: patch(turn, session, game) } });
   };
@@ -611,6 +631,28 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({ setup: null });
 
       return 'STARTED';
+    },
+
+    pause: () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+
+      if (session === null || game === null) return;
+
+      const paused = pauseGame(game, now());
+
+      if (paused !== game) commit({ ...session, game: paused });
+    },
+
+    resume: () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+
+      if (session === null || game === null) return;
+
+      const resumed = resumeGame(game, now());
+
+      if (resumed !== game) commit({ ...session, game: resumed });
     },
 
     reveal: () =>

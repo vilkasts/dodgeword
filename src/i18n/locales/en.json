@@ -409,9 +409,19 @@
     "difficultyLabel": "WORD DIFFICULTY"
   },
   "quit": {
-    "title": "End this game?",
-    "note": "The score of this game is lost. The evening score stays — wins already played are counted, and a new game can start right away.",
+    "title": "Stop the game?",
+    "note": "Put it on hold — the clocks stop, and you can pick it up tomorrow right where you left off. Or end it: this game's score is lost, the evening score stays.",
+    "later": "Continue later",
     "confirm": "End the game",
     "close": "Keep playing"
+  },
+  "pause": {
+    "title": "Game on hold",
+    "note": "The clocks are stopped. The timer picks up exactly where you left off.",
+    "phoneToTeam": "Hand the phone to “{{team}}”",
+    "phoneToExplainer": "Hand the phone to {{player}} of “{{team}}”",
+    "phoneToAll": "Turn results are next — everyone watch together",
+    "resume": "Let's go on",
+    "back": "To the main screen"
   }
 }

@@ -46,6 +46,8 @@ type ExplainerStepProps = {
   isRevealed: boolean;
   /** Момент истечения таймера подготовки; null — шторка ещё закрыта. */
   deadlineAt: number | null;
+  /** Отметка паузы партии: пока она есть, таймер стоит (правила 1.23). */
+  pausedAt: number | null;
   /** Первое касание карточки: раскрывает слово и запускает таймер (§6). */
   onReveal: () => void;
   /** EXPL-03: выбор темпа; таймером не ограничен (правила 1.13). */
@@ -75,6 +77,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   disarmedBombNumber,
   isRevealed,
   deadlineAt,
+  pausedAt,
   onReveal,
   onChooseTempo,
   onDisarm,
@@ -89,7 +92,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
 
   // Колбэка истечения здесь нет: с версии правил 1.13 ноль таймера не уводит
   // ход дальше, а только запирает слово — это вопрос к состоянию, а не событие.
-  const { remainingSec, isExpired } = useTimer({ deadlineAt });
+  const { remainingSec, isExpired } = useTimer({ deadlineAt, frozenAt: pausedAt });
 
   const explainerName =
     explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer);

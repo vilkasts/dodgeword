@@ -29,11 +29,17 @@ export type UseTimerInput = {
   deadlineAt: number | null;
   /** Вызывается один раз при переходе через дедлайн. */
   onExpire?: () => void;
+  /**
+   * Отметка паузы партии (правила 1.23): пока она есть, остаток считается от
+   * неё, а не от «сейчас», — таймер стоит и истечь не может. После снятия
+   * паузы дедлайн приходит уже сдвинутым, и остаток тот же.
+   */
+  frozenAt?: number | null;
 };
 
 const IDLE: TimerState = { remainingMs: 0, remainingSec: 0, isExpired: false };
 
-export const useTimer = ({ deadlineAt, onExpire }: UseTimerInput): TimerState => {
+export const useTimer = ({ deadlineAt, onExpire, frozenAt = null }: UseTimerInput): TimerState => {
   const [now, setNow] = useState(() => Date.now());
   const hasFiredRef = useRef(false);
   const onExpireRef = useRef(onExpire);
@@ -62,7 +68,7 @@ export const useTimer = ({ deadlineAt, onExpire }: UseTimerInput): TimerState =>
     };
   }, [deadlineAt]);
 
-  const remainingMs = deadlineAt === null ? 0 : Math.max(0, deadlineAt - now);
+  const remainingMs = deadlineAt === null ? 0 : Math.max(0, deadlineAt - (frozenAt ?? now));
   const isExpired = deadlineAt !== null && remainingMs === 0;
 
   useEffect(() => {

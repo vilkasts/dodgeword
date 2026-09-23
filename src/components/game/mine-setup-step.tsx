@@ -33,6 +33,8 @@ type MineSetupStepProps = {
   isRevealed: boolean;
   /** §6: момент истечения таймера мин; null — таймера нет (не HARDCORE или шторка закрыта). */
   deadlineAt: number | null;
+  /** Отметка паузы партии: пока она есть, таймер стоит (правила 1.23). */
+  pausedAt: number | null;
   /** §3.1: держит ли этот режим таймер мин вообще — от этого зависит предупреждение под шторкой. */
   hasMineTimer: boolean;
   onReveal: () => void;
@@ -61,6 +63,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
   activePrank,
   isRevealed,
   deadlineAt,
+  pausedAt,
   hasMineTimer,
   onReveal,
   onExpire,
@@ -88,6 +91,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
   // перезапускаться на каждый набранный символ.
   const { remainingSec } = useTimer({
     deadlineAt,
+    frozenAt: pausedAt,
     onExpire: useCallback(() => onExpire(), [onExpire]),
   });
 

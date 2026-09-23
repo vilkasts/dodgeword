@@ -1,4 +1,4 @@
-import type { BlitzRound, Game, Turn } from './types';
+import type { BlitzRound, Game, TeamId, Turn } from './types';
 
 /**
  * Пауза партии (§12, §14, §15, правила 1.23): «доиграем завтра».
@@ -23,6 +23,26 @@ import type { BlitzRound, Game, Turn } from './types';
  *              паузы и доигранная партия не меняются; часы, ушедшие назад
  *              (now < pausedAt), не дают отрицательного сдвига
  */
+
+/**
+ * У кого телефон в этом состоянии хода (§6): экран паузы называет его, чтобы
+ * «Продолжаем» нажала та команда, чей экран откроется, — секрет не должен
+ * всплыть перед всей компанией (правила 1.23). null — итоги хода, их смотрят
+ * все вместе.
+ */
+export type PhoneHolder = { team: TeamId; explainer: number | null } | null;
+
+export const phoneHolder = (turn: Turn): PhoneHolder => {
+  // Объясняющий держит телефон на своём экране и на заслонке перед судьёй.
+  if (turn.state === 'EXPLAINER_SETUP' || turn.state === 'HANDOVER_TO_JUDGE') {
+    return { team: turn.explainingTeam, explainer: turn.explainer };
+  }
+
+  if (turn.state === 'RESULT') return null;
+
+  // Магазин, мины, заслонка перед объясняющим и судья — у минирующей (§6).
+  return { team: turn.miningTeam, explainer: null };
+};
 
 /** Партия на паузе: ни один таймер не идёт (§12). */
 export const isGamePaused = (game: Game): boolean => game.pausedAt !== null;

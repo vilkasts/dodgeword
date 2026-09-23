@@ -31,6 +31,8 @@ type JudgeStepProps = {
   isRunning: boolean;
   /** Момент истечения таймера темпа; null — ход ещё не начали. */
   deadlineAt: number | null;
+  /** Отметка паузы партии: пока она есть, таймер стоит (правила 1.23). */
+  pausedAt: number | null;
   onStart: () => void;
   onGuessed: () => void;
   onHitBomb: (bombWord: string) => void;
@@ -58,6 +60,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   activePrank,
   isRunning,
   deadlineAt,
+  pausedAt,
   onStart,
   onGuessed,
   onHitBomb,
@@ -72,7 +75,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
 
   // Ноль таймера больше не закрывает ход сам (правила 1.16): он задаёт вопрос,
   // и молчание означает TIMEOUT — то же, что было раньше.
-  const { remainingSec, isExpired } = useTimer({ deadlineAt });
+  const { remainingSec, isExpired } = useTimer({ deadlineAt, frozenAt: pausedAt });
   /** Мина, которая сейчас рвётся: экран придерживает исход на время анимации. */
   const [blastingWord, setBlastingWord] = useState<string | null>(null);
   const blastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

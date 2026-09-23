@@ -1,12 +1,13 @@
 import { Stack, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Text, View } from 'react-native';
+import { AppState, BackHandler, Text, View } from 'react-native';
 
 import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
 import { JudgeStep } from '@/components/game/judge-step';
 import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
+import { PauseStep } from '@/components/game/pause-step';
 import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { ResultStep } from '@/components/game/result-step';
 import { RoundBanner } from '@/components/game/round-banner';
@@ -65,6 +66,8 @@ const GameScreen = () => {
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
+  const pause = useGameStore((state) => state.pause);
+  const resume = useGameStore((state) => state.resume);
   const resetWordPack = useGameStore((state) => state.resetWordPack);
   const isAddonUnlocked = useGameStore((state) => state.isAddonUnlocked);
   const wordPacks = useWordPacks();
@@ -93,13 +96,65 @@ const GameScreen = () => {
     router.replace('/');
   };
 
+  // QUIT-07, правила 1.23: партия встаёт на паузу и ждёт «Продолжить».
+  const onQuitLater = (): void => {
+    silenceMusic();
+    pause();
+    router.replace('/');
+  };
+
+  // С экрана паузы — просто на главный: партия так и стоит на паузе.
+  const leavePause = useCallback((): void => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, [router]);
+
   // Аппаратная «назад» на Android ведёт туда же, куда крестик. Без перехвата
   // она вываливала бы из партии молча — родного жеста стека здесь уже нет.
+  // На экране паузы крестика нет, и «назад» там — просто стрелка на главный.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setQuitAsked(true);
+      if (useGameStore.getState().session?.game?.pausedAt != null) leavePause();
+      else setQuitAsked(true);
 
       return true;
+    });
+
+    return () => subscription.remove();
+  }, [leavePause]);
+
+  /**
+   * PAUSE-02: свернули посреди хода — партия встаёт на паузу сама, и если
+   * приложение убьют в фоне, назавтра таймер не окажется истёкшим. Вернулись,
+   * не закрыв, — пауза снимается без экрана паузы: телефон так и лежал у
+   * того, у кого был. Флаг и в ref, и в состоянии: слушатель читает ref (он
+   * живёт дольше рендера), а рендер по состоянию не показывает экран паузы
+   * на время сворачивания.
+   */
+  const isBackgroundPauseRef = useRef(false);
+  const [isBackgroundPause, setBackgroundPause] = useState(false);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (appState) => {
+      const store = useGameStore.getState();
+      const current = store.session?.game ?? null;
+
+      if (appState === 'background') {
+        // Уже на паузе (экран паузы) или партия доиграна — ставить нечего.
+        if (current === null || current.pausedAt !== null || current.result !== null) return;
+
+        isBackgroundPauseRef.current = true;
+        setBackgroundPause(true);
+        store.pause();
+
+        return;
+      }
+
+      if (appState === 'active' && isBackgroundPauseRef.current) {
+        isBackgroundPauseRef.current = false;
+        setBackgroundPause(false);
+        store.resume();
+      }
     });
 
     return () => subscription.remove();
@@ -128,8 +183,10 @@ const GameScreen = () => {
           confirmLabel={tQuit('confirm')}
           note={tQuit('note')}
           title={tQuit('title')}
+          laterLabel={tQuit('later')}
           onClose={() => setQuitAsked(false)}
           onConfirm={onQuit}
+          onLater={onQuitLater}
         />
       )}
     </>
@@ -148,6 +205,12 @@ const GameScreen = () => {
       />
     ) : null;
 
+  // PAUSE-01: партия на паузе открывается не ходом, а экраном паузы — часы
+  // пойдут по его кнопке, которую нажмёт тот, чей экран дальше.
+  if (session !== null && game !== null && game.pausedAt !== null && !isBackgroundPause) {
+    return <PauseStep game={game} session={session} onBack={leavePause} onResume={resume} />;
+  }
+
   if (session !== null && game !== null && turn !== null && turn.state === 'MINE_SETUP') {
     // §6: мины вписывает A, слово принадлежит ходу B — подписи берут обе команды.
     const explaining = session.teams[turn.explainingTeam];
@@ -157,6 +220,7 @@ const GameScreen = () => {
         <MineSetupStep
           activePrank={turn.activePrank}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          pausedAt={game.pausedAt}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           extraMines={turn.extraMines}
@@ -189,6 +253,7 @@ const GameScreen = () => {
           balance={game.teamStates[turn.explainingTeam].balance}
           bombWordCount={activeBombWords(turn.bombWords, turn.disarmedBombIndex).length}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          pausedAt={game.pausedAt}
           disarmedBombNumber={turn.disarmedBombIndex === null ? null : turn.disarmedBombIndex + 1}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
@@ -228,6 +293,7 @@ const GameScreen = () => {
           activePrank={turn.activePrank}
           bombWords={turn.bombWords}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          pausedAt={game.pausedAt}
           disarmedBombIndex={turn.disarmedBombIndex}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}

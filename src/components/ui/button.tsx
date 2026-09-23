@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-type ButtonVariant = 'primary' | 'success' | 'secondary' | 'ghost';
+type ButtonVariant = 'primary' | 'success' | 'secondary' | 'danger' | 'ghost';
 
 type ButtonProps = {
   label: string;
@@ -17,6 +17,7 @@ const geometryByVariant: Record<ButtonVariant, string> = {
   primary: 'h-14 rounded-btn',
   success: 'h-14 rounded-btn',
   secondary: 'h-14 rounded-btn',
+  danger: 'h-14 rounded-btn',
   ghost: 'h-12 rounded-btn-sm',
 };
 
@@ -24,6 +25,9 @@ const fillByVariant: Record<ButtonVariant, string> = {
   primary: 'border-ink bg-honey',
   success: 'border-ink bg-leaf',
   secondary: 'border-ink bg-card',
+  // Необратимое (завершить партию): подложка опасности, а не томатная заливка —
+  // рядом с главной кнопкой она не должна перекрикивать безопасный выбор.
+  danger: 'border-ink bg-blast',
   ghost: 'border-sand',
 };
 
@@ -31,6 +35,7 @@ const labelByVariant: Record<ButtonVariant, string> = {
   primary: 'text-base text-ink',
   success: 'text-base text-ink',
   secondary: 'text-base text-ink',
+  danger: 'text-base text-tomato-deep',
   ghost: 'text-body-md text-cocoa',
 };
 
