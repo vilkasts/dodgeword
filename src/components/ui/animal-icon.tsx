@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { Circle, Ellipse, Path, Svg } from 'react-native-svg';
 
 import { ANIMAL_SHAPES, ANIMAL_VIEW_BOX_SIZE } from './animal-shapes';
-import type { AnimalShape } from './animal-shapes';
+import type { AnimalShape, AnimalShapeStyle } from './animal-shapes';
 import { SVG_COLORS } from './svg-colors';
 
 type AnimalIconProps = {
@@ -15,20 +15,43 @@ type AnimalIconProps = {
 const STROKE_WIDTH = 2.5;
 const NO_FILL = 'none';
 
-const renderShape = (shape: AnimalShape, index: number) => {
-  const fill = shape.fill ?? NO_FILL;
+/**
+ * Свойства фигуры поверх общих настроек иконки. Не заданные не передаются
+ * вовсе — тогда фигура наследует обводку `ink` 2.5 от `Svg`, как в превью.
+ */
+const styleProps = (shape: AnimalShapeStyle) => ({
+  fill: shape.fill ?? NO_FILL,
+  ...(shape.stroke !== undefined && { stroke: shape.stroke }),
+  ...(shape.strokeWidth !== undefined && { strokeWidth: shape.strokeWidth }),
+  ...(shape.strokeDasharray !== undefined && { strokeDasharray: [...shape.strokeDasharray] }),
+  ...(shape.strokeLinecap !== undefined && { strokeLinecap: shape.strokeLinecap }),
+});
 
+const renderShape = (shape: AnimalShape, index: number) => {
   if (shape.kind === 'circle') {
-    return <Circle cx={shape.cx} cy={shape.cy} fill={fill} key={index} r={shape.r} />;
+    return <Circle cx={shape.cx} cy={shape.cy} key={index} r={shape.r} {...styleProps(shape)} />;
   }
 
   if (shape.kind === 'ellipse') {
     return (
-      <Ellipse cx={shape.cx} cy={shape.cy} fill={fill} key={index} rx={shape.rx} ry={shape.ry} />
+      <Ellipse
+        cx={shape.cx}
+        cy={shape.cy}
+        key={index}
+        // Поворот вокруг центра — то же, что `rotate(a cx cy)` в превью.
+        {...(shape.rotation !== undefined && {
+          rotation: shape.rotation,
+          originX: shape.cx,
+          originY: shape.cy,
+        })}
+        rx={shape.rx}
+        ry={shape.ry}
+        {...styleProps(shape)}
+      />
     );
   }
 
-  return <Path d={shape.d} fill={fill} key={index} />;
+  return <Path d={shape.d} key={index} {...styleProps(shape)} />;
 };
 
 /**
