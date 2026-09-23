@@ -14,6 +14,7 @@ import {
   canAddExtraMineToCart,
   canAddPrankToCart,
   prankPrice,
+  removeExtraMineFromCart,
   removePrankFromCart,
   requiredLetterCount,
   shopCartRemainder,
@@ -117,6 +118,25 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
     if (added.isAllowed) setCart(added.cart);
   };
 
+  // SHOP-08/09: почему «+» у «Ещё мины» погас — лимит или нехватка очков.
+  const extraMineBlocked = canAddExtraMineToCart(cart, context);
+  const extraMineReasons: Partial<Record<PurchaseError, string>> = {
+    EXTRA_MINES_LIMIT: t('reasons.mineLimit', { count: GameConfig.maxExtraMines }),
+    NOT_ENOUGH_POINTS: t('reasons.notEnough'),
+  };
+  const extraMine = {
+    title: t('extraMine.title', { points: t('points', { count: GameConfig.extraMinePrice }) }),
+    status:
+      cart.extraMines === 0
+        ? t('extraMine.note', { count: GameConfig.maxExtraMines })
+        : t('extraMine.inCart', { count: cart.extraMines, max: GameConfig.maxExtraMines }),
+    count: cart.extraMines,
+    reason: extraMineBlocked === null ? null : (extraMineReasons[extraMineBlocked] ?? null),
+    canAdd: extraMineBlocked === null,
+    addLabel: t('extraMine.add'),
+    removeLabel: t('extraMine.remove'),
+  };
+
   const leave = (): void => {
     // Отказ здесь недостижим — «+» гаснет ровно там, где отказала бы оплата.
     // Если он всё же случился, корзина честно пустеет, и баланс на экране
@@ -141,14 +161,9 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
       <ShopScreen
         buyerLabel={t('buyer', { team: teamDisplayName(teamNames, team) })}
         cards={cards}
-        extraMineBuyLabel={t('extraMine.buy')}
-        extraMineNote={t('extraMine.note', { count: GameConfig.maxExtraMines })}
-        extraMineTitle={t('extraMine.title', {
-          points: t('points', { count: GameConfig.extraMinePrice }),
-        })}
+        extraMine={extraMine}
         flipHint={t('flipHint')}
         inCartLabel={t('inCart')}
-        isExtraMineDisabled={canAddExtraMineToCart(cart, context) !== null}
         nextLabel={t('next')}
         note={t('note')}
         openTier={openTier}
@@ -164,7 +179,8 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
         }}
         onAddPrank={startPurchase}
         onRemovePrank={() => setCart(removePrankFromCart(cart))}
-        onBuyExtraMine={putExtraMine}
+        onAddExtraMine={putExtraMine}
+        onRemoveExtraMine={() => setCart(removeExtraMineFromCart(cart))}
         onFlip={(tier) => setOpenTier(openTier === tier ? null : tier)}
         onLeave={leave}
         onQuit={onQuit}

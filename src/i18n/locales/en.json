@@ -122,7 +122,8 @@
     "reasons": {
       "inCart": "In the cart",
       "otherInCart": "Another prank is picked",
-      "notEnough": "Not enough points"
+      "notEnough": "Not enough points",
+      "mineLimit": "{{count}} is the limit"
     },
     "note": "Skip and the cards wait for the next round. A bought card goes to the pile and stays there until its tier runs out.",
     "points_one": "{{count}} point",
@@ -134,7 +135,9 @@
     "extraMine": {
       "title": "One more bomb word · {{points}}",
       "note": "+1 slot for a mine, {{count}} at most",
-      "buy": "Buy one more bomb word slot"
+      "inCart": "In the cart: {{count}} of {{max}}",
+      "add": "Add a mine field",
+      "remove": "Remove a mine field"
     },
     "letters": {
       "alphabet": "abcdefghijklmnopqrstuvwxyz",

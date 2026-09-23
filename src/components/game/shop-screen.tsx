@@ -46,13 +46,20 @@ type ShopScreenProps = {
   nextLabel: string;
   skipLabel: string;
   cards: readonly ShopCard[];
-  extraMineTitle: string;
-  extraMineNote: string;
-  extraMineBuyLabel: string;
-  isExtraMineDisabled: boolean;
+  /** «Ещё мина»: счётчик в корзине и готовые подписи (правила 1.20, SHOP-08). */
+  extraMine: {
+    title: string;
+    status: string;
+    count: number;
+    reason: string | null;
+    canAdd: boolean;
+    addLabel: string;
+    removeLabel: string;
+  };
   onAddPrank: (tier: PrankTier) => void;
   onRemovePrank: () => void;
-  onBuyExtraMine: () => void;
+  onAddExtraMine: () => void;
+  onRemoveExtraMine: () => void;
   /** Категория перевёрнутой карты; null — все лежат лицом (SHOP-03). */
   openTier: PrankTier | null;
   onFlip: (tier: PrankTier) => void;
@@ -82,15 +89,13 @@ export const ShopScreen: FC<ShopScreenProps> = ({
   nextLabel,
   skipLabel,
   cards,
-  extraMineTitle,
-  extraMineNote,
-  extraMineBuyLabel,
-  isExtraMineDisabled,
+  extraMine,
   openTier,
   onFlip,
   onAddPrank,
   onRemovePrank,
-  onBuyExtraMine,
+  onAddExtraMine,
+  onRemoveExtraMine,
   onLeave,
   onQuit,
   onSkip,
@@ -141,11 +146,15 @@ export const ShopScreen: FC<ShopScreenProps> = ({
       ))}
 
       <ExtraMineRow
-        buyLabel={extraMineBuyLabel}
-        isDisabled={isExtraMineDisabled}
-        note={extraMineNote}
-        title={extraMineTitle}
-        onBuy={onBuyExtraMine}
+        addLabel={extraMine.addLabel}
+        canAdd={extraMine.canAdd}
+        count={extraMine.count}
+        reason={extraMine.reason}
+        removeLabel={extraMine.removeLabel}
+        status={extraMine.status}
+        title={extraMine.title}
+        onAdd={onAddExtraMine}
+        onRemove={onRemoveExtraMine}
       />
 
       <Text className="font-body text-body-sm text-cocoa">{note}</Text>
