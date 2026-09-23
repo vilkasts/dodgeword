@@ -9,18 +9,30 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import type { Player } from '@/game';
-
-type PlayerListProps = {
-  players: readonly Player[];
-  /** Перестановка: игрок с позиции `from` встаёт на позицию `to`. */
+type ReorderableListProps<T> = {
+  items: readonly T[];
+  /** Постоянный ключ строки: по индексу нельзя — индекс и меняется при перестановке. */
+  keyOf: (item: T) => string | number;
+  /** Перестановка: строка с позиции `from` встаёт на позицию `to`. */
   onMove: (from: number, to: number) => void;
-  renderCard: (player: Player) => ReactNode;
+  renderItem: (item: T, index: number) => ReactNode;
+  /**
+   * false — перетаскивание выключено: пока строка в режиме ввода, касание по
+   * полю (курсор, выделение) не должно превращаться в долгое нажатие.
+   */
+  isDragEnabled?: boolean;
+  /** Зазор между строками: класс для раскладки и то же число для шага перетаскивания. */
+  gap: ReorderableGap;
   testID: string;
 };
 
-/** Зазор между карточками — тот же `gap-3`, но числом: по нему считается шаг. */
-const GAP = 12;
+type ReorderableGap = 'tight' | 'loose';
+
+/** Класс и число — одна пара: шаг перетаскивания считается по тому же зазору, что и раскладка. */
+const GAPS: Record<ReorderableGap, { className: string; px: number }> = {
+  tight: { className: 'gap-2', px: 8 },
+  loose: { className: 'gap-3', px: 12 },
+};
 /** Долгое нажатие разводит два вертикальных жеста: короткое ведение — прокрутка. */
 const LONG_PRESS_MS = 200;
 const LIFT_SCALE = 1.03;
@@ -106,6 +118,7 @@ type DraggableRowProps = {
   isDropPending: SharedValue<boolean>;
   onDrop: (from: number, to: number) => void;
   onMeasure: (height: number) => void;
+  isDragEnabled: boolean;
   children: ReactNode;
 };
 
@@ -118,12 +131,13 @@ const DraggableRow: FC<DraggableRowProps> = ({
   isDropPending,
   onDrop,
   onMeasure,
+  isDragEnabled,
   children,
 }) => {
   const gesture = useMemo(
     () =>
       Gesture.Pan()
-        .enabled(step > 0)
+        .enabled(step > 0 && isDragEnabled)
         .activateAfterLongPress(LONG_PRESS_MS)
         .onStart(() => {
           beginDrag(activeIndex, index);
@@ -145,7 +159,7 @@ const DraggableRow: FC<DraggableRowProps> = ({
           // Отмена жеста или возврат на своё место: едем обратно.
           if (!isDropPending.value) cancelDrag(activeIndex, dragY);
         }),
-    [activeIndex, count, dragY, index, isDropPending, onDrop, step],
+    [activeIndex, count, dragY, index, isDragEnabled, isDropPending, onDrop, step],
   );
 
   const rowStyle = useAnimatedStyle(() => {
@@ -191,15 +205,31 @@ const DraggableRow: FC<DraggableRowProps> = ({
 };
 
 /**
- * Список игроков с перестановкой пальцем (SETUP-12).
+ * Список с перестановкой пальцем — игроки на подготовке (SETUP-12) и мины на
+ * экране мин (MINE-10, правила 1.22).
  *
- * Карточки лежат в обычном потоке, а не в виртуальном списке: их не больше
- * пяти, и своя раскладка позволяет не отдавать прокрутку экрана библиотеке.
+ * Строки лежат в обычном потоке, а не в виртуальном списке: их не больше
+ * девяти, и своя раскладка позволяет не отдавать прокрутку экрана библиотеке.
  * Перетаскивание включается долгим нажатием — короткое ведение остаётся
- * прокруткой, иначе два вертикальных жеста дрались бы за палец.
+ * прокруткой, иначе два вертикальных жеста дрались бы за палец. Короткое
+ * касание проходит к строке как обычно.
+ *
+ * Поле ввода под жестом держать нельзя: оно само обрабатывает касание, жест не
+ * видит отпускания пальца, через 200 мс включается перетаскивание и отнимает
+ * у поля фокус — клавиатура прячется после первого символа. Поэтому строка в
+ * покое показывает текст, а поле появляется только на время ввода (как имя
+ * игрока в `player-card.tsx`), и на это время перетаскивание выключено.
  */
-export const PlayerList: FC<PlayerListProps> = ({ players, onMove, renderCard, testID }) => {
-  // Карточки одинаковой высоты, поэтому меряется любая: шаг у всех один.
+export const ReorderableList = <T,>({
+  items,
+  keyOf,
+  onMove,
+  renderItem,
+  gap,
+  isDragEnabled = true,
+  testID,
+}: ReorderableListProps<T>): ReactNode => {
+  // Строки одинаковой высоты, поэтому меряется любая: шаг у всех один.
   const [rowHeight, setRowHeight] = useState(0);
   const activeIndex = useSharedValue(NO_ACTIVE);
   const dragY = useSharedValue(0);
@@ -208,7 +238,7 @@ export const PlayerList: FC<PlayerListProps> = ({ players, onMove, renderCard, t
   // Новый порядок пришёл — гасим перетаскивание одним кадром.
   useEffect(() => {
     resetDrag(activeIndex, dragY, isDropPending);
-  }, [activeIndex, dragY, isDropPending, players]);
+  }, [activeIndex, dragY, isDropPending, items]);
 
   const onMeasure = useCallback(
     (height: number) => setRowHeight((current) => (current === height ? current : height)),
@@ -216,20 +246,21 @@ export const PlayerList: FC<PlayerListProps> = ({ players, onMove, renderCard, t
   );
 
   return (
-    <View className="gap-3" testID={testID}>
-      {players.map((player, index) => (
+    <View className={GAPS[gap].className} testID={testID}>
+      {items.map((item, index) => (
         <DraggableRow
           activeIndex={activeIndex}
-          count={players.length}
+          count={items.length}
           dragY={dragY}
           index={index}
           isDropPending={isDropPending}
-          key={player.number}
-          step={rowHeight + GAP}
+          key={keyOf(item)}
+          step={rowHeight + GAPS[gap].px}
+          isDragEnabled={isDragEnabled}
           onDrop={onMove}
           onMeasure={onMeasure}
         >
-          {renderCard(player)}
+          {renderItem(item, index)}
         </DraggableRow>
       ))}
     </View>

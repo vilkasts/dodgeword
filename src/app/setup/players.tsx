@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, Text, View } from 'react-native';
 
 import { PlayerCard } from '@/components/setup/player-card';
-import { PlayerList } from '@/components/setup/player-list';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Cat } from '@/components/ui/cat';
 import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
+import { ReorderableList } from '@/components/ui/reorderable-list';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Stepper } from '@/components/ui/stepper';
@@ -139,9 +139,11 @@ const PlayersScreen = () => {
             </View>
           </Card>
 
-          <PlayerList
-            players={draftTeam.players}
-            renderCard={(player) => {
+          <ReorderableList
+            gap="loose"
+            items={draftTeam.players}
+            keyOf={(player) => player.number}
+            renderItem={(player) => {
               const name = playerDisplayName(teamNames, draftTeam.nounId, player);
 
               return (

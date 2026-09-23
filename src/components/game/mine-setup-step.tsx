@@ -8,6 +8,7 @@ import type { BombWordField } from '@/components/game/mine-setup-screen';
 import {
   GameConfig,
   bombWordCount,
+  moveItem,
   playerDisplayName,
   teamDisplayName,
   validateBombWord,
@@ -16,6 +17,9 @@ import type { ActivePrank, Player, Team } from '@/game';
 import { useMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
+
+/** Поле мины в шаге: ключ постоянный, место в списке — номер мины. */
+type MineDraft = { key: number; value: string; isBlurred: boolean };
 
 type MineSetupStepProps = {
   /** §6: телефон у минирующей команды — она минирует и судит. */
@@ -89,15 +93,23 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
 
   // §12: норма раунда плюс докупленное; разминирование — забота объясняющего.
   const fieldCount = bombWordCount({ round, extraMines, isDisarmed: false });
-  const [values, setValues] = useState<readonly string[]>(() =>
-    Array.from({ length: fieldCount }, () => ''),
-  );
   /**
-   * Поля, которые игрок уже дописал и покинул. Возражать во время набора —
-   * значит ругаться на первую же букву: «п» это и правда не слово, но человек
-   * ещё печатает «пляж».
+   * Поля с постоянными ключами: их переставляют пальцем (правила 1.22), и всё,
+   * что привязано к полю, обязано ехать вместе с ним. `isBlurred` — поле уже
+   * дописали и покинули: возражать во время набора значит ругаться на первую
+   * же букву — «п» и правда не слово, но человек ещё печатает «пляж».
    */
-  const [blurredFields, setBlurredFields] = useState<readonly number[]>([]);
+  const [drafts, setDrafts] = useState<readonly MineDraft[]>(() =>
+    Array.from({ length: fieldCount }, (_, key) => ({ key, value: '', isBlurred: false })),
+  );
+  const values = drafts.map((draft) => draft.value);
+  /**
+   * Поле в режиме ввода (ключ, а не место: строку могли переставить). В покое
+   * строка — текст, и её можно тянуть; поле ввода под жестом отдавало бы фокус
+   * после первого символа (правила 1.22, как имя игрока в player-card).
+   */
+  const [editingKey, setEditingKey] = useState<number | null>(null);
+  const editingIndex = drafts.findIndex((draft) => draft.key === editingKey);
   /**
    * Заглянули ли под плёнку хоть раз. Минировать, не увидев слова, можно только
    * по недоразумению: мины ставят **под** слово, а не вообще.
@@ -118,17 +130,19 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         ),
     });
 
-  const fields: readonly BombWordField[] = values.map((value, index) => {
+  const fields: readonly BombWordField[] = drafts.map((draft, index) => {
     const checked = checkAt(index, values);
 
     const isSilent =
       checked.isValid ||
       checked.error === 'EMPTY' || // пустое поле — не ошибка (MINE-01, MINE-03)
-      !blurredFields.includes(index); // поле ещё набирают
+      !draft.isBlurred; // поле ещё набирают
 
     return {
-      value,
+      key: draft.key,
+      value: draft.value,
       errorText: isSilent ? null : t(`errors.${checked.error}`),
+      isArmed: checked.isValid,
     };
   });
 
@@ -142,20 +156,36 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
     return !checked.isValid && checked.error !== 'EMPTY';
   });
 
-  const onBlurField = (index: number): void => {
-    if (blurredFields.includes(index)) return;
+  // Мины в store — принятые поля в порядке списка: номер мины — место в нём (MINE-09).
+  const publish = (next: readonly MineDraft[]): void => {
+    const nextValues = next.map((draft) => draft.value);
 
-    setBlurredFields([...blurredFields, index]);
-  };
-
-  const onChangeField = (index: number, value: string): void => {
-    const next = values.map((current, i) => (i === index ? value : current));
-
-    setValues(next);
+    setDrafts(next);
     onChangeBombWords(
-      next.filter((_, i) => checkAt(i, next).isValid).map((raw) => raw.trim().toLowerCase()),
+      nextValues
+        .filter((_, i) => checkAt(i, nextValues).isValid)
+        .map((raw) => raw.trim().toLowerCase()),
     );
   };
+
+  const onBlurField = (index: number): void => {
+    const key = drafts[index]?.key;
+
+    setDrafts((current) =>
+      current.map((draft, i) => (i === index ? { ...draft, isBlurred: true } : draft)),
+    );
+    // Касание соседнего поля успевает включить его раньше, чем это поле
+    // потеряет фокус: снимаем режим ввода, только если он всё ещё наш.
+    setEditingKey((current) => (current === key ? null : current));
+  };
+
+  const onStartEditField = (index: number): void => setEditingKey(drafts[index]?.key ?? null);
+
+  const onChangeField = (index: number, value: string): void =>
+    publish(drafts.map((draft, i) => (i === index ? { ...draft, value } : draft)));
+
+  // Правила 1.22, MINE-10: поле едет со своим словом, номера пересчитываются.
+  const onMoveField = (from: number, to: number): void => publish(moveItem(drafts, from, to));
 
   const explainerName =
     explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer);
@@ -173,6 +203,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         fieldPlaceholder={t('fieldPlaceholder')}
         isNextDisabled={!hasSeenWord || hasRejectedField}
         forLabel={t('forTeam', { team: teamDisplayName(teamNames, explainingTeam) })}
+        armedLabel={t('armed')}
         fields={fields}
         hint={explainerName === null ? t('hintTeam') : t('hint', { player: explainerName })}
         isMusicPlaying={music.isPlaying}
@@ -197,7 +228,10 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         }
         targetWord={targetWord}
         teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, miningTeam) })}
+        editingIndex={editingIndex === -1 ? null : editingIndex}
         onBlurField={onBlurField}
+        onStartEditField={onStartEditField}
+        onMoveField={onMoveField}
         onPeekWord={() => setSeenWord(true)}
         onChangeField={onChangeField}
         // Ноль мин правила допускают, но выгоды в этом нет никакой: подрыва не

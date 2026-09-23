@@ -121,7 +121,7 @@
       "otherInCart": "Another prank is picked",
       "notEnough": "Not enough points"
     },
-    "note": "Skip and the cards wait for the next round. A bought card goes to the pile and stays there until its tier runs out.",
+    "note": "Skip and the cards wait for the next round. A bought card stays on the counter, greyed out: one prank of each price per game.",
     "points_one": "{{count}} point",
     "points_few": "{{count}} points",
     "points_many": "{{count}} points",
@@ -204,6 +204,7 @@
     "hint": "What will {{player}} blurt out first? Mine it!",
     "hintTeam": "What will the rivals blurt out first? Mine it!",
     "fieldPlaceholder": "another mine…",
+    "armed": "Armed!",
     "counter": "mines: {{done}} of {{total}}",
     "emptyOk": "Fewer is fine — empty fields do not count.",
     "prankChip": "Prank bought: {{prank}}",

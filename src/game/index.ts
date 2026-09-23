@@ -15,6 +15,7 @@ export * from './invariants';
 export * from './name-lists';
 export * from './names';
 export * from './scoring';
+export * from './list-order';
 export * from './shop';
 export * from './mines';
 export * from './turn-machine';

@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.21) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.22) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -231,6 +231,7 @@
 
 - **Шаги:** ввести « ПлЯж ».
 - **Ожидается:** сохранено как «пляж» (нижний регистр, обрезаны края).
+- **И отметка:** когда поле покинули, справа в строке, на месте ошибки, — маленькая мина и зелёное «Взведена!» (`mine-setup.input-<i>-armed`): слово принято и станет миной. Пока поле в режиме ввода, справа пусто; у отклонённого поля вместо отметки — причина отказа (MINE-05…07).
 
 ### MINE-05. Дубликат отклоняется
 
@@ -263,6 +264,14 @@
 - **Дано:** р2 (4 поля); Совы вписали «водоём» в поле 1 и «пляж» в поле 4, поля 2 и 3 пусты.
 - **Шаги:** нажать кнопку внизу.
 - **Ожидается:** в ходу две мины: №1 «водоём», №2 «пляж» — пустые поля номеров не получают, дыр в нумерации нет (§6 экран 1, правила 1.18). Объясняющий при разминировании увидит плитки №1 и №2 (EXPL-05), а не №1 и №4: иначе номер выдавал бы, какие поля остались пустыми.
+
+### MINE-10. Перестановка мин
+
+- **Дано:** р2 (4 поля); вписаны «вода», «пляж», «солёное», «волна».
+- **Ожидается:** слева от номера каждого поля — значок «≡» (`mine-setup.handle-<i>`), он говорит, что строки двигаются.
+- **Шаги:** долго нажать поле №4 «волна» и перетащить его наверх, на место №1.
+- **Ожидается:** поле поднимается и едет за пальцем, соседи расступаются; после отпускания порядок «волна», «вода», «пляж», «солёное», номера 1–4 раздаются заново, слова едут вместе с полями (правила 1.22). Прокрутка экрана во время перетаскивания не срабатывает, клавиатура не открывается. Короткое касание по полю по-прежнему открывает ввод.
+- **И в ходу:** объясняющий при разминировании видит мины в новом порядке — «волна» теперь №1 (EXPL-05).
 
 **Кнопка прикрытия** — та же группа: кнопка живёт на экране мин, но к вводу мин отношения не имеет.
 
@@ -790,7 +799,7 @@
 | Режим и старт     | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.coin-hint`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted`, `setup.pack-exhausted-reset`, `setup.pack-exhausted-unlock` |
 | Баннер раунда     | `round.banner-new-rules`                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Магазин           | `shop.btn-quit`, `shop.title`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-<n>-plus`, `shop.card-<n>-minus`, `shop.card-<n>-note`, `shop.extra-mine`, `shop.extra-mine-note`, `shop.extra-mine-status`, `shop.extra-mine-plus`, `shop.extra-mine-minus`, `shop.btn-next`, `shop.empty-dialog`, `shop.empty-dialog-confirm`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                    |
-| Мины              | `mine-setup.btn-quit`, `mine-setup.title`, `mine-setup.reveal-timer-note`, `mine-setup.reveal-card`, `mine-setup.counter`, `mine-setup.reveal`, `mine-setup.word`, `mine-setup.word-card`, `mine-setup.input-<i>`, `mine-setup.timer`, `mine-setup.prank-chip`, `mine-setup.empty-dialog`, `mine-setup.btn-music`, `mine-setup.btn-next`                                                                                                                                              |
+| Мины              | `mine-setup.btn-quit`, `mine-setup.title`, `mine-setup.reveal-timer-note`, `mine-setup.reveal-card`, `mine-setup.counter`, `mine-setup.reveal`, `mine-setup.word`, `mine-setup.word-card`, `mine-setup.input-<i>`, `mine-setup.input-<i>-armed`, `mine-setup.handle-<i>`, `mine-setup.timer`, `mine-setup.prank-chip`, `mine-setup.empty-dialog`, `mine-setup.btn-music`, `mine-setup.btn-next`                                                                                       |
 | Завершение партии | `game.edge-back`, `quit-dialog`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                                                                   |
 | Заслонка          | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Объясняющий       | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.mine-count`, `explainer.prank`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.disarm-mine-<n>`, `explainer.disarm-empty`, `explainer.disarm-last`, `explainer.disarm-done`, `explainer.btn-ready`                                                                                                                                       |

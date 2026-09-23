@@ -24,6 +24,7 @@
  */
 
 import type { Player } from './types';
+import { moveItem } from './list-order';
 
 const FIRST_PLAYER_NUMBER = 1;
 const ADJECTIVE_TOKEN = '{{adjective}}';
@@ -164,14 +165,10 @@ export const movePlayer = (
 ): readonly Player[] => {
   if (from === to) return players;
 
-  const next = [...players];
-  const [moved] = next.splice(from, 1);
-
-  if (moved === undefined) return players;
-
-  next.splice(to, 0, moved);
-
-  return next.map((player, index) => ({ ...player, number: FIRST_PLAYER_NUMBER + index }));
+  return moveItem(players, from, to).map((player, index) => ({
+    ...player,
+    number: FIRST_PLAYER_NUMBER + index,
+  }));
 };
 
 /** §4 п.2, SETUP-08: ручной ввод; пустое имя отклоняется, прежнее остаётся. */
