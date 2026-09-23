@@ -2,9 +2,9 @@ import type { FC } from 'react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { TrapSetupScreen } from '@/components/game/trap-setup-screen';
+import { MineSetupScreen } from '@/components/game/mine-setup-screen';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import type { BombWordField } from '@/components/game/trap-setup-screen';
+import type { BombWordField } from '@/components/game/mine-setup-screen';
 import {
   GameConfig,
   bombWordCount,
@@ -12,27 +12,27 @@ import {
   teamDisplayName,
   validateBombWord,
 } from '@/game';
-import type { ActiveCurse, Player, Team } from '@/game';
+import type { ActivePrank, Player, Team } from '@/game';
 import { useMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
-type TrapSetupStepProps = {
-  /** §6: телефон у ловушечной команды — она минирует и судит. */
-  trappingTeam: Team;
+type MineSetupStepProps = {
+  /** §6: телефон у минирующей команды — она минирует и судит. */
+  miningTeam: Team;
   explainingTeam: Team;
   explainer: Player | null;
   round: number;
   targetWord: string;
-  extraTraps: number;
-  activeCurse: ActiveCurse | null;
+  extraMines: number;
+  activePrank: ActivePrank | null;
   isRevealed: boolean;
-  /** §6: момент истечения таймера ловушек; null — таймера нет (не HARDCORE или шторка закрыта). */
+  /** §6: момент истечения таймера мин; null — таймера нет (не HARDCORE или шторка закрыта). */
   deadlineAt: number | null;
-  /** §3.1: держит ли этот режим таймер ловушек вообще — от этого зависит предупреждение под шторкой. */
-  hasTrapTimer: boolean;
+  /** §3.1: держит ли этот режим таймер мин вообще — от этого зависит предупреждение под шторкой. */
+  hasMineTimer: boolean;
   onReveal: () => void;
-  /** TRAP-03: время вышло — ход уходит дальше с тем, что успели ввести. */
+  /** MINE-03: время вышло — ход уходит дальше с тем, что успели ввести. */
   onExpire: () => void;
   onChangeBombWords: (bombWords: readonly string[]) => void;
   onNext: () => void;
@@ -41,30 +41,30 @@ type TrapSetupStepProps = {
 };
 
 /**
- * Состояние `TRAP_SETUP` автомата §15.
+ * Состояние `MINE_SETUP` автомата §15.
  *
  * Сырой текст полей живёт здесь, а в ход уезжают только принятые значения:
  * отклонённое поле (дубликат, слово целиком, два слова) остаётся на экране с
- * ошибкой, но ловушкой не становится (TRAP-05, TRAP-06, TRAP-07).
+ * ошибкой, но миной не становится (MINE-05, MINE-06, MINE-07).
  */
-export const TrapSetupStep: FC<TrapSetupStepProps> = ({
-  trappingTeam,
+export const MineSetupStep: FC<MineSetupStepProps> = ({
+  miningTeam,
   explainingTeam,
   explainer,
   round,
   targetWord,
-  extraTraps,
-  activeCurse,
+  extraMines,
+  activePrank,
   isRevealed,
   deadlineAt,
-  hasTrapTimer,
+  hasMineTimer,
   onReveal,
   onExpire,
   onChangeBombWords,
   onNext,
   onQuit,
 }) => {
-  const { t } = useTranslation('trap-setup');
+  const { t } = useTranslation('mine-setup');
   const teamNames = useTeamNameLists();
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
@@ -88,7 +88,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
   });
 
   // §12: норма раунда плюс докупленное; разминирование — забота объясняющего.
-  const fieldCount = bombWordCount({ round, extraTraps, isDisarmed: false });
+  const fieldCount = bombWordCount({ round, extraMines, isDisarmed: false });
   const [values, setValues] = useState<readonly string[]>(() =>
     Array.from({ length: fieldCount }, () => ''),
   );
@@ -103,7 +103,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
    * по недоразумению: мины ставят **под** слово, а не вообще.
    */
   const [hasSeenWord, setSeenWord] = useState(false);
-  /** Спросили, точно ли уходим без единой мины (TRAP-03). */
+  /** Спросили, точно ли уходим без единой мины (MINE-03). */
   const [isEmptyAsked, setEmptyAsked] = useState(false);
 
   /** Проверка поля против слова и **предыдущих** принятых: ошибку видит тот, кто повторился. */
@@ -123,7 +123,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
 
     const isSilent =
       checked.isValid ||
-      checked.error === 'EMPTY' || // пустое поле — не ошибка (TRAP-01, TRAP-03)
+      checked.error === 'EMPTY' || // пустое поле — не ошибка (MINE-01, MINE-03)
       !blurredFields.includes(index); // поле ещё набирают
 
     return {
@@ -132,9 +132,9 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
     };
   });
 
-  // TRAP-03: считаются только принятые поля — пустые и отклонённые не в счёт.
+  // MINE-03: считаются только принятые поля — пустые и отклонённые не в счёт.
   const acceptedCount = values.filter((_, index) => checkAt(index, values).isValid).length;
-  // Пустое поле — не ошибка (TRAP-03), а вот отклонённое держит ход на месте:
+  // Пустое поле — не ошибка (MINE-03), а вот отклонённое держит ход на месте:
   // уйти к сопернику с «дом2» в списке нельзя.
   const hasRejectedField = values.some((_, index) => {
     const checked = checkAt(index, values);
@@ -162,12 +162,12 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
 
   return (
     <>
-      <TrapSetupScreen
+      <MineSetupScreen
         counterLabel={t('counter', { done: acceptedCount, total: fieldCount })}
-        curseLabel={
-          activeCurse === null
+        prankLabel={
+          activePrank === null
             ? null
-            : t('curseChip', { curse: tShop(`curses.${activeCurse.curse.id}.name`) })
+            : t('prankChip', { prank: tShop(`pranks.${activePrank.prank.id}.name`) })
         }
         emptyOkNote={t('emptyOk')}
         fieldPlaceholder={t('fieldPlaceholder')}
@@ -178,7 +178,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         isMusicPlaying={music.isPlaying}
         isRevealed={isRevealed}
         maxLength={GameConfig.maxBombWordLength}
-        miningLabel={t('mining', { team: teamDisplayName(teamNames, trappingTeam) })}
+        miningLabel={t('mining', { team: teamDisplayName(teamNames, miningTeam) })}
         musicLabel={music.isPlaying ? t('music.stop') : t('music.play')}
         nextLabel={
           !hasSeenWord ? t('nextUnseen') : hasRejectedField ? t('nextRejected') : t('next')
@@ -190,13 +190,13 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
         roundLabel={t('roundLabel', { round })}
         secretLabel={t('reveal.secret')}
         revealTimerNote={
-          hasTrapTimer ? t('reveal.timerNote', { seconds: GameConfig.trapSetupDurationSec }) : null
+          hasMineTimer ? t('reveal.timerNote', { seconds: GameConfig.mineSetupDurationSec }) : null
         }
         timer={
-          deadlineAt === null ? null : { remainingSec, totalSec: GameConfig.trapSetupDurationSec }
+          deadlineAt === null ? null : { remainingSec, totalSec: GameConfig.mineSetupDurationSec }
         }
         targetWord={targetWord}
-        teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, trappingTeam) })}
+        teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, miningTeam) })}
         onBlurField={onBlurField}
         onPeekWord={() => setSeenWord(true)}
         onChangeField={onChangeField}
@@ -214,7 +214,7 @@ export const TrapSetupStep: FC<TrapSetupStepProps> = ({
           closeLabel={t('emptyConfirm.close')}
           confirmLabel={t('emptyConfirm.confirm')}
           note={t('emptyConfirm.note')}
-          testID="trap-setup.empty-dialog"
+          testID="mine-setup.empty-dialog"
           title={t('emptyConfirm.title')}
           onClose={() => setEmptyAsked(false)}
           onConfirm={onLeave}

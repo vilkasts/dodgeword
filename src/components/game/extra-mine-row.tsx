@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-type ExtraTrapRowProps = {
+type ExtraMineRowProps = {
   title: string;
   note: string;
   /** Подпись кнопки-плюса для скринридера. */
@@ -13,10 +13,10 @@ type ExtraTrapRowProps = {
 const PLUS = '+';
 
 /**
- * Докупка поля ловушки (§9, SHOP-08): фиксированная опция экрана, не карта, —
+ * Докупка поля мины (§9, SHOP-08): фиксированная опция экрана, не карта, —
  * поэтому и выглядит иначе: пунктирная рамка вместо «наклейки».
  */
-export const ExtraTrapRow: FC<ExtraTrapRowProps> = ({
+export const ExtraMineRow: FC<ExtraMineRowProps> = ({
   title,
   note,
   buyLabel,
@@ -42,7 +42,7 @@ export const ExtraTrapRow: FC<ExtraTrapRowProps> = ({
         accessibilityRole="button"
         className="h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-card"
         key="on"
-        testID="shop.btn-extra-trap"
+        testID="shop.btn-extra-mine"
         onPress={onBuy}
       >
         <Text className="font-body-extrabold text-display-sm text-ink">{PLUS}</Text>

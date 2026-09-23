@@ -4,7 +4,7 @@ import { StorageKeys } from './keys';
 import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
 
 /**
- * Снимок вечера (§14): имена, счёт побед, колоды усложнений и текущая партия —
+ * Снимок вечера (§14): имена, счёт побед, колоды пакостей и текущая партия —
  * всё, что нужно кнопке «Продолжить» (RESUME-01…03).
  *
  * Снимок — кэш удобств, а не источник истины: чужая версия или повреждённое
@@ -16,7 +16,7 @@ import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
  * `startedAt`, а остаток времени считается от `Date.now()` (§6, JUDGE-08).
  */
 
-const SESSION_VERSION = 5;
+const SESSION_VERSION = 6;
 
 const TEAM_IDS: readonly TeamId[] = ['FIRST', 'SECOND'];
 const GAME_MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];
@@ -67,7 +67,7 @@ const isTeamGameState = (value: unknown): boolean => {
 
   if (state === null) return false;
 
-  const offer = asFields(state.curseOffer);
+  const offer = asFields(state.prankOffer);
 
   return (
     typeof state.balance === 'number' &&
@@ -83,7 +83,7 @@ const isTeamGameState = (value: unknown): boolean => {
   );
 };
 
-const isCurseDecks = (value: unknown): boolean => {
+const isPrankDecks = (value: unknown): boolean => {
   const decks = asFields(value);
 
   if (decks === null) return false;
@@ -127,7 +127,7 @@ const isSession = (value: unknown): value is Session => {
     (session.difficulty === null ||
       WORD_DIFFICULTIES.includes(session.difficulty as WordDifficulty)) &&
     isByTeam(session.wins, (wins) => typeof wins === 'number') &&
-    isCurseDecks(session.curseDecks) &&
+    isPrankDecks(session.prankDecks) &&
     (session.game === null || isGame(session.game))
   );
 };

@@ -7,7 +7,7 @@ import { SVG_COLORS } from '@/components/ui/svg-colors';
 type DisarmMineState = 'idle' | 'selected' | 'disabled';
 
 type DisarmMineProps = {
-  /** Номер мины — порядок вписанных полей без пустых (§6 экран 1, TRAP-09). */
+  /** Номер мины — порядок вписанных полей без пустых (§6 экран 1, MINE-09). */
   number: number;
   /** «Мина №3» — для экранного диктора: цифра без контекста ничего не говорит. */
   accessibilityLabel: string;

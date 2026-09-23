@@ -173,7 +173,7 @@ const Index = () => {
               availableHeight={demoBox.height}
               availableWidth={demoBox.width}
               labels={{
-                traps: t('demo.traps', { returnObjects: true }),
+                mines: t('demo.mines', { returnObjects: true }),
                 badge: t('demo.badge'),
               }}
             />

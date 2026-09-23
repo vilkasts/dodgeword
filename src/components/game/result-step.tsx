@@ -12,16 +12,16 @@ type ResultStepProps = {
   /** Чем кончился ход (§8): от него тон экрана, кот и все четыре подписи. */
   outcome: TurnOutcome;
   explainingTeam: Team;
-  trappingTeam: Team;
+  miningTeam: Team;
   explainer: Player | null;
   /** Темп хода: в приговоре он объясняет, почему слово стоило столько. */
   tempo: Tempo;
   targetWord: string;
   /** §8: начисления уже посчитаны правилами — экран их только показывает. */
   pointsExplaining: number;
-  pointsTrapping: number;
+  pointsMining: number;
   explainingBalance: number;
-  trappingBalance: number;
+  miningBalance: number;
   /** Мина, на которой подорвались: в `EASY` — последняя из сработавших. */
   hitBombWord: string | null;
   /** Название команды, объясняющей в следующем ходу; null — ход был последним. */
@@ -39,14 +39,14 @@ type ResultStepProps = {
 export const ResultStep: FC<ResultStepProps> = ({
   outcome,
   explainingTeam,
-  trappingTeam,
+  miningTeam,
   explainer,
   tempo,
   targetWord,
   pointsExplaining,
-  pointsTrapping,
+  pointsMining,
   explainingBalance,
-  trappingBalance,
+  miningBalance,
   hitBombWord,
   nextTeamName,
   onNext,
@@ -64,7 +64,7 @@ export const ResultStep: FC<ResultStepProps> = ({
       targetWord,
       tempoName: tExplainer(`tempo.options.${tempo}`),
       pointsExplaining,
-      pointsTrapping,
+      pointsMining,
     },
     t,
   );
@@ -83,12 +83,12 @@ export const ResultStep: FC<ResultStepProps> = ({
       testID: 'result.score-explaining',
     },
     {
-      teamName: teamDisplayName(teamNames, trappingTeam),
-      note: copy.trappingNote,
-      delta: pointsTrapping,
-      deltaLabel: deltaLabel(pointsTrapping),
-      balance: trappingBalance,
-      testID: 'result.score-trapping',
+      teamName: teamDisplayName(teamNames, miningTeam),
+      note: copy.miningNote,
+      delta: pointsMining,
+      deltaLabel: deltaLabel(pointsMining),
+      balance: miningBalance,
+      testID: 'result.score-mining',
     },
   ];
 

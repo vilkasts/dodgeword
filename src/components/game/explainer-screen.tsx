@@ -22,10 +22,10 @@ type ExplainerScreenProps = {
   /** Подпись крестика: выход один — из партии. */
   quitLabel: string;
   targetWord: string;
-  /** «Мин на слове: 4» — строка над карточкой; число, а не сами ловушки (§6). */
-  trapCountLabel: string;
-  /** Активное усложнение: название и описание; null — соперник ничего не купил. */
-  curse: { label: string; name: string; description: string } | null;
+  /** «Мин на слове: 4» — строка над карточкой; число, а не сами мины (§6). */
+  mineCountLabel: string;
+  /** Активная пакость: название и описание; null — соперник ничего не купил. */
+  prank: { label: string; name: string; description: string } | null;
   /**
    * Выбор темпа; null до раунда 2 — там темп всегда обычный (§5, EXPL-02).
    * Таймером не ограничен: решение приходит от увиденного слова.
@@ -64,7 +64,7 @@ type ExplainerScreenProps = {
  * Экран объясняющего (§6 экран 2), состояние `EXPLAINER_SETUP` автомата §15.
  *
  * Шторки как отдельного экрана здесь нет: секрет — только слово, а число мин,
- * усложнение и таймер объясняющему положено видеть с порога. Карточка слова
+ * пакость и таймер объясняющему положено видеть с порога. Карточка слова
  * открывается касанием, оно же запускает таймер; пока идут секунды, слово
  * можно закрывать и открывать снова.
  *
@@ -77,8 +77,8 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
   minedByLabel,
   quitLabel,
   targetWord,
-  trapCountLabel,
-  curse,
+  mineCountLabel,
+  prank,
   tempo,
   disarm,
   hint,
@@ -119,9 +119,9 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
       <View className="flex-1 justify-center gap-3">
         <Text
           className="text-center font-body-bold text-body-md text-ink"
-          testID="explainer.trap-count"
+          testID="explainer.mine-count"
         >
-          {trapCountLabel}
+          {mineCountLabel}
         </Text>
 
         <PeekCard
@@ -183,14 +183,14 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
         </View>
       )}
 
-      {curse !== null && (
-        <Card testID="explainer.curse">
+      {prank !== null && (
+        <Card testID="explainer.prank">
           <View className="gap-1.5">
             <Text className="font-body-extrabold text-label uppercase text-cocoa">
-              {curse.label}
+              {prank.label}
             </Text>
-            <Text className="font-body-extrabold text-body-lg text-ink">{curse.name}</Text>
-            <Text className="font-body text-body-md text-cocoa">{curse.description}</Text>
+            <Text className="font-body-extrabold text-body-lg text-ink">{prank.name}</Text>
+            <Text className="font-body text-body-md text-cocoa">{prank.description}</Text>
           </View>
         </Card>
       )}

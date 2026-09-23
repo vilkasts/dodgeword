@@ -24,11 +24,11 @@ import type { GameMode, Tempo, TurnOutcome } from './types';
 export type TurnScore = {
   /** Команде, которая объясняла. */
   explainingDelta: number;
-  /** Команде, которая ставила ловушки и судила. */
-  trappingDelta: number;
+  /** Команде, которая ставила мины и судила. */
+  miningDelta: number;
 };
 
-const NO_CHANGE: TurnScore = { explainingDelta: 0, trappingDelta: 0 };
+const NO_CHANGE: TurnScore = { explainingDelta: 0, miningDelta: 0 };
 
 /**
  * §8: W = wordBasePoints × множитель темпа, в финале дополнительно
@@ -41,7 +41,7 @@ export const wordPoints = (tempo: Tempo, isFinalRound: boolean): number => {
 };
 
 /**
- * §8, EASY: одно срабатывание ловушки, ход продолжается.
+ * §8, EASY: одно срабатывание мины, ход продолжается.
  * Штраф обрезается текущим балансом — §12 запрещает уходить ниже нуля,
  * поэтому при балансе 0 подрыв ничего не отнимает, но награду A приносит.
  */
@@ -53,7 +53,7 @@ export const scoreBombHit = (explainingBalance: number): TurnScore => {
 
   return {
     explainingDelta: -affordablePenalty,
-    trappingDelta: GameConfig.bombHitReward,
+    miningDelta: GameConfig.bombHitReward,
   };
 };
 
@@ -79,7 +79,7 @@ export const scoreTurnEnd = ({
 }: TurnEndInput): TurnScore => {
   if (outcome === 'GUESSED') {
     // Слово засчитано даже если по пути были подрывы (§8, EASY; SCORE-05).
-    return { explainingDelta: wordPoints(tempo, isFinalRound), trappingDelta: 0 };
+    return { explainingDelta: wordPoints(tempo, isFinalRound), miningDelta: 0 };
   }
 
   if (outcome === 'TIMEOUT') return NO_CHANGE;
@@ -88,6 +88,6 @@ export const scoreTurnEnd = ({
   // подрыв уже оплачен scoreBombHit, добавлять нечего.
   if (!GameConfig.modes[gameMode].bombEndsTurn) return NO_CHANGE;
 
-  // NORMAL/HARDCORE: слово не засчитано, ловушечная команда получает награду.
-  return { explainingDelta: 0, trappingDelta: GameConfig.bombHitReward };
+  // NORMAL/HARDCORE: слово не засчитано, минирующая команда получает награду.
+  return { explainingDelta: 0, miningDelta: GameConfig.bombHitReward };
 };

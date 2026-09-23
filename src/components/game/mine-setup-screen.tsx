@@ -14,13 +14,13 @@ import { SpeakerIcon } from '@/components/ui/speaker-icon';
 import { TimerBar } from '@/components/ui/timer-bar';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 
-/** Поле ловушки: сырое значение и короткая причина отказа, если она есть (§6). */
+/** Поле мины: сырое значение и короткая причина отказа, если она есть (§6). */
 export type BombWordField = {
   value: string;
   errorText: string | null;
 };
 
-type TrapSetupScreenProps = {
+type MineSetupScreenProps = {
   /** Ярлык-капс шапки: «РАУНД 1» — на месте «ШАГ 2 ИЗ 3» экранов подготовки. */
   roundLabel: string;
   /** Заголовок шапки: «Минируют Ленивые Коты» — команда, у которой телефон (§4). */
@@ -37,12 +37,12 @@ type TrapSetupScreenProps = {
   hint: string;
   fields: readonly BombWordField[];
   fieldPlaceholder: string;
-  /** «мины: 2 из 5» — сколько ловушек принято (TRAP-03: меньше нормы допустимо). */
+  /** «мины: 2 из 5» — сколько мин принято (MINE-03: меньше нормы допустимо). */
   counterLabel: string;
   emptyOkNote: string;
   maxLength: number;
   /** «Пакость куплена: Три попытки» — null, если в магазине ничего не взяли. */
-  curseLabel: string | null;
+  prankLabel: string | null;
   /**
    * Подпись кнопки. Их три: рабочая и две объясняющие, почему кнопка не жмётся —
    * подпись и есть объяснение, отдельной строки под ней нет.
@@ -50,7 +50,7 @@ type TrapSetupScreenProps = {
   nextLabel: string;
   /** Кнопка недоступна: причина уже написана на ней самой. */
   isNextDisabled: boolean;
-  /** Тексты шторки (§6, TRAP-08); заголовок null — его роль играет шапка экрана. */
+  /** Тексты шторки (§6, MINE-08); заголовок null — его роль играет шапка экрана. */
   revealTitle: string | null;
   revealNote: string;
   revealButtonLabel: string;
@@ -58,7 +58,7 @@ type TrapSetupScreenProps = {
   /** Фраза-проверка под размытием: «Так, а ты точно из команды „…“?». */
   teaseText: string;
   isRevealed: boolean;
-  /** §3.1: таймер ловушек есть только в HARDCORE; null — его в этом режиме нет. */
+  /** §3.1: таймер мин есть только в HARDCORE; null — его в этом режиме нет. */
   timer: { remainingSec: number; totalSec: number } | null;
   /** Предупреждение про 45 секунд под шторкой; null — в режиме таймера нет. */
   revealTimerNote: string | null;
@@ -77,16 +77,16 @@ type TrapSetupScreenProps = {
 const MUSIC_ICON_SIZE = 22;
 
 /**
- * Экран ловушек (§6 экран 1): телефон у ловушечной команды, слово скрыто
- * шторкой. Пустые поля допустимы — в ходу просто будет меньше ловушек
- * (TRAP-03), поэтому «Далее» активна всегда.
+ * Экран мин (§6 экран 1): телефон у минирующей команды, слово скрыто
+ * шторкой. Пустые поля допустимы — в ходу просто будет меньше мин
+ * (MINE-03), поэтому «Далее» активна всегда.
  *
  * Прокручивается **весь экран**, а не список полей. Закреплённые сверху слово
  * и таймер (пункт 6.4.5) на телефоне с открытой клавиатурой оставляли полям
  * щель в пару строк — букв было не разглядеть. Слово с 6.4.7 и так лежит под
  * плёнкой, так что сверяться с ним на виду не выходило.
  */
-export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
+export const MineSetupScreen: FC<MineSetupScreenProps> = ({
   roundLabel,
   miningLabel,
   forLabel,
@@ -100,7 +100,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   counterLabel,
   emptyOkNote,
   maxLength,
-  curseLabel,
+  prankLabel,
   nextLabel,
   isNextDisabled,
   revealTitle,
@@ -124,13 +124,13 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
   const isKeyboardVisible = useKeyboardVisible();
 
   return (
-    <Screen isScrollable testID="trap-setup">
+    <Screen isScrollable testID="mine-setup">
       <View className="flex-1 gap-3">
         <ScreenHeader
           action={
             <CloseButton
               accessibilityLabel={quitLabel}
-              testID="trap-setup.btn-quit"
+              testID="mine-setup.btn-quit"
               onPress={onQuit}
             />
           }
@@ -143,7 +143,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                 accessibilityLabel={musicLabel}
                 icon={<SpeakerIcon isPlaying={isMusicPlaying} size={MUSIC_ICON_SIZE} />}
                 isActive={isMusicPlaying}
-                testID="trap-setup.btn-music"
+                testID="mine-setup.btn-music"
                 onPress={onToggleMusic}
               />
             ) : null
@@ -151,7 +151,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
           label={roundLabel}
           subtitle={forLabel}
           title={miningLabel}
-          titleTestID="trap-setup.title"
+          titleTestID="mine-setup.title"
         />
 
         <RevealGate
@@ -160,7 +160,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
           note={revealNote}
           secretLabel={secretLabel}
           teaseText={teaseText}
-          testID="trap-setup.reveal"
+          testID="mine-setup.reveal"
           timerNote={revealTimerNote}
           title={revealTitle}
           onReveal={onReveal}
@@ -170,15 +170,15 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
               {timer !== null && (
                 <TimerBar
                   remainingSec={timer.remainingSec}
-                  testID="trap-setup.timer"
+                  testID="mine-setup.timer"
                   totalSec={timer.totalSec}
                 />
               )}
 
-              {/* Пакость — контекст для выбора ловушек, поэтому над ними, а не под. */}
-              {curseLabel !== null && (
+              {/* Пакость — контекст для выбора мин, поэтому над ними, а не под. */}
+              {prankLabel !== null && (
                 <View className="flex-row">
-                  <Chip label={curseLabel} testID="trap-setup.curse-chip" variant="dark" />
+                  <Chip label={prankLabel} testID="mine-setup.prank-chip" variant="dark" />
                 </View>
               )}
 
@@ -189,13 +189,13 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                 <View className="mb-8">
                   <PeekCard
                     secretLabel={secretLabel}
-                    testID="trap-setup.word-card"
+                    testID="mine-setup.word-card"
                     onFirstPeek={onPeekWord}
                   >
                     <Text
                       className="w-9/10 self-center text-center font-display text-display-lg text-ink"
                       numberOfLines={1}
-                      testID="trap-setup.word"
+                      testID="mine-setup.word"
                     >
                       {targetWord}
                     </Text>
@@ -207,7 +207,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
               <View className="flex-row justify-end">
                 <Text
                   className="font-body-extrabold text-body-sm text-ink"
-                  testID="trap-setup.counter"
+                  testID="mine-setup.counter"
                 >
                   {counterLabel}
                 </Text>
@@ -221,7 +221,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                     maxLength={maxLength}
                     placeholder={fieldPlaceholder}
                     prefix={String(index + 1)}
-                    testID={`trap-setup.input-${index + 1}`}
+                    testID={`mine-setup.input-${index + 1}`}
                     value={field.value}
                     onBlur={() => onBlurField(index)}
                     onChangeText={(value) => onChangeField(index, value)}
@@ -242,7 +242,7 @@ export const TrapSetupScreen: FC<TrapSetupScreenProps> = ({
                 <Button
                   isDisabled={isNextDisabled}
                   label={nextLabel}
-                  testID="trap-setup.btn-next"
+                  testID="mine-setup.btn-next"
                   onPress={onNext}
                 />
               )}

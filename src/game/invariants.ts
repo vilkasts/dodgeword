@@ -8,21 +8,21 @@
  *
  * Часть инвариантов §12 здесь не проверяется, потому что нарушить их нельзя:
  * «таймер не идёт до раскрытия шторки» держит turnDeadlineAt (null при
- * revealedAt === null), «ровно три карты в витрине» — тип CurseOffer,
+ * revealedAt === null), «ровно три карты в витрине» — тип PrankOffer,
  * «ход завершается одним событием» — состояние RESULT, из которого нет
  * переходов. Проверка того, что и так недостижимо, создаёт лишь видимость
  * покрытия.
  */
 
 import { GameConfig } from './config';
-import { trapsForRound } from './game-flow';
-import { normalizeWord } from './traps';
+import { minesForRound } from './game-flow';
+import { normalizeWord } from './mines';
 import { activeBombWords } from './turn-machine';
 import type { GameMode, Game, Turn } from './types';
 
 export type InvariantCode =
   | 'NEGATIVE_BALANCE'
-  | 'TOO_MANY_EXTRA_TRAPS'
+  | 'TOO_MANY_EXTRA_MINES'
   | 'TOO_MANY_BOMB_WORDS'
   | 'DUPLICATE_BOMB_WORD'
   | 'BOMB_WORD_IS_TARGET'
@@ -46,19 +46,19 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
   const violations: InvariantViolation[] = [];
 
   // INV-03: докупок не больше нормы (§9).
-  if (turn.extraTraps > GameConfig.maxExtraTraps) {
+  if (turn.extraMines > GameConfig.maxExtraMines) {
     violations.push(
       violation(
-        'TOO_MANY_EXTRA_TRAPS',
-        `Докуплено ловушек: ${turn.extraTraps}, максимум ${GameConfig.maxExtraTraps}`,
+        'TOO_MANY_EXTRA_MINES',
+        `Докуплено мин: ${turn.extraMines}, максимум ${GameConfig.maxExtraMines}`,
       ),
     );
   }
 
   // INV-04: до своего раунда возможности закрыты (§5).
-  if (turn.round < GameConfig.unlocksAtRound.shop && turn.activeCurse !== null) {
+  if (turn.round < GameConfig.unlocksAtRound.shop && turn.activePrank !== null) {
     violations.push(
-      violation('LOCKED_FEATURE_USED', `Усложнение в раунде ${turn.round}: магазин ещё закрыт`),
+      violation('LOCKED_FEATURE_USED', `Пакость в раунде ${turn.round}: магазин ещё закрыт`),
     );
   }
 
@@ -71,11 +71,11 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     const normalized = normalizeWord(bombWord);
 
     if (normalized === target) {
-      violations.push(violation('BOMB_WORD_IS_TARGET', `Ловушка совпадает со словом: ${bombWord}`));
+      violations.push(violation('BOMB_WORD_IS_TARGET', `Мина совпадает со словом: ${bombWord}`));
     }
 
     if (seen.has(normalized)) {
-      violations.push(violation('DUPLICATE_BOMB_WORD', `Ловушка повторяется: ${bombWord}`));
+      violations.push(violation('DUPLICATE_BOMB_WORD', `Мина повторяется: ${bombWord}`));
     }
 
     seen.add(normalized);
@@ -83,18 +83,18 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
 
   // INV-03: вписано не больше нормы раунда и докупленных; снятая мина остаётся
   // в списке (правила 1.18), поэтому живых на одну меньше — но не вписанных.
-  const maxBombWords = trapsForRound(turn.round) + turn.extraTraps;
+  const maxBombWords = minesForRound(turn.round) + turn.extraMines;
 
   if (turn.bombWords.length > maxBombWords) {
     violations.push(
       violation(
         'TOO_MANY_BOMB_WORDS',
-        `Ловушек ${turn.bombWords.length}, допустимо не больше ${maxBombWords}`,
+        `Мин ${turn.bombWords.length}, допустимо не больше ${maxBombWords}`,
       ),
     );
   }
 
-  if (turn.state === 'TRAP_SETUP') return violations;
+  if (turn.state === 'MINE_SETUP') return violations;
 
   // INV-04: разминирование доступно не раньше своего раунда (§5).
   if (turn.disarmedBombIndex !== null && turn.round < GameConfig.unlocksAtRound.disarm) {
@@ -127,7 +127,7 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
 
   if (turn.state === 'HANDOVER_TO_JUDGE' || turn.state === 'JUDGE_SETUP') return violations;
 
-  // §12: сработать может только своя ловушка, и каждая не больше раза.
+  // §12: сработать может только своя мина, и каждая не больше раза.
   const hits = new Set<string>();
 
   for (const hit of turn.hitBombWords) {
@@ -137,7 +137,7 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     }
 
     if (hits.has(hit)) {
-      violations.push(violation('UNKNOWN_BOMB_HIT', `Ловушка сработала дважды: ${hit}`));
+      violations.push(violation('UNKNOWN_BOMB_HIT', `Мина сработала дважды: ${hit}`));
     }
 
     hits.add(hit);
@@ -161,7 +161,7 @@ export const checkGame = (game: Game): readonly InvariantViolation[] => {
 
   // INV-01: баланс никогда не отрицательный (§8).
   for (const team of ['FIRST', 'SECOND'] as const) {
-    const { balance, curseOffer } = game.teamStates[team];
+    const { balance, prankOffer } = game.teamStates[team];
 
     if (balance < 0) {
       violations.push(violation('NEGATIVE_BALANCE', `Баланс команды ${team}: ${balance}`));
@@ -169,11 +169,11 @@ export const checkGame = (game: Game): readonly InvariantViolation[] => {
 
     // INV-08: в каждом слоте витрины карта своей категории (§9).
     for (const tier of [1, 2, 3] as const) {
-      if (curseOffer[tier].tier !== tier) {
+      if (prankOffer[tier].tier !== tier) {
         violations.push(
           violation(
             'WRONG_OFFER_TIER',
-            `В слоте ${tier} команды ${team} карта категории ${curseOffer[tier].tier}`,
+            `В слоте ${tier} команды ${team} карта категории ${prankOffer[tier].tier}`,
           ),
         );
       }

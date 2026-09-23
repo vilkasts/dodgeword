@@ -11,7 +11,7 @@ import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { ResultStep } from '@/components/game/result-step';
 import { RoundBanner } from '@/components/game/round-banner';
 import { ShopStep } from '@/components/game/shop-step';
-import { TrapSetupStep } from '@/components/game/trap-setup-step';
+import { MineSetupStep } from '@/components/game/mine-setup-step';
 import { Button } from '@/components/ui/button';
 import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { Screen } from '@/components/ui/screen';
@@ -33,7 +33,7 @@ import { useGameStore } from '@/store/game-store';
 /**
  * Хаб хода: единственный маршрут этапа 6. Экраны §15 — это состояния одного
  * хода, а не точки истории навигации: будь у каждого свой маршрут, кнопка
- * «назад» возвращала бы к уже прожитому состоянию (к ловушкам после того, как
+ * «назад» возвращала бы к уже прожитому состоянию (к минам после того, как
  * телефон уехал к объясняющему). Поэтому состояние выбирает, что рисовать,
  * а не куда переходить.
  *
@@ -53,8 +53,8 @@ const GameScreen = () => {
 
   const session = useGameStore((state) => state.session);
   const advance = useGameStore((state) => state.advance);
-  const buyCurse = useGameStore((state) => state.buyCurse);
-  const buyExtraTrap = useGameStore((state) => state.buyExtraTrap);
+  const buyPrank = useGameStore((state) => state.buyPrank);
+  const buyExtraMine = useGameStore((state) => state.buyExtraMine);
   const reveal = useGameStore((state) => state.reveal);
   const chooseTempo = useGameStore((state) => state.chooseTempo);
   const disarm = useGameStore((state) => state.disarm);
@@ -149,23 +149,23 @@ const GameScreen = () => {
       />
     ) : null;
 
-  if (session !== null && game !== null && turn !== null && turn.state === 'TRAP_SETUP') {
-    // §6: ловушки вписывает A, слово принадлежит ходу B — подписи берут обе команды.
+  if (session !== null && game !== null && turn !== null && turn.state === 'MINE_SETUP') {
+    // §6: мины вписывает A, слово принадлежит ходу B — подписи берут обе команды.
     const explaining = session.teams[turn.explainingTeam];
 
     return (
       <>
-        <TrapSetupStep
-          activeCurse={turn.activeCurse}
+        <MineSetupStep
+          activePrank={turn.activePrank}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
-          extraTraps={turn.extraTraps}
-          hasTrapTimer={GameConfig.modes[session.gameMode].hasTrapSetupTimer}
+          extraMines={turn.extraMines}
+          hasMineTimer={GameConfig.modes[session.gameMode].hasMineSetupTimer}
           isRevealed={turn.revealedAt !== null}
           round={turn.round}
           targetWord={turn.targetWord}
-          trappingTeam={session.teams[turn.trappingTeam]}
+          miningTeam={session.teams[turn.miningTeam]}
           onChangeBombWords={setBombWords}
           onExpire={expireIfDue}
           onNext={advance}
@@ -179,14 +179,14 @@ const GameScreen = () => {
   }
 
   if (session !== null && game !== null && turn !== null && turn.state === 'EXPLAINER_SETUP') {
-    // §6 экран 2: телефон у объясняющей команды; мины ставила ловушечная, и её
+    // §6 экран 2: телефон у объясняющей команды; мины ставила минирующая, и её
     // имя остаётся на экране контекстом — заслонку игрок видит один раз.
     const explaining = session.teams[turn.explainingTeam];
 
     return (
       <>
         <ExplainerStep
-          activeCurse={turn.activeCurse}
+          activePrank={turn.activePrank}
           balance={game.teamStates[turn.explainingTeam].balance}
           bombWordCount={activeBombWords(turn.bombWords, turn.disarmedBombIndex).length}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
@@ -197,7 +197,7 @@ const GameScreen = () => {
           round={turn.round}
           targetWord={turn.targetWord}
           tempo={turn.tempo}
-          trappingTeam={session.teams[turn.trappingTeam]}
+          miningTeam={session.teams[turn.miningTeam]}
           onChooseTempo={chooseTempo}
           // EXPL-05: отказы ловит сам store, кнопка к этому моменту уже неактивна.
           onDisarm={(index) => void disarm(index)}
@@ -217,7 +217,7 @@ const GameScreen = () => {
     turn !== null &&
     (turn.state === 'JUDGE_SETUP' || turn.state === 'RUNNING')
   ) {
-    // §6 экран 3: телефон снова у ловушечной команды — она судит свой же ход.
+    // §6 экран 3: телефон снова у минирующей команды — она судит свой же ход.
     // Оба состояния рисует один экран: до «Старта» и после на нём одно и то же,
     // меняется только то, идёт ли отсчёт.
     const explaining = session.teams[turn.explainingTeam];
@@ -226,7 +226,7 @@ const GameScreen = () => {
     return (
       <>
         <JudgeStep
-          activeCurse={turn.activeCurse}
+          activePrank={turn.activePrank}
           bombWords={turn.bombWords}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
           disarmedBombIndex={turn.disarmedBombIndex}
@@ -237,7 +237,7 @@ const GameScreen = () => {
           round={turn.round}
           targetWord={turn.targetWord}
           tempo={turn.tempo}
-          trappingTeam={session.teams[turn.trappingTeam]}
+          miningTeam={session.teams[turn.miningTeam]}
           onGuessed={guessed}
           onHitBomb={hitBomb}
           onQuit={askQuit}
@@ -270,11 +270,11 @@ const GameScreen = () => {
           }
           outcome={turn.outcome}
           pointsExplaining={turn.pointsExplaining}
-          pointsTrapping={turn.pointsTrapping}
+          pointsMining={turn.pointsMining}
           targetWord={turn.targetWord}
           tempo={turn.tempo}
-          trappingBalance={game.teamStates[turn.trappingTeam].balance}
-          trappingTeam={session.teams[turn.trappingTeam]}
+          miningBalance={game.teamStates[turn.miningTeam].balance}
+          miningTeam={session.teams[turn.miningTeam]}
           onNext={() => void goNext()}
         />
         {isPackExhausted && (
@@ -301,13 +301,13 @@ const GameScreen = () => {
     return (
       <>
         <ShopStep
-          activeCurse={turn.activeCurse}
-          extraTraps={turn.extraTraps}
+          activePrank={turn.activePrank}
+          extraMines={turn.extraMines}
           round={turn.round}
-          team={session.teams[turn.trappingTeam]}
-          teamState={game.teamStates[turn.trappingTeam]}
-          onBuyCurse={buyCurse}
-          onBuyExtraTrap={buyExtraTrap}
+          team={session.teams[turn.miningTeam]}
+          teamState={game.teamStates[turn.miningTeam]}
+          onBuyPrank={buyPrank}
+          onBuyExtraMine={buyExtraMine}
           onLeave={advance}
         />
         {bannerLayer}
@@ -318,14 +318,14 @@ const GameScreen = () => {
 
   if (session !== null && turn !== null && isHandover(turn.state)) {
     // §6: телефон едет к объясняющей команде, к конкретному игроку;
-    // к судье — ко всей ловушечной команде, судит любой её игрок.
+    // к судье — ко всей минирующей команде, судит любой её игрок.
     const isToExplainer = turn.state === 'HANDOVER_TO_EXPLAINER';
 
     return (
       <>
         <HandoverStep
           explainerNumber={isToExplainer ? turn.explainer : null}
-          team={session.teams[isToExplainer ? turn.explainingTeam : turn.trappingTeam]}
+          team={session.teams[isToExplainer ? turn.explainingTeam : turn.miningTeam]}
           onPass={advance}
         />
         {bannerLayer}

@@ -36,7 +36,7 @@ export type Player = {
 /**
  * Две команды различаются тем, кто ходит первым (§4 п.4, монетка).
  * Обозначения A/B из §6 намеренно не используются: там это роли в ходу
- * (ловушечная/объясняющая), а не сами команды.
+ * (минирующая/объясняющая), а не сами команды.
  */
 export type TeamId = 'FIRST' | 'SECOND';
 
@@ -55,13 +55,13 @@ export type Team = {
   players: readonly Player[];
 };
 
-// ─── Усложнения и магазин ────────────────────────────────────────────────
+// ─── Пакости и магазин ────────────────────────────────────────────────
 
-/** §9: цена усложнения в очках равна номеру категории. */
-export type CurseTier = 1 | 2 | 3;
+/** §9: цена пакости в очках равна номеру категории. */
+export type PrankTier = 1 | 2 | 3;
 
-/** §9: двенадцать карт стартового набора. */
-export type CurseId =
+/** §9: одиннадцать карт стартового набора («Три попытки» сняты с витрины в правилах 1.19). */
+export type PrankId =
   | 'NO_HANDS'
   | 'ONE_LEG'
   | 'WHISPER'
@@ -70,23 +70,22 @@ export type CurseId =
   | 'NOUNS_ONLY'
   | 'THREE_WORDS'
   | 'IN_QUESTIONS'
-  | 'THREE_GUESSES'
   | 'ONE_WORD_HINTS'
   | 'SILENT_START'
   | 'TWO_LETTERS';
 
-/** Карта усложнения как она лежит в каталоге и в витрине (§9). */
-export type Curse = {
-  id: CurseId;
-  tier: CurseTier;
+/** Карта пакости как она лежит в каталоге и в витрине (§9). */
+export type Prank = {
+  id: PrankId;
+  tier: PrankTier;
 };
 
 /**
- * Купленное усложнение: FORBIDDEN_LETTER и TWO_LETTERS требуют букв,
- * которые ловушечная команда выбирает в момент покупки (§9).
+ * Купленная пакость: FORBIDDEN_LETTER и TWO_LETTERS требуют букв,
+ * которые минирующая команда выбирает в момент покупки (§9).
  */
-export type ActiveCurse = {
-  curse: Curse;
+export type ActivePrank = {
+  prank: Prank;
   letters: readonly string[];
 };
 
@@ -94,18 +93,18 @@ export type ActiveCurse = {
  * §2, §12: витрина — ровно три карты, по одной на категорию.
  * Ключ = категория, поэтому «ровно три» гарантирует сам тип.
  */
-export type CurseOffer = { [Tier in CurseTier]: Curse };
+export type PrankOffer = { [Tier in PrankTier]: Prank };
 
 /**
  * §9: колода категории работает как набор слов — выданное не возвращается,
  * пока категория не исчерпается. Колоды живут в рамках вечера.
  */
-export type CurseDeck = {
-  draw: readonly CurseId[];
-  discard: readonly CurseId[];
+export type PrankDeck = {
+  draw: readonly PrankId[];
+  discard: readonly PrankId[];
 };
 
-export type CurseDecks = { [Tier in CurseTier]: CurseDeck };
+export type PrankDecks = { [Tier in PrankTier]: PrankDeck };
 
 // ─── Наборы слов ─────────────────────────────────────────────────────────
 
@@ -133,20 +132,20 @@ export type WordPack = {
 type TurnCore = {
   round: number;
   explainingTeam: TeamId;
-  trappingTeam: TeamId;
+  miningTeam: TeamId;
   /** Номер игрока из explainerQueue объясняющей команды (§4). */
   explainer: number;
   targetWord: string;
   /** §10 п.4: слово взято из провалов команды, а не из набора. */
   isRevengeWord: boolean;
-  /** Докупленные поля ловушек, ≤ maxExtraTraps (§9). */
-  extraTraps: number;
-  activeCurse: ActiveCurse | null;
+  /** Докупленные поля мин, ≤ maxExtraMines (§9). */
+  extraMines: number;
+  activePrank: ActivePrank | null;
 };
 
 /**
- * Ловушки известны после экрана 1 (§6). Порядок — порядок вписанных полей без
- * пустых: индекс + 1 и есть номер мины (§6 экран 1, TRAP-09).
+ * Мины известны после экрана 1 (§6). Порядок — порядок вписанных полей без
+ * пустых: индекс + 1 и есть номер мины (§6 экран 1, MINE-09).
  */
 type WithBombWords = {
   bombWords: readonly string[];
@@ -156,7 +155,7 @@ type WithBombWords = {
 type WithTempo = {
   tempo: Tempo;
   /**
-   * §6 экран 2: индекс снятой ловушки в `bombWords`, не более одной за ход.
+   * §6 экран 2: индекс снятой мины в `bombWords`, не более одной за ход.
    * Мина из списка не вычёркивается — судья видит её серой (правила 1.18);
    * живые мины вычисляет `activeBombWords`.
    */
@@ -165,15 +164,13 @@ type WithTempo = {
 
 /** Копится во время RUNNING (§6 экран 3, §8). */
 type WithHits = {
-  /** В EASY подрывов может быть несколько, каждая ловушка — не более раза. */
+  /** В EASY подрывов может быть несколько, каждая мина — не более раза. */
   hitBombWords: readonly string[];
-  /** Счётчик для усложнения THREE_GUESSES: третья неверная = TIMEOUT. */
-  wrongGuesses: number;
 };
 
 /**
  * §15: состояния хода. Поле появляется в типе ровно тогда, когда правила
- * дают ему значение, — прочитать темп на экране ловушек компилятор не даст.
+ * дают ему значение, — прочитать темп на экране мин компилятор не даст.
  *
  * `revealedAt` — отметка раскрытия шторки (§2 RevealGate): все таймеры
  * экрана считаются от неё, null означает «секрет ещё скрыт, таймер не идёт».
@@ -181,7 +178,7 @@ type WithHits = {
 export type Turn =
   | (TurnCore & { state: 'SHOP' })
   | (TurnCore & {
-      state: 'TRAP_SETUP';
+      state: 'MINE_SETUP';
       revealedAt: number | null;
       /** Заполняется по мере ввода, поэтому может быть неполным (§6). */
       bombWords: readonly string[];
@@ -200,7 +197,7 @@ export type Turn =
       WithBombWords &
       WithTempo & {
         state: 'JUDGE_SETUP';
-        /** Шторка списка ловушек у судьи (§6 экран 3). */
+        /** Шторка списка мин у судьи (§6 экран 3). */
         revealedAt: number | null;
       })
   | (TurnCore &
@@ -219,7 +216,7 @@ export type Turn =
         outcome: TurnOutcome;
         /** Начисления §8, уже с множителями темпа и финала. */
         pointsExplaining: number;
-        pointsTrapping: number;
+        pointsMining: number;
       });
 
 /** Список состояний выводится из Turn, чтобы они не разошлись (§15). */
@@ -248,7 +245,7 @@ export type TeamGameState = {
   /** §10 п.4: из этих слов берётся слово-реванш. */
   failedWords: readonly string[];
   /** §9: некупленные карты остаются между раундами. */
-  curseOffer: CurseOffer;
+  prankOffer: PrankOffer;
   /** §4: позиция в очереди объясняющих, по кругу. */
   nextExplainerIndex: number;
 };
@@ -308,8 +305,8 @@ export type Session = {
   difficulty: WordDifficulty | null;
   /** Счёт побед между командами за вечер (например, 3:2). */
   wins: ByTeam<number>;
-  /** §9: колоды усложнений живут в рамках вечера. */
-  curseDecks: CurseDecks;
+  /** §9: колоды пакостей живут в рамках вечера. */
+  prankDecks: PrankDecks;
   /** Текущая или последняя партия — источник «Продолжить» (§14). */
   game: Game | null;
 };

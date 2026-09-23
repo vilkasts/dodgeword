@@ -1,21 +1,21 @@
 import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
-import { CurseCard } from '@/components/game/curse-card';
-import { ExtraTrapRow } from '@/components/game/extra-trap-row';
+import { PrankCard } from '@/components/game/prank-card';
+import { ExtraMineRow } from '@/components/game/extra-mine-row';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Screen } from '@/components/ui/screen';
-import type { CurseTier } from '@/game';
+import type { PrankTier } from '@/game';
 
 /** Одна карта витрины, уже переведённая на язык интерфейса. */
 export type ShopCard = {
-  tier: CurseTier;
+  tier: PrankTier;
   name: string;
   description: string;
   priceLabel: string;
   buyLabel: string;
-  /** SHOP-09: очков не хватает или усложнение за ход уже куплено. */
+  /** SHOP-09: очков не хватает или пакость за ход уже куплена. */
   isBuyDisabled: boolean;
 };
 
@@ -32,21 +32,21 @@ type ShopScreenProps = {
   cards: readonly ShopCard[];
   /** «Куплено: Три попытки» — null, пока покупки не было (§9, одна за ход). */
   boughtLabel: string | null;
-  extraTrapTitle: string;
-  extraTrapNote: string;
-  extraTrapBuyLabel: string;
-  isExtraTrapDisabled: boolean;
-  onBuyCurse: (tier: CurseTier) => void;
-  onBuyExtraTrap: () => void;
+  extraMineTitle: string;
+  extraMineNote: string;
+  extraMineBuyLabel: string;
+  isExtraMineDisabled: boolean;
+  onBuyPrank: (tier: PrankTier) => void;
+  onBuyExtraMine: () => void;
   /** Категория перевёрнутой карты; null — все лежат лицом (SHOP-03). */
-  openTier: CurseTier | null;
-  onFlip: (tier: CurseTier) => void;
+  openTier: PrankTier | null;
+  onFlip: (tier: PrankTier) => void;
   onLeave: () => void;
 };
 
 /**
- * Магазин (§6 экран 0, §9): отдельный экран перед ловушками, с 3-го раунда.
- * Телефон у ловушечной команды, таймер ловушек здесь ещё не идёт (SHOP-01).
+ * Магазин (§6 экран 0, §9): отдельный экран перед минами, с 3-го раунда.
+ * Телефон у минирующей команды, таймер мин здесь ещё не идёт (SHOP-01).
  *
  * Какая карта перевёрнута — состояние показа, поэтому живёт в экране выше
  * (хабе), а не в самой карте: одновременно открыта не больше одной.
@@ -62,14 +62,14 @@ export const ShopScreen: FC<ShopScreenProps> = ({
   skipLabel,
   cards,
   boughtLabel,
-  extraTrapTitle,
-  extraTrapNote,
-  extraTrapBuyLabel,
-  isExtraTrapDisabled,
+  extraMineTitle,
+  extraMineNote,
+  extraMineBuyLabel,
+  isExtraMineDisabled,
   openTier,
   onFlip,
-  onBuyCurse,
-  onBuyExtraTrap,
+  onBuyPrank,
+  onBuyExtraMine,
   onLeave,
 }) => (
   <Screen isScrollable testID="shop">
@@ -89,7 +89,7 @@ export const ShopScreen: FC<ShopScreenProps> = ({
       </View>
 
       {cards.map((card) => (
-        <CurseCard
+        <PrankCard
           buyLabel={card.buyLabel}
           description={card.description}
           flipHint={flipHint}
@@ -100,17 +100,17 @@ export const ShopScreen: FC<ShopScreenProps> = ({
           priceLabel={card.priceLabel}
           testID={`shop.card-${card.tier}`}
           tier={card.tier}
-          onBuy={() => onBuyCurse(card.tier)}
+          onBuy={() => onBuyPrank(card.tier)}
           onPress={() => onFlip(card.tier)}
         />
       ))}
 
-      <ExtraTrapRow
-        buyLabel={extraTrapBuyLabel}
-        isDisabled={isExtraTrapDisabled}
-        note={extraTrapNote}
-        title={extraTrapTitle}
-        onBuy={onBuyExtraTrap}
+      <ExtraMineRow
+        buyLabel={extraMineBuyLabel}
+        isDisabled={isExtraMineDisabled}
+        note={extraMineNote}
+        title={extraMineTitle}
+        onBuy={onBuyExtraMine}
       />
 
       <Text className="font-body text-body-sm text-cocoa">{note}</Text>

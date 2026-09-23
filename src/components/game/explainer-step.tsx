@@ -12,7 +12,7 @@ import {
   playerDisplayName,
   teamDisplayName,
 } from '@/game';
-import type { ActiveCurse, Player, Team, Tempo } from '@/game';
+import type { ActivePrank, Player, Team, Tempo } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
@@ -31,12 +31,12 @@ type ExplainerStepProps = {
   explainingTeam: Team;
   explainer: Player | null;
   /** Кто ставил мины — контекст, который возвращается после сворачивания. */
-  trappingTeam: Team;
+  miningTeam: Team;
   round: number;
   targetWord: string;
-  /** §6: объясняющий видит число живых ловушек, но не сами ловушки. */
+  /** §6: объясняющий видит число живых мин, но не сами мины. */
   bombWordCount: number;
-  activeCurse: ActiveCurse | null;
+  activePrank: ActivePrank | null;
   /** §6: выбранный темп; null — ещё не выбирали, по умолчанию показан обычный. */
   tempo: Tempo | null;
   /** Баланс объясняющей команды: на экране не показан (§6), но решает, доступно ли разминирование. */
@@ -65,11 +65,11 @@ type ExplainerStepProps = {
 export const ExplainerStep: FC<ExplainerStepProps> = ({
   explainingTeam,
   explainer,
-  trappingTeam,
+  miningTeam,
   round,
   targetWord,
   bombWordCount,
-  activeCurse,
+  activePrank,
   tempo,
   balance,
   disarmedBombNumber,
@@ -129,7 +129,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
           ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
           : {
               kind: 'pick',
-              // Номер — индекс + 1: мины идут по порядку вписанных полей (TRAP-09).
+              // Номер — индекс + 1: мины идут по порядку вписанных полей (MINE-09).
               mines: Array.from({ length: bombWordCount }, (_, index) => ({
                 number: index + 1,
                 accessibilityLabel: t('disarm.mine', { number: index + 1 }),
@@ -153,13 +153,13 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             ? { label: t('disarm.label'), note: t('disarm.note'), content: disarmContent }
             : null
         }
-        curse={
-          activeCurse === null
+        prank={
+          activePrank === null
             ? null
             : {
-                label: t('curseLabel'),
-                name: tShop(`curses.${activeCurse.curse.id}.name`),
-                description: tShop(`curses.${activeCurse.curse.id}.description`),
+                label: t('prankLabel'),
+                name: tShop(`pranks.${activePrank.prank.id}.name`),
+                description: tShop(`pranks.${activePrank.prank.id}.description`),
               }
         }
         explainerLabel={
@@ -168,7 +168,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
         hint={t(hintKey)}
         isRevealed={isRevealed}
         isTimeUp={isExpired}
-        minedByLabel={t('minedBy', { team: teamDisplayName(teamNames, trappingTeam) })}
+        minedByLabel={t('minedBy', { team: teamDisplayName(teamNames, miningTeam) })}
         quitLabel={tQuit('confirm')}
         readyLabel={t('ready')}
         roundLabel={t('roundLabel', { round })}
@@ -197,7 +197,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             : null
         }
         timer={{ remainingSec: deadlineAt === null ? totalSec : remainingSec, totalSec }}
-        trapCountLabel={t('trapCount', { count: bombWordCount })}
+        mineCountLabel={t('mineCount', { count: bombWordCount })}
         onQuit={onQuit}
         onReady={onReady}
         onReveal={onReveal}

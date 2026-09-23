@@ -7,7 +7,7 @@ import type { Team } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type HandoverStepProps = {
-  /** Кому едет телефон: объясняющая команда или ловушечная (§6). */
+  /** Кому едет телефон: объясняющая команда или минирующая (§6). */
   team: Team;
   /** Номер объясняющего; null — заслонка перед судьёй, там адресат вся команда. */
   explainerNumber: number | null;

@@ -24,7 +24,7 @@ type AddonOfferProps = {
  * Один перечень на все места, где предлагают дополнение: список в окне не
  * должен разъехаться между экранами (§14.1).
  */
-export const ADDON_ITEMS = ['packs', 'hard', 'traps'] as const;
+export const ADDON_ITEMS = ['packs', 'hard', 'mines'] as const;
 
 const LOCK_SIZE = 28;
 const BULLET = '•';

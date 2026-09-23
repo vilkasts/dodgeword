@@ -46,7 +46,7 @@ export const SCREEN_PADDING = 24;
 const SCROLL_CONTENT_PADDING = { flexGrow: 1, padding: SCREEN_PADDING };
 const FILL = { flex: 1 };
 // iOS сам экран не поднимает — без этого клавиатура закрывает нижние поля и
-// кнопку (в раунде 5 полей ловушек семь). На Android это делает система.
+// кнопку (в раунде 5 полей мин семь). На Android это делает система.
 const KEYBOARD_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : undefined;
 /**
  * Граница между двумя разными вырезами снизу. До неё это тонкая полоска жеста

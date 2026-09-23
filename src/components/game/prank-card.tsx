@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 
-type CurseCardProps = {
+type PrankCardProps = {
   name: string;
   /** Описание с оборота — «понятно без чтения правил» (§9 «Вид карты»). */
   description: string;
@@ -14,7 +14,7 @@ type CurseCardProps = {
   isOpen: boolean;
   /** «Купить за 3» — показывается только на обороте (§9 «Вид карты»). */
   buyLabel: string;
-  /** SHOP-09: не хватает очков или усложнение за ход уже куплено. */
+  /** SHOP-09: не хватает очков или пакость за ход уже куплена. */
   isBuyDisabled: boolean;
   testID: string;
   onPress: () => void;
@@ -43,17 +43,17 @@ const PriceTag: FC<PriceTagProps> = ({ priceLabel, tier }) => (
   </View>
 );
 
-type CurseCardFullProps = CurseCardProps & { tier: number };
+type PrankCardFullProps = PrankCardProps & { tier: number };
 
 /**
- * Карта усложнения (§9 «Вид карты»): лицо — название и цена, оборот —
+ * Карта пакости (§9 «Вид карты»): лицо — название и цена, оборот —
  * описание. Касание переворачивает, повторное возвращает лицо (SHOP-03).
  *
  * Лицо и оборот — **разные элементы** с разными ключами, а не один с
  * меняющимся классом: NativeWind не переживает смену класса-трансформации у
  * смонтированного элемента (CLAUDE.md, nativewind#1536).
  */
-export const CurseCard: FC<CurseCardFullProps> = ({
+export const PrankCard: FC<PrankCardFullProps> = ({
   name,
   description,
   priceLabel,

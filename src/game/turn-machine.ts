@@ -6,11 +6,11 @@
  * при восстановлении партии из снимка пересчитывать нечего, и сворачивание
  * приложения перестаёт быть особым случаем (§6, JUDGE-08).
  *
- * Проверено одноразовым скриптом: TRAP-02 — до раскрытия дедлайна нет ни в
+ * Проверено одноразовым скриптом: MINE-02 — до раскрытия дедлайна нет ни в
  * одном режиме, после раскрытия в HARDCORE это ровно `revealedAt` + 45 с
- * (на 44-й секунде ещё не истёк); TRAP-01 — в NORMAL и EASY таймера ловушек
- * нет и после раскрытия; TRAP-03 и RESUME-03 — истечение уводит ход в
- * HANDOVER_TO_EXPLAINER с уже введёнными ловушками, а в NORMAL состояние не
+ * (на 44-й секунде ещё не истёк); MINE-01 — в NORMAL и EASY таймера мин
+ * нет и после раскрытия; MINE-03 и RESUME-03 — истечение уводит ход в
+ * HANDOVER_TO_EXPLAINER с уже введёнными минами, а в NORMAL состояние не
  * меняется, сколько бы ни прошло времени.
  */
 
@@ -23,15 +23,15 @@ import type { GameMode, Tempo, Turn, TurnInState, TurnOutcome } from './types';
 
 /** Состояния, из которых ведёт простой переход «дальше» (§15). */
 type AdvanceableState =
-  'SHOP' | 'TRAP_SETUP' | 'HANDOVER_TO_EXPLAINER' | 'EXPLAINER_SETUP' | 'HANDOVER_TO_JUDGE';
+  'SHOP' | 'MINE_SETUP' | 'HANDOVER_TO_EXPLAINER' | 'EXPLAINER_SETUP' | 'HANDOVER_TO_JUDGE';
 
 /** Состояния со шторкой: у них есть свой `revealedAt` (§2 RevealGate). */
-type GatedState = 'TRAP_SETUP' | 'EXPLAINER_SETUP' | 'JUDGE_SETUP';
+type GatedState = 'MINE_SETUP' | 'EXPLAINER_SETUP' | 'JUDGE_SETUP';
 
 export type CreateTurnInput = {
   round: number;
   explainingTeam: Turn['explainingTeam'];
-  trappingTeam: Turn['trappingTeam'];
+  miningTeam: Turn['miningTeam'];
   explainer: number;
   targetWord: string;
   /** §10 п.4: слово-реванш финала. */
@@ -42,22 +42,22 @@ export type CreateTurnInput = {
 const turnCore = (turn: Turn): Omit<TurnInState<'SHOP'>, 'state'> => ({
   round: turn.round,
   explainingTeam: turn.explainingTeam,
-  trappingTeam: turn.trappingTeam,
+  miningTeam: turn.miningTeam,
   explainer: turn.explainer,
   targetWord: turn.targetWord,
   isRevengeWord: turn.isRevengeWord,
-  extraTraps: turn.extraTraps,
-  activeCurse: turn.activeCurse,
+  extraMines: turn.extraMines,
+  activePrank: turn.activePrank,
 });
 
 /**
  * §5, §15: ход начинается с магазина, а до 3-го раунда магазина нет —
- * тогда сразу экран ловушек.
+ * тогда сразу экран мин.
  */
 export const createTurn = ({
   round,
   explainingTeam,
-  trappingTeam,
+  miningTeam,
   explainer,
   targetWord,
   isRevengeWord,
@@ -65,17 +65,17 @@ export const createTurn = ({
   const core = {
     round,
     explainingTeam,
-    trappingTeam,
+    miningTeam,
     explainer,
     targetWord,
     isRevengeWord,
-    extraTraps: 0,
-    activeCurse: null,
+    extraMines: 0,
+    activePrank: null,
   };
 
   if (round >= GameConfig.unlocksAtRound.shop) return { ...core, state: 'SHOP' };
 
-  return { ...core, state: 'TRAP_SETUP', revealedAt: null, bombWords: [] };
+  return { ...core, state: 'MINE_SETUP', revealedAt: null, bombWords: [] };
 };
 
 /**
@@ -86,11 +86,11 @@ export const advanceTurn = (turn: TurnInState<AdvanceableState>): Turn => {
   const core = turnCore(turn);
 
   if (turn.state === 'SHOP') {
-    return { ...core, state: 'TRAP_SETUP', revealedAt: null, bombWords: [] };
+    return { ...core, state: 'MINE_SETUP', revealedAt: null, bombWords: [] };
   }
 
-  if (turn.state === 'TRAP_SETUP') {
-    // §6: незаполненные поля просто не дают ловушек — это проблема команды A.
+  if (turn.state === 'MINE_SETUP') {
+    // §6: незаполненные поля просто не дают мин — это проблема команды A.
     return { ...core, state: 'HANDOVER_TO_EXPLAINER', bombWords: turn.bombWords };
   }
 
@@ -138,16 +138,16 @@ export const revealTurn = (turn: TurnInState<GatedState>, now: number): Turn => 
 
 /**
  * Момент истечения таймера текущего состояния или null, если таймера нет:
- * шторка не раскрыта, режим без таймера ловушек, или состояние без таймера
+ * шторка не раскрыта, режим без таймера мин, или состояние без таймера
  * вовсе (заслонки и магазин).
  */
 export const turnDeadlineAt = (turn: Turn, gameMode: GameMode): number | null => {
-  if (turn.state === 'TRAP_SETUP') {
-    // §3.1: таймер ловушек есть только в HARDCORE.
-    if (!GameConfig.modes[gameMode].hasTrapSetupTimer) return null;
+  if (turn.state === 'MINE_SETUP') {
+    // §3.1: таймер мин есть только в HARDCORE.
+    if (!GameConfig.modes[gameMode].hasMineSetupTimer) return null;
     if (turn.revealedAt === null) return null;
 
-    return turn.revealedAt + GameConfig.trapSetupDurationSec * MS_IN_SECOND;
+    return turn.revealedAt + GameConfig.mineSetupDurationSec * MS_IN_SECOND;
   }
 
   if (turn.state === 'EXPLAINER_SETUP') {
@@ -254,8 +254,8 @@ export const disarmBombWord = (
 };
 
 /**
- * Истёк дедлайн ловушек — ход идёт дальше сам: в HARDCORE незаполненные поля
- * так и остаются пустыми (TRAP-03). Если время ещё есть, ход возвращается как
+ * Истёк дедлайн мин — ход идёт дальше сам: в HARDCORE незаполненные поля
+ * так и остаются пустыми (MINE-03). Если время ещё есть, ход возвращается как
  * есть.
  *
  * Подготовка объясняющего сюда **не** входит: с версии правил 1.13 её ноль
@@ -264,7 +264,7 @@ export const disarmBombWord = (
  * а не событием, меняющим состояние.
  */
 export const advanceIfExpired = (
-  turn: TurnInState<'TRAP_SETUP'>,
+  turn: TurnInState<'MINE_SETUP'>,
   gameMode: GameMode,
   now: number,
 ): Turn => {
@@ -293,7 +293,7 @@ export type TurnEvent = {
   score: TurnScore;
 };
 
-const NO_SCORE: TurnScore = { explainingDelta: 0, trappingDelta: 0 };
+const NO_SCORE: TurnScore = { explainingDelta: 0, miningDelta: 0 };
 
 /** §8, EASY: баланс объясняющей команды после `hits` подрывов. */
 const balanceAfterHits = (startBalance: number, hits: number): number =>
@@ -302,7 +302,7 @@ const balanceAfterHits = (startBalance: number, hits: number): number =>
 /** §8, EASY: суммарное начисление за все подрывы хода. */
 const easyHitsScore = (hits: number, startBalance: number): TurnScore => ({
   explainingDelta: balanceAfterHits(startBalance, hits) - startBalance,
-  trappingDelta: hits * GameConfig.bombHitReward,
+  miningDelta: hits * GameConfig.bombHitReward,
 });
 
 /** §6 экран 3: «Старт» — с этого момента идёт таймер темпа. */
@@ -314,7 +314,6 @@ export const startTurn = (
   state: 'RUNNING',
   startedAt: now,
   hitBombWords: [],
-  wrongGuesses: 0,
 });
 
 /** Собирает итог хода: подрывы EASY плюс начисление за завершающее событие. */
@@ -333,7 +332,7 @@ const finishTurn = (
 
   const total: TurnScore = {
     explainingDelta: hitsScore.explainingDelta + endScore.explainingDelta,
-    trappingDelta: hitsScore.trappingDelta + endScore.trappingDelta,
+    miningDelta: hitsScore.miningDelta + endScore.miningDelta,
   };
 
   return {
@@ -342,18 +341,18 @@ const finishTurn = (
       state: 'RESULT',
       outcome,
       pointsExplaining: total.explainingDelta,
-      pointsTrapping: total.trappingDelta,
+      pointsMining: total.miningDelta,
     },
     score: endScore,
   };
 };
 
 /**
- * §6 экран 3: судья коснулся ловушки.
+ * §6 экран 3: судья коснулся мины.
  *
- * EASY — ловушка гаснет, ход продолжается (JUDGE-04); остальные режимы —
+ * EASY — мина гаснет, ход продолжается (JUDGE-04); остальные режимы —
  * ход завершается немедленно (JUDGE-03). Повторное касание погашенной
- * ловушки и касание неизвестного слова ничего не меняют (§12).
+ * мины и касание неизвестного слова ничего не меняют (§12).
  */
 export const hitBombWord = (
   turn: TurnInState<'RUNNING'>,
@@ -388,30 +387,6 @@ export const guessWord = (turn: TurnInState<'RUNNING'>, context: TurnContext): T
 /** §6 экран 3: «Время вышло» — ручная фиксация досрочно. */
 export const timeoutTurn = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent =>
   finishTurn(turn, 'TIMEOUT', context);
-
-/** §9: усложнение «Три попытки» активно в этом ходу. */
-export const hasGuessLimit = (turn: Turn): boolean =>
-  turn.activeCurse?.curse.id === 'THREE_GUESSES';
-
-/**
- * §9, JUDGE-07: неверный вариант при усложнении «Три попытки».
- * Третий промах завершает ход как TIMEOUT.
- */
-export const registerWrongGuess = (
-  turn: TurnInState<'RUNNING'>,
-  context: TurnContext,
-): TurnEvent => {
-  if (!hasGuessLimit(turn)) return { turn, score: NO_SCORE };
-
-  const wrongGuesses = turn.wrongGuesses + 1;
-  const missedTurn: TurnInState<'RUNNING'> = { ...turn, wrongGuesses };
-
-  if (wrongGuesses >= GameConfig.curseParams.threeGuessesAttempts) {
-    return finishTurn(missedTurn, 'TIMEOUT', context);
-  }
-
-  return { turn: missedTurn, score: NO_SCORE };
-};
 
 /**
  * §6, JUDGE-06/08: таймер истёк — ход завершается сам. Это не событие таймера,

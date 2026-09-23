@@ -1,5 +1,5 @@
 /**
- * Магазин усложнений: каталог и колоды (§9).
+ * Магазин пакостей: каталог и колоды (§9).
  *
  * Колода работает как набор слов (§14): вытянутая карта в колоду не
  * возвращается — она лежит в витрине команды, пока её не купят; купленная
@@ -9,7 +9,8 @@
  * Весь недетерминизм инъецируется: `random` приходит аргументом (ARCHITECTURE §3).
  *
  * Сверено с сидом (прогон 2026-09-19):
- *   §9       каталог — 12 карт, по 4 в категории, цена = категория
+ *   §9       каталог — 11 карт: по 4 в категориях 1 и 2, 3 в категории 3
+ *            (правила 1.19), цена = категория
  *   SHOP-07  после трёх выданных карт категории 1 четвёртой приходит
  *            последняя неиспользованная, затем тянуть нечего → null
  *   SHOP-07  колода из одних отработанных тасуется и снова выдаёт карты
@@ -25,28 +26,40 @@
  *   EXPL-08  мин нет → NOTHING_TO_DISARM, даже при нуле очков
  *   EXPL-09  мина одна → LAST_BOMB, даже при нуле очков; две → разрешено
  *   —        номер вне списка (№7 из шести, −1) → NO_SUCH_BOMB
- *   TRAP-09  поля «Водоём», пусто, пусто, « Пляж » → мины №1 «водоём», №2 «пляж»
+ *   MINE-09  поля «Водоём», пусто, пусто, « Пляж » → мины №1 «водоём», №2 «пляж»
  *   JUDGE-02 касание снятой мины ход не меняет; живой — BOMB_HIT
  *   INV      чистый ход молчит; снят №9 → UNKNOWN_DISARMED_BOMB;
  *            подрыв на снятой → UNKNOWN_BOMB_HIT
+ *
+ * После переименования в пакости и мины и снятия «Трёх попыток» (правила 1.19)
+ * перепроверено одноразовым скриптом (прогон 2026-09-23), числа прежние:
+ *   §9       каталог 11 карт, категории 4 / 4 / 3, THREE_GUESSES в нём нет
+ *   —        категория 3 из трёх карт: 20 покупок подряд при второй команде
+ *            с картой в витрине — все три карты учтены, выдача не пустеет
+ *   SHOP-04  баланс 4, карта категории 3 → 1; вторая за ход → PRANK_ALREADY_BOUGHT
+ *   SHOP-05  TWO_LETTERS с одной буквой → LETTERS_REQUIRED
+ *   SHOP-08  докупка 3 → 2; третья → EXTRA_MINES_LIMIT
+ *   SHOP-09  баланс 1, категория 3 → NOT_ENOUGH_POINTS
+ *   SCORE-01…06, FINAL-04, MINE-04…07/09 — в шапках scoring.ts и mines.ts,
+ *            значения совпали
  */
 
 import { GameConfig } from './config';
 import type {
-  ActiveCurse,
-  Curse,
-  CurseDeck,
-  CurseDecks,
-  CurseId,
-  CurseOffer,
-  CurseTier,
+  ActivePrank,
+  Prank,
+  PrankDeck,
+  PrankDecks,
+  PrankId,
+  PrankOffer,
+  PrankTier,
 } from './types';
 
 /**
- * Категория каждой карты (§9, таблица). Mapped-тип по CurseId обязывает
+ * Категория каждой карты (§9, таблица). Mapped-тип по PrankId обязывает
  * перечислить все карты: новая карта без категории не соберётся.
  */
-const CURSE_TIERS: { [Id in CurseId]: CurseTier } = {
+const PRANK_TIERS: { [Id in PrankId]: PrankTier } = {
   // 1 — лёгкие
   NO_HANDS: 1,
   ONE_LEG: 1,
@@ -58,28 +71,27 @@ const CURSE_TIERS: { [Id in CurseId]: CurseTier } = {
   THREE_WORDS: 2,
   IN_QUESTIONS: 2,
   // 3 — сложные
-  THREE_GUESSES: 3,
   ONE_WORD_HINTS: 3,
   SILENT_START: 3,
   TWO_LETTERS: 3,
 };
 
-/** Ключи CURSE_TIERS — это ровно CurseId, отсюда приведение типа. */
-const ALL_CURSE_IDS = Object.keys(CURSE_TIERS) as readonly CurseId[];
+/** Ключи PRANK_TIERS — это ровно PrankId, отсюда приведение типа. */
+const ALL_PRANK_IDS = Object.keys(PRANK_TIERS) as readonly PrankId[];
 
 /** §9: порядок категорий в витрине — от дешёвой к дорогой. */
-export const CURSE_TIERS_ORDER: readonly CurseTier[] = [1, 2, 3];
+export const PRANK_TIERS_ORDER: readonly PrankTier[] = [1, 2, 3];
 
-/** §9: цена усложнения в очках равна номеру категории. */
-export const cursePrice = (curse: Curse): number => curse.tier;
+/** §9: цена пакости в очках равна номеру категории. */
+export const prankPrice = (prank: Prank): number => prank.tier;
 
-export const curseById = (id: CurseId): Curse => ({ id, tier: CURSE_TIERS[id] });
+export const prankById = (id: PrankId): Prank => ({ id, tier: PRANK_TIERS[id] });
 
-/** Полный каталог из двенадцати карт (§9). */
-export const CURSE_CATALOGUE: readonly Curse[] = ALL_CURSE_IDS.map(curseById);
+/** Полный каталог из одиннадцати карт (§9). */
+export const PRANK_CATALOGUE: readonly Prank[] = ALL_PRANK_IDS.map(prankById);
 
-export const cursesByTier = (tier: CurseTier): readonly CurseId[] =>
-  ALL_CURSE_IDS.filter((id) => CURSE_TIERS[id] === tier);
+export const pranksByTier = (tier: PrankTier): readonly PrankId[] =>
+  ALL_PRANK_IDS.filter((id) => PRANK_TIERS[id] === tier);
 
 /** Тасование Фишера — Йетса на инъецированном random. */
 const shuffle = <T>(items: readonly T[], random: () => number): readonly T[] => {
@@ -99,22 +111,22 @@ const shuffle = <T>(items: readonly T[], random: () => number): readonly T[] => 
   return shuffled;
 };
 
-export const createCurseDeck = (tier: CurseTier, random: () => number): CurseDeck => ({
-  draw: shuffle(cursesByTier(tier), random),
+export const createPrankDeck = (tier: PrankTier, random: () => number): PrankDeck => ({
+  draw: shuffle(pranksByTier(tier), random),
   discard: [],
 });
 
 /** §9: колоды всех трёх категорий; живут в рамках вечера. */
-export const createCurseDecks = (random: () => number): CurseDecks => ({
-  1: createCurseDeck(1, random),
-  2: createCurseDeck(2, random),
-  3: createCurseDeck(3, random),
+export const createPrankDecks = (random: () => number): PrankDecks => ({
+  1: createPrankDeck(1, random),
+  2: createPrankDeck(2, random),
+  3: createPrankDeck(3, random),
 });
 
-export type CurseDraw = {
-  curse: Curse;
+export type PrankDraw = {
+  prank: Prank;
   /** Колода уже без вытянутой карты и, если понадобилось, с перетасованным сбросом. */
-  deck: CurseDeck;
+  deck: PrankDeck;
 };
 
 /**
@@ -122,10 +134,10 @@ export type CurseDraw = {
  * и становятся новой колодой (§9, SHOP-07).
  *
  * null означает, что карт нет вообще: все они разошлись по витринам команд.
- * При четырёх картах в категории и двух командах это невозможно, но тип
+ * При трёх и более картах в категории и двух командах это невозможно, но тип
  * честнее скрытого предположения — вызывающий просто оставит прежнюю карту.
  */
-export const drawCurse = (deck: CurseDeck, random: () => number): CurseDraw | null => {
+export const drawPrank = (deck: PrankDeck, random: () => number): PrankDraw | null => {
   const source = deck.draw.length > 0 ? deck.draw : shuffle(deck.discard, random);
   const isReshuffled = deck.draw.length === 0;
 
@@ -134,7 +146,7 @@ export const drawCurse = (deck: CurseDeck, random: () => number): CurseDraw | nu
   if (drawnId === undefined) return null;
 
   return {
-    curse: curseById(drawnId),
+    prank: prankById(drawnId),
     deck: {
       draw: rest,
       discard: isReshuffled ? [] : deck.discard,
@@ -143,45 +155,45 @@ export const drawCurse = (deck: CurseDeck, random: () => number): CurseDraw | nu
 };
 
 /** §9: купленная карта уходит в отработанные и вернётся только после перетасовки. */
-export const discardCurse = (deck: CurseDeck, id: CurseId): CurseDeck => ({
+export const discardPrank = (deck: PrankDeck, id: PrankId): PrankDeck => ({
   draw: deck.draw,
   discard: [...deck.discard, id],
 });
 
 // ─── Витрина команды (§9 «Витрина и колоды») ─────────────────────────────
 
-export type CurseOfferDraw = {
-  offer: CurseOffer;
+export type PrankOfferDraw = {
+  offer: PrankOffer;
   /** Колоды общие для вечера, поэтому возвращаются изменёнными. */
-  decks: CurseDecks;
+  decks: PrankDecks;
 };
 
 /**
  * Карта для слота. Если колода пуста и сбрасывать нечего, категория
- * собирается заново из каталога: в игре это недостижимо (все 12 карт всегда
- * лежат в колоде, в сбросе или в чьей-то витрине — см. returnCurseOfferToDecks),
+ * собирается заново из каталога: в игре это недостижимо (все 11 карт всегда
+ * лежат в колоде, в сбросе или в чьей-то витрине — см. returnPrankOfferToDecks),
  * но молча вернуть «нет карты» витрина не может, ей нужно ровно три.
  */
-const drawForSlot = (deck: CurseDeck, tier: CurseTier, random: () => number): CurseDraw => {
-  const drawn = drawCurse(deck, random);
+const drawForSlot = (deck: PrankDeck, tier: PrankTier, random: () => number): PrankDraw => {
+  const drawn = drawPrank(deck, random);
 
   if (drawn !== null) return drawn;
 
-  const [firstId, ...rest] = shuffle(cursesByTier(tier), random);
+  const [firstId, ...rest] = shuffle(pranksByTier(tier), random);
 
-  if (firstId === undefined) throw new Error(`Каталог усложнений пуст: категория ${tier}`);
+  if (firstId === undefined) throw new Error(`Каталог пакостей пуст: категория ${tier}`);
 
-  return { curse: curseById(firstId), deck: { draw: rest, discard: [] } };
+  return { prank: prankById(firstId), deck: { draw: rest, discard: [] } };
 };
 
 /** §9, SHOP-02: витрина — по одной случайной карте каждой категории. */
-export const createCurseOffer = (decks: CurseDecks, random: () => number): CurseOfferDraw => {
+export const createPrankOffer = (decks: PrankDecks, random: () => number): PrankOfferDraw => {
   const first = drawForSlot(decks[1], 1, random);
   const second = drawForSlot(decks[2], 2, random);
   const third = drawForSlot(decks[3], 3, random);
 
   return {
-    offer: { 1: first.curse, 2: second.curse, 3: third.curse },
+    offer: { 1: first.prank, 2: second.prank, 3: third.prank },
     decks: { 1: first.deck, 2: second.deck, 3: third.deck },
   };
 };
@@ -191,16 +203,16 @@ export const createCurseOffer = (decks: CurseDecks, random: () => number): Curse
  * команды. Остальные слоты не трогаются — некупленные карты остаются в витрине
  * между раундами, и «Пропустить» витрину не меняет (SHOP-10).
  */
-export const refillCurseOfferSlot = (
-  offer: CurseOffer,
-  decks: CurseDecks,
-  tier: CurseTier,
+export const refillPrankOfferSlot = (
+  offer: PrankOffer,
+  decks: PrankDecks,
+  tier: PrankTier,
   random: () => number,
-): CurseOfferDraw => {
+): PrankOfferDraw => {
   const drawn = drawForSlot(decks[tier], tier, random);
 
   return {
-    offer: { ...offer, [tier]: drawn.curse },
+    offer: { ...offer, [tier]: drawn.prank },
     decks: { ...decks, [tier]: drawn.deck },
   };
 };
@@ -209,25 +221,25 @@ export const refillCurseOfferSlot = (
  * Возвращает карты витрины в отработанные — вызывается при закрытии партии.
  *
  * §9: витрина живёт партию, по её окончании карты уходят в отработанные, и
- * §12 требует, чтобы все 12 карт вечера всегда были учтены — в колоде, в
+ * §12 требует, чтобы все 11 карт вечера всегда были учтены — в колоде, в
  * отработанных или в чьей-то витрине.
  *
  * Без возврата карты утекали бы навсегда: за две партии две команды вынимают
  * из категории все четыре карты, и третьей партии тянуть уже нечего.
  */
-export const returnCurseOfferToDecks = (offer: CurseOffer, decks: CurseDecks): CurseDecks => ({
-  1: discardCurse(decks[1], offer[1].id),
-  2: discardCurse(decks[2], offer[2].id),
-  3: discardCurse(decks[3], offer[3].id),
+export const returnPrankOfferToDecks = (offer: PrankOffer, decks: PrankDecks): PrankDecks => ({
+  1: discardPrank(decks[1], offer[1].id),
+  2: discardPrank(decks[2], offer[2].id),
+  3: discardPrank(decks[3], offer[3].id),
 });
 
 // ─── Покупки (§9 «Прочие покупки», §8, §12) ──────────────────────────────
 
-/** Причина отказа; текст подбирает UI через i18next, как в traps.ts. */
+/** Причина отказа; текст подбирает UI через i18next, как в mines.ts. */
 export type PurchaseError =
   | 'NOT_ENOUGH_POINTS'
-  | 'CURSE_ALREADY_BOUGHT'
-  | 'EXTRA_TRAPS_LIMIT'
+  | 'PRANK_ALREADY_BOUGHT'
+  | 'EXTRA_MINES_LIMIT'
   | 'ALREADY_DISARMED'
   | 'NOTHING_TO_DISARM'
   | 'LAST_BOMB'
@@ -240,9 +252,9 @@ export type PurchaseError =
  * понять, активна ли кнопка (SHOP-09), и для самой покупки.
  *
  * Проверено одноразовым скриптом: SHOP-04 (баланс 4 − карта 3 = 1, вторая
- * покупка за ход — CURSE_ALREADY_BOUGHT), SHOP-05 (1 буква для
+ * покупка за ход — PRANK_ALREADY_BOUGHT), SHOP-05 (1 буква для
  * FORBIDDEN_LETTER, 2 для TWO_LETTERS, пусто — LETTERS_REQUIRED),
- * SHOP-08 (3 → 2 → 1, третья докупка — EXTRA_TRAPS_LIMIT),
+ * SHOP-08 (3 → 2 → 1, третья докупка — EXTRA_MINES_LIMIT),
  * SHOP-09 (баланс 1: категория 1 доступна, категория 3 — NOT_ENOUGH_POINTS).
  */
 export type PurchaseResult<TPurchase> =
@@ -258,25 +270,25 @@ const BOMBS_LEFT_AFTER_DISARM = 1;
 const refuse = <T>(error: PurchaseError): PurchaseResult<T> => ({ isAllowed: false, error });
 
 /** §9: сколько букв выбирает покупатель при покупке карты. */
-export const requiredLetterCount = (id: CurseId): number => {
-  if (id === 'FORBIDDEN_LETTER') return GameConfig.curseParams.forbiddenLetterCount;
-  if (id === 'TWO_LETTERS') return GameConfig.curseParams.twoLettersCount;
+export const requiredLetterCount = (id: PrankId): number => {
+  if (id === 'FORBIDDEN_LETTER') return GameConfig.prankParams.forbiddenLetterCount;
+  if (id === 'TWO_LETTERS') return GameConfig.prankParams.twoLettersCount;
 
   return 0;
 };
 
-export type CursePurchaseInput = {
-  curse: Curse;
+export type PrankPurchaseInput = {
+  prank: Prank;
   /** Выбранные буквы для FORBIDDEN_LETTER/TWO_LETTERS, иначе пусто (SHOP-05). */
   letters: readonly string[];
   balance: number;
   round: number;
-  /** §9: не больше одного усложнения за ход. */
-  hasBoughtCurse: boolean;
+  /** §9: не больше одной пакости за ход. */
+  hasBoughtPrank: boolean;
 };
 
-export type CursePurchase = {
-  activeCurse: ActiveCurse;
+export type PrankPurchase = {
+  activePrank: ActivePrank;
   price: number;
   /** §8: списывается сразу и не возвращается, чем бы ход ни кончился. */
   balanceAfter: number;
@@ -284,53 +296,53 @@ export type CursePurchase = {
 
 /**
  * §9, SHOP-09: можно ли вообще покупать эту карту — всё, кроме выбора букв.
- * Отдельно от buyCurse, потому что кнопка «Купить» активна **до** того, как
+ * Отдельно от buyPrank, потому что кнопка «Купить» активна **до** того, как
  * буквы выбраны: сначала нажимают её, и только потом появляется выбор.
  * null — препятствий нет.
  */
-export const canBuyCurse = ({
-  curse,
+export const canBuyPrank = ({
+  prank,
   balance,
   round,
-  hasBoughtCurse,
-}: Omit<CursePurchaseInput, 'letters'>): PurchaseError | null => {
+  hasBoughtPrank,
+}: Omit<PrankPurchaseInput, 'letters'>): PurchaseError | null => {
   if (round < GameConfig.unlocksAtRound.shop) return 'LOCKED_UNTIL_ROUND';
-  if (hasBoughtCurse) return 'CURSE_ALREADY_BOUGHT';
-  if (cursePrice(curse) > balance) return 'NOT_ENOUGH_POINTS';
+  if (hasBoughtPrank) return 'PRANK_ALREADY_BOUGHT';
+  if (prankPrice(prank) > balance) return 'NOT_ENOUGH_POINTS';
 
   return null;
 };
 
-/** §9, SHOP-04/05/09: покупка усложнения. */
-export const buyCurse = ({
-  curse,
+/** §9, SHOP-04/05/09: покупка пакости. */
+export const buyPrank = ({
+  prank,
   letters,
   balance,
   round,
-  hasBoughtCurse,
-}: CursePurchaseInput): PurchaseResult<CursePurchase> => {
-  const blocked = canBuyCurse({ curse, balance, round, hasBoughtCurse });
+  hasBoughtPrank,
+}: PrankPurchaseInput): PurchaseResult<PrankPurchase> => {
+  const blocked = canBuyPrank({ prank, balance, round, hasBoughtPrank });
 
   if (blocked !== null) return refuse(blocked);
 
-  const price = cursePrice(curse);
+  const price = prankPrice(prank);
 
-  if (letters.length !== requiredLetterCount(curse.id)) return refuse('LETTERS_REQUIRED');
+  if (letters.length !== requiredLetterCount(prank.id)) return refuse('LETTERS_REQUIRED');
 
   return {
     isAllowed: true,
     purchase: {
-      activeCurse: { curse, letters },
+      activePrank: { prank, letters },
       price,
       balanceAfter: balance - price,
     },
   };
 };
 
-export type ExtraTrapInput = {
+export type ExtraMineInput = {
   balance: number;
   /** Сколько полей уже докуплено в этом ходу. */
-  extraTraps: number;
+  extraMines: number;
   round: number;
 };
 
@@ -339,16 +351,16 @@ export type SimplePurchase = {
   balanceAfter: number;
 };
 
-/** §9, SHOP-08: докупка одного поля ловушки, до maxExtraTraps за ход. */
-export const buyExtraTrap = ({
+/** §9, SHOP-08: докупка одного поля мины, до maxExtraMines за ход. */
+export const buyExtraMine = ({
   balance,
-  extraTraps,
+  extraMines,
   round,
-}: ExtraTrapInput): PurchaseResult<SimplePurchase> => {
+}: ExtraMineInput): PurchaseResult<SimplePurchase> => {
   if (round < GameConfig.unlocksAtRound.shop) return refuse('LOCKED_UNTIL_ROUND');
-  if (extraTraps >= GameConfig.maxExtraTraps) return refuse('EXTRA_TRAPS_LIMIT');
+  if (extraMines >= GameConfig.maxExtraMines) return refuse('EXTRA_MINES_LIMIT');
 
-  const price = GameConfig.extraTrapPrice;
+  const price = GameConfig.extraMinePrice;
 
   if (price > balance) return refuse('NOT_ENOUGH_POINTS');
 

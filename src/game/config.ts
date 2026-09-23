@@ -28,8 +28,8 @@ export type TempoRule = {
 
 /** §3.1: чем режим отличается от остальных. */
 export type GameModeRule = {
-  /** Таймер ввода ловушек есть только в HARDCORE. */
-  hasTrapSetupTimer: boolean;
+  /** Таймер ввода мин есть только в HARDCORE. */
+  hasMineSetupTimer: boolean;
   /** В EASY подрыв не завершает ход, а лишь штрафует. */
   bombEndsTurn: boolean;
 };
@@ -41,11 +41,11 @@ export type GameConfigShape = {
   maxPlayersPerTeam: number;
   turnDurationSec: number;
   explainerSetupDurationSec: number;
-  trapSetupDurationSec: number;
+  mineSetupDurationSec: number;
   wordBasePoints: number;
-  trapsPerRound: readonly number[];
-  maxExtraTraps: number;
-  curseOfferPerTier: number;
+  minesPerRound: readonly number[];
+  maxExtraMines: number;
+  prankOfferPerTier: number;
   bombHitReward: number;
   easyBombPenaltyPoints: number;
   finalWordMultiplier: number;
@@ -55,7 +55,7 @@ export type GameConfigShape = {
   blitzMaxSeries: number;
   minBombWordLength: number;
   maxBombWordLength: number;
-  extraTrapPrice: number;
+  extraMinePrice: number;
   disarmPrice: number;
   tempo: { [T in Tempo]: TempoRule };
   modes: { [M in GameMode]: GameModeRule };
@@ -64,15 +64,14 @@ export type GameConfigShape = {
     shop: number;
     disarm: number;
   };
-  curseParams: {
-    threeGuessesAttempts: number;
+  prankParams: {
     silentStartSec: number;
     threeWordsMaxWords: number;
     forbiddenLetterCount: number;
     twoLettersCount: number;
   };
   modules: {
-    openTrap: boolean;
+    openMine: boolean;
     duelMode: boolean;
   };
 };
@@ -93,16 +92,16 @@ export const GameConfig: GameConfigShape = {
   turnDurationSec: TURN_DURATION_SEC,
   /** §6 экран 2: отсчёт от раскрытия слова. ⚠ проверить: хватает ли 10 с. */
   explainerSetupDurationSec: 10,
-  /** §3: только в HARDCORE; в остальных режимах таймера ловушек нет. */
-  trapSetupDurationSec: 45,
+  /** §3: только в HARDCORE; в остальных режимах таймера мин нет. */
+  mineSetupDurationSec: 45,
   /** §8: цена слова при темпе ×1. */
   wordBasePoints: 1,
-  /** §5: норма ловушек по раундам, индекс = номер раунда минус один. */
-  trapsPerRound: [3, 4, 5, 6, 7],
-  maxExtraTraps: 2,
+  /** §5: норма мин по раундам, индекс = номер раунда минус один. */
+  minesPerRound: [3, 4, 5, 6, 7],
+  maxExtraMines: 2,
   /** §9: витрина — по одной случайной карте каждой категории. */
-  curseOfferPerTier: 1,
-  /** §8: очки ловушечной команде за сработавшую ловушку. ⚠ проверить. */
+  prankOfferPerTier: 1,
+  /** §8: очки минирующей команде за сработавшую мину. ⚠ проверить. */
   bombHitReward: 1,
   /** §8: штраф объясняющей команде за подрыв в EASY, баланс не уходит ниже 0. */
   easyBombPenaltyPoints: 1,
@@ -114,11 +113,11 @@ export const GameConfig: GameConfigShape = {
   blitzWordPoints: 1,
   /** §11: после двух ничейных серий партия объявляется ничьей. */
   blitzMaxSeries: 2,
-  /** §6 экран 1: ограничение длины слова-ловушки. */
+  /** §6 экран 1: ограничение длины мины. */
   minBombWordLength: 2,
   maxBombWordLength: 30,
-  /** §9: цена одного дополнительного поля ловушки. */
-  extraTrapPrice: 1,
+  /** §9: цена одного дополнительного поля мины. */
+  extraMinePrice: 1,
   /** §9: цена разминирования, не больше одного за ход. */
   disarmPrice: 1,
 
@@ -129,11 +128,11 @@ export const GameConfig: GameConfigShape = {
     LIGHTNING: { durationSec: 15, wordMultiplier: 3 },
   },
 
-  /** §3.1: вся разница между режимами — таймер ловушек и судьба хода при подрыве. */
+  /** §3.1: вся разница между режимами — таймер мин и судьба хода при подрыве. */
   modes: {
-    EASY: { hasTrapSetupTimer: false, bombEndsTurn: false },
-    NORMAL: { hasTrapSetupTimer: false, bombEndsTurn: true },
-    HARDCORE: { hasTrapSetupTimer: true, bombEndsTurn: true },
+    EASY: { hasMineSetupTimer: false, bombEndsTurn: false },
+    NORMAL: { hasMineSetupTimer: false, bombEndsTurn: true },
+    HARDCORE: { hasMineSetupTimer: true, bombEndsTurn: true },
   },
 
   /** §5: правила раскрываются по раундам, по одному слою за раунд. */
@@ -143,10 +142,8 @@ export const GameConfig: GameConfigShape = {
     disarm: 4,
   },
 
-  /** §9: числовые параметры отдельных усложнений. */
-  curseParams: {
-    /** THREE_GUESSES: третья неверная попытка = TIMEOUT. */
-    threeGuessesAttempts: 3,
+  /** §9: числовые параметры отдельных пакостей. */
+  prankParams: {
     /** SILENT_START: первые секунды хода говорить нельзя. */
     silentStartSec: 10,
     /** THREE_WORDS: длина одной подсказки. */
@@ -158,7 +155,7 @@ export const GameConfig: GameConfigShape = {
 
   /** §13: необязательные модули выпускаются после прогонов, по умолчанию выключены. */
   modules: {
-    openTrap: false,
+    openMine: false,
     duelMode: false,
   },
 };

@@ -7,7 +7,7 @@
  * выпадет второй раз.
  */
 
-import { normalizeWord } from './traps';
+import { normalizeWord } from './mines';
 import type { PackWord, WordDifficulty, WordPack } from './types';
 
 export type WordPick =

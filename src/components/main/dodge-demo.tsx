@@ -14,8 +14,8 @@ import { MineChip } from '@/components/main/mine-chip';
 import { Cat } from '@/components/ui/cat';
 
 export type DodgeDemoLabels = {
-  /** Пять слов-ловушек к загаданному «кот»; порядок задаёт их места на сцене. */
-  traps: readonly string[];
+  /** Пять мин к загаданному «кот»; порядок задаёт их места на сцене. */
+  mines: readonly string[];
   /** Надпись между проходами: «Было близко!» / «Dodged it!». */
   badge: string;
 };
@@ -34,7 +34,7 @@ type DodgeDemoProps = {
 /**
  * Сцена нарисована в своей системе координат 320×320 и целиком масштабируется
  * под ширину экрана. Считать раскладку от реального размера нельзя: зазоры
- * между котом и ловушками выверены в этих пикселях, и при пересчёте каждой
+ * между котом и минами выверены в этих пикселях, и при пересчёте каждой
  * величины по отдельности они бы поехали.
  *
  * Масштаб берётся **только** от ширины, без ограничения сверху: сцена обязана
@@ -118,10 +118,10 @@ const isWithin = (value: number, windows: readonly LookWindow[]): number => {
 };
 
 /**
- * Места ловушек в координатах сцены; порядок — как в labels.traps. Слова
+ * Места мин в координатах сцены; порядок — как в labels.mines. Слова
  * разбросаны по эскизу, и близко кот проходит у того, что в ложбине.
  */
-const TRAPS = [
+const MINES = [
   { left: 125, top: 46, tilt: '-rotate-2' },
   { left: 72, top: 230, tilt: 'rotate-2' },
   { left: 238, top: 134, tilt: '-rotate-1' },
@@ -139,7 +139,7 @@ const TRAPS = [
  *
  * Не gif и не покадровая анимация: одна разделяемая величина на весь такт,
  * остальное — интерполяция на UI-потоке. Состояние в React не уходит ни разу,
- * иначе сцена рвалась бы на каждом кадре (CLAUDE.md, ловушки анимации).
+ * иначе сцена рвалась бы на каждом кадре (CLAUDE.md, мины анимации).
  */
 export const DodgeDemo: FC<DodgeDemoProps> = ({ labels, availableWidth, availableHeight }) => {
   const progress = useSharedValue(0);
@@ -193,13 +193,13 @@ export const DodgeDemo: FC<DodgeDemoProps> = ({ labels, availableWidth, availabl
     >
       {/* Сцена всегда рисуется в эталонном размере, подгоняет её только scale. */}
       <View style={{ width: STAGE_SIZE, height: STAGE_SIZE, transform: [{ scale }] }}>
-        {TRAPS.map((trap, index) => (
+        {MINES.map((mine, index) => (
           <MineChip
-            key={labels.traps[index] ?? index}
-            label={labels.traps[index] ?? ''}
-            left={trap.left}
-            tilt={trap.tilt}
-            top={trap.top}
+            key={labels.mines[index] ?? index}
+            label={labels.mines[index] ?? ''}
+            left={mine.left}
+            tilt={mine.tilt}
+            top={mine.top}
           />
         ))}
 

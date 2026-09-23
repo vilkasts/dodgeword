@@ -17,7 +17,7 @@ export type TurnResultFacts = {
   /** Начисление объясняющей команде: цена слова с множителями. */
   pointsExplaining: number;
   /** §8, EASY: минирующая команда зарабатывает на подрывах даже при GUESSED. */
-  pointsTrapping: number;
+  pointsMining: number;
 };
 
 /** Всё, чем один исход отличается от другого: тон, картинка и четыре строки. */
@@ -28,7 +28,7 @@ export type TurnResultCopy = {
   headline: string;
   verdict: string;
   explainingNote: string;
-  trappingNote: string;
+  miningNote: string;
 };
 
 /**
@@ -52,8 +52,7 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
       explainingNote: t('guessed.explainingNote'),
       // В EASY мины могли сработать, а слово всё равно назвали: строка обязана
       // объяснять своё число, иначе плюс у соперника читается как опечатка.
-      trappingNote:
-        facts.pointsTrapping > 0 ? t('guessed.trappingPaid') : t('guessed.trappingNote'),
+      miningNote: facts.pointsMining > 0 ? t('guessed.miningPaid') : t('guessed.miningNote'),
     };
   }
 
@@ -68,8 +67,7 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
       verdict: t('timeout.verdict', { word: facts.targetWord }),
       explainingNote: t('timeout.explainingNote'),
       // В EASY до истечения могли сработать мины (§8) — подпись объясняет плюс.
-      trappingNote:
-        facts.pointsTrapping > 0 ? t('timeout.trappingPaid') : t('timeout.trappingNote'),
+      miningNote: facts.pointsMining > 0 ? t('timeout.miningPaid') : t('timeout.miningNote'),
     };
   }
 
@@ -85,6 +83,6 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
           ? t('bombHit.verdictTeam', { word: facts.hitBombWord })
           : t('bombHit.verdict', { player: facts.explainerName, word: facts.hitBombWord }),
     explainingNote: t('bombHit.explainingNote'),
-    trappingNote: t('bombHit.trappingNote'),
+    miningNote: t('bombHit.miningNote'),
   };
 };

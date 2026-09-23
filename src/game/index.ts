@@ -16,7 +16,7 @@ export * from './name-lists';
 export * from './names';
 export * from './scoring';
 export * from './shop';
-export * from './traps';
+export * from './mines';
 export * from './turn-machine';
 export * from './word-packs';
 export * from './word-selection';

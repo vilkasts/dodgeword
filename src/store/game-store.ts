@@ -10,15 +10,15 @@ import {
   applyGameToSession,
   applyTurnResult,
   assertNoViolations,
-  buyCurse as buyCurseInShop,
-  buyExtraTrap as buyExtraTrapInShop,
+  buyPrank as buyPrankInShop,
+  buyExtraMine as buyExtraMineInShop,
   checkGame,
   collectBombWords,
-  createCurseDecks,
+  createPrankDecks,
   createGame,
   createTurn,
   disarmBombWord,
-  discardCurse,
+  discardPrank,
   explainerFor,
   finalChooser,
   finishGame,
@@ -32,8 +32,7 @@ import {
   pickTurnWord,
   playerDisplayName,
   planNextTurn,
-  refillCurseOfferSlot,
-  registerWrongGuess,
+  refillPrankOfferSlot,
   renamePlayer as renamePlayerInList,
   resetPlayerName as resetPlayerNameInList,
   resolveGame,
@@ -49,7 +48,7 @@ import {
 } from '@/game';
 import type {
   ByTeam,
-  CurseTier,
+  PrankTier,
   Game,
   GameMode,
   NextTurnPlan,
@@ -259,28 +258,26 @@ export type GameStore = {
   /** §10 п.1: кто выбирает порядок финала; null — выбор не нужен. */
   finalChooserTeam: TeamId | null;
 
-  /** §6: раскрытие шторки текущего экрана (TRAP-08, EXPL-01, JUDGE-01). */
+  /** §6: раскрытие шторки текущего экрана (MINE-08, EXPL-01, JUDGE-01). */
   reveal: () => void;
-  /** §6 экран 1: поля ловушек; пустые отбрасываются (TRAP-03). */
+  /** §6 экран 1: поля мин; пустые отбрасываются (MINE-03). */
   setBombWords: (fields: readonly string[]) => void;
   /** §15: переход «дальше» по цепочке состояний хода. */
   advance: () => void;
-  /** §6: истёкший дедлайн ведёт ход дальше сам (TRAP-03, EXPL-04, JUDGE-06). */
+  /** §6: истёкший дедлайн ведёт ход дальше сам (MINE-03, EXPL-04, JUDGE-06). */
   expireIfDue: () => void;
-  /** §9, SHOP-04/05: покупка усложнения; null — куплено, иначе причина отказа. */
-  buyCurse: (tier: CurseTier, letters?: readonly string[]) => PurchaseError | null;
-  /** §9, SHOP-08: докупка поля ловушки. */
-  buyExtraTrap: () => PurchaseError | null;
+  /** §9, SHOP-04/05: покупка пакости; null — куплено, иначе причина отказа. */
+  buyPrank: (tier: PrankTier, letters?: readonly string[]) => PurchaseError | null;
+  /** §9, SHOP-08: докупка поля мины. */
+  buyExtraMine: () => PurchaseError | null;
   /** §6 экран 2: выбор темпа (со 2-го раунда). */
   chooseTempo: (tempo: Tempo) => void;
   /** §6 экран 2, EXPL-05: снять мину с индексом `index` (номер − 1), правила 1.18. */
   disarm: (index: number) => PurchaseError | null;
   /** §6 экран 3: «Старт» — пошёл таймер темпа. */
   beginTurn: () => void;
-  /** §6 экран 3: судья коснулся ловушки. */
+  /** §6 экран 3: судья коснулся мины. */
   hitBomb: (bombWord: string) => void;
-  /** §9, JUDGE-07: неверная попытка при усложнении «Три попытки». */
-  registerMiss: () => void;
   guessed: () => void;
   timedOut: () => void;
   /** §6 экран 4: «Следующий ход» — начисления доходят до балансов. */
@@ -396,7 +393,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         currentTurn: createTurn({
           round: plan.round,
           explainingTeam: plan.explainingTeam,
-          trappingTeam: plan.trappingTeam,
+          miningTeam: plan.miningTeam,
           explainer: plan.explainer,
           targetWord,
           isRevengeWord: revengeWord !== null && targetWord === revengeWord,
@@ -578,7 +575,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         gameMode: setup.gameMode,
         wordPackId: setup.wordPackId,
         firstTeam,
-        decks: createCurseDecks(random),
+        decks: createPrankDecks(random),
         random,
       });
 
@@ -598,13 +595,13 @@ export const useGameStore = create<GameStore>((set, get) => {
         wordPackId: setup.wordPackId,
         difficulty: setup.difficulty,
         wins: { FIRST: 0, SECOND: 0 },
-        curseDecks: decks,
+        prankDecks: decks,
         game: {
           ...game,
           currentTurn: createTurn({
             round: plan.round,
             explainingTeam: plan.explainingTeam,
-            trappingTeam: plan.trappingTeam,
+            miningTeam: plan.miningTeam,
             explainer: plan.explainer,
             targetWord,
             isRevengeWord: false,
@@ -620,7 +617,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     reveal: () =>
       patchTurn((turn, session) => {
         if (
-          turn.state !== 'TRAP_SETUP' &&
+          turn.state !== 'MINE_SETUP' &&
           turn.state !== 'EXPLAINER_SETUP' &&
           turn.state !== 'JUDGE_SETUP'
         ) {
@@ -632,7 +629,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     setBombWords: (fields) =>
       patchTurn((turn, session) => {
-        if (turn.state !== 'TRAP_SETUP') return null;
+        if (turn.state !== 'MINE_SETUP') return null;
 
         return { session, turn: { ...turn, bombWords: collectBombWords(fields) } };
       }),
@@ -650,7 +647,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       patchTurn((turn, session) => {
         // §6 экран 2 (правила 1.13): подготовка объясняющего истекает без
         // перехода — там ноль таймера запирает слово, а ход уводит кнопка.
-        if (turn.state === 'TRAP_SETUP') {
+        if (turn.state === 'MINE_SETUP') {
           return { session, turn: advanceIfExpired(turn, session.gameMode, now()) };
         }
 
@@ -666,45 +663,45 @@ export const useGameStore = create<GameStore>((set, get) => {
         };
       }),
 
-    buyCurse: (tier, letters = []) => {
+    buyPrank: (tier, letters = []) => {
       const { session, commit } = get();
       const game = session?.game ?? null;
       const turn = game?.currentTurn ?? null;
 
       if (session === null || game === null || turn === null) return 'LOCKED_UNTIL_ROUND';
 
-      const trapping = game.teamStates[turn.trappingTeam];
-      const purchase = buyCurseInShop({
-        curse: trapping.curseOffer[tier],
+      const mining = game.teamStates[turn.miningTeam];
+      const purchase = buyPrankInShop({
+        prank: mining.prankOffer[tier],
         letters,
-        balance: trapping.balance,
+        balance: mining.balance,
         round: turn.round,
-        hasBoughtCurse: turn.activeCurse !== null,
+        hasBoughtPrank: turn.activePrank !== null,
       });
 
       if (!purchase.isAllowed) return purchase.error;
 
       // §9: купленная карта уходит в отработанные, слот получает новую.
-      const discarded = discardCurse(session.curseDecks[tier], trapping.curseOffer[tier].id);
-      const refilled = refillCurseOfferSlot(
-        trapping.curseOffer,
-        { ...session.curseDecks, [tier]: discarded },
+      const discarded = discardPrank(session.prankDecks[tier], mining.prankOffer[tier].id);
+      const refilled = refillPrankOfferSlot(
+        mining.prankOffer,
+        { ...session.prankDecks, [tier]: discarded },
         tier,
         random,
       );
 
       commit({
         ...session,
-        curseDecks: refilled.decks,
+        prankDecks: refilled.decks,
         game: {
           ...game,
-          currentTurn: { ...turn, activeCurse: purchase.purchase.activeCurse },
+          currentTurn: { ...turn, activePrank: purchase.purchase.activePrank },
           teamStates: {
             ...game.teamStates,
-            [turn.trappingTeam]: {
-              ...trapping,
+            [turn.miningTeam]: {
+              ...mining,
               balance: purchase.purchase.balanceAfter,
-              curseOffer: refilled.offer,
+              prankOffer: refilled.offer,
             },
           },
         },
@@ -713,17 +710,17 @@ export const useGameStore = create<GameStore>((set, get) => {
       return null;
     },
 
-    buyExtraTrap: () => {
+    buyExtraMine: () => {
       const { session, commit } = get();
       const game = session?.game ?? null;
       const turn = game?.currentTurn ?? null;
 
       if (session === null || game === null || turn === null) return 'LOCKED_UNTIL_ROUND';
 
-      const trapping = game.teamStates[turn.trappingTeam];
-      const purchase = buyExtraTrapInShop({
-        balance: trapping.balance,
-        extraTraps: turn.extraTraps,
+      const mining = game.teamStates[turn.miningTeam];
+      const purchase = buyExtraMineInShop({
+        balance: mining.balance,
+        extraMines: turn.extraMines,
         round: turn.round,
       });
 
@@ -733,10 +730,10 @@ export const useGameStore = create<GameStore>((set, get) => {
         ...session,
         game: {
           ...game,
-          currentTurn: { ...turn, extraTraps: turn.extraTraps + 1 },
+          currentTurn: { ...turn, extraMines: turn.extraMines + 1 },
           teamStates: {
             ...game.teamStates,
-            [turn.trappingTeam]: { ...trapping, balance: purchase.purchase.balanceAfter },
+            [turn.miningTeam]: { ...mining, balance: purchase.purchase.balanceAfter },
           },
         },
       });
@@ -790,11 +787,6 @@ export const useGameStore = create<GameStore>((set, get) => {
     hitBomb: (bombWord) =>
       patchRunningTurn(
         (turn, session, game) => hitBombWord(turn, bombWord, contextFor(session, game, turn)).turn,
-      ),
-
-    registerMiss: () =>
-      patchRunningTurn(
-        (turn, session, game) => registerWrongGuess(turn, contextFor(session, game, turn)).turn,
       ),
 
     guessed: () =>

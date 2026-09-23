@@ -7,13 +7,13 @@ import { MINE_BLAST_MS } from '@/components/ui/mine-plate';
 import { JudgeScreen } from '@/components/game/judge-screen';
 import type { JudgeBombWord } from '@/components/game/judge-screen';
 import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
-import type { ActiveCurse, Player, Team, Tempo } from '@/game';
+import type { ActivePrank, Player, Team, Tempo } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
 type JudgeStepProps = {
-  /** §6: телефон вернулся к ловушечной команде — она и судит. */
-  trappingTeam: Team;
+  /** §6: телефон вернулся к минирующей команде — она и судит. */
+  miningTeam: Team;
   explainingTeam: Team;
   explainer: Player | null;
   round: number;
@@ -26,7 +26,7 @@ type JudgeStepProps = {
   disarmedBombIndex: number | null;
   /** §8, EASY: уже сработавшие мины; в остальных режимах список всегда пуст. */
   hitBombWords: readonly string[];
-  activeCurse: ActiveCurse | null;
+  activePrank: ActivePrank | null;
   /** Идёт ли ход: `RUNNING` против `JUDGE_SETUP` (§15). */
   isRunning: boolean;
   /** Момент истечения таймера темпа; null — ход ещё не начали. */
@@ -46,7 +46,7 @@ type JudgeStepProps = {
  * мины и таймер, — меняется только то, идёт ли отсчёт и живы ли кнопки мин.
  */
 export const JudgeStep: FC<JudgeStepProps> = ({
-  trappingTeam,
+  miningTeam,
   explainingTeam,
   explainer,
   round,
@@ -55,7 +55,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   bombWords,
   disarmedBombIndex,
   hitBombWords,
-  activeCurse,
+  activePrank,
   isRunning,
   deadlineAt,
   onStart,
@@ -115,13 +115,13 @@ export const JudgeStep: FC<JudgeStepProps> = ({
       bombWords={bombs}
       // До старта ярлык не зовёт нажимать: нажимать ещё нечего и не на что.
       bombWordsLabel={isRunning ? t('bombWordsLabel') : t('bombWordsLabelIdle')}
-      curse={
-        activeCurse === null
+      prank={
+        activePrank === null
           ? null
           : {
-              label: t('curseLabel'),
-              name: tShop(`curses.${activeCurse.curse.id}.name`),
-              description: tShop(`curses.${activeCurse.curse.id}.description`),
+              label: t('prankLabel'),
+              name: tShop(`pranks.${activePrank.prank.id}.name`),
+              description: tShop(`pranks.${activePrank.prank.id}.description`),
             }
       }
       emptyLabel={t('bombWordsEmpty')}
@@ -130,7 +130,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
       }
       guessedLabel={t('guessed')}
       isRunning={isRunning}
-      judgingLabel={t('judging', { team: teamDisplayName(teamNames, trappingTeam) })}
+      judgingLabel={t('judging', { team: teamDisplayName(teamNames, miningTeam) })}
       quitLabel={tQuit('confirm')}
       roundLabel={t('roundLabel', { round })}
       secretLabel={t('secret')}

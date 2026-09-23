@@ -13,12 +13,12 @@
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
-import { createCurseOffer, returnCurseOfferToDecks } from './shop';
+import { createPrankOffer, returnPrankOfferToDecks } from './shop';
 import type {
   BlitzRound,
   BlitzTurn,
   ByTeam,
-  CurseDecks,
+  PrankDecks,
   FinishedTurn,
   Game,
   GameResult,
@@ -32,23 +32,23 @@ import type {
 const TEAMS_PER_ROUND = 2;
 const FIRST_ROUND = 1;
 
-/** §5: норма ловушек раунда; за пределами таблицы берётся последняя строка. */
-export const trapsForRound = (round: number): number => {
-  const { trapsPerRound } = GameConfig;
-  const index = Math.min(Math.max(round, FIRST_ROUND), trapsPerRound.length) - 1;
+/** §5: норма мин раунда; за пределами таблицы берётся последняя строка. */
+export const minesForRound = (round: number): number => {
+  const { minesPerRound } = GameConfig;
+  const index = Math.min(Math.max(round, FIRST_ROUND), minesPerRound.length) - 1;
 
-  return trapsPerRound[index] ?? trapsPerRound[trapsPerRound.length - 1] ?? 0;
+  return minesPerRound[index] ?? minesPerRound[minesPerRound.length - 1] ?? 0;
 };
 
 export type BombWordCountInput = {
   round: number;
-  extraTraps: number;
+  extraMines: number;
   isDisarmed: boolean;
 };
 
 /** §12, INV-03: норма раунда + докупленные − снятая разминированием. */
-export const bombWordCount = ({ round, extraTraps, isDisarmed }: BombWordCountInput): number =>
-  trapsForRound(round) + extraTraps - (isDisarmed ? 1 : 0);
+export const bombWordCount = ({ round, extraMines, isDisarmed }: BombWordCountInput): number =>
+  minesForRound(round) + extraMines - (isDisarmed ? 1 : 0);
 
 /** §5: что открывается в этом раунде; null — ничего нового (раунд 1). */
 export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
@@ -71,21 +71,21 @@ export type CreateGameInput = {
   wordPackId: string;
   /** §4 п.4: кто ходит первым — результат монетки. */
   firstTeam: TeamId;
-  decks: CurseDecks;
+  decks: PrankDecks;
   random: () => number;
 };
 
 export type CreatedGame = {
   game: Game;
   /** Колоды общие для вечера: витрины обеих команд уже вынуты из них. */
-  decks: CurseDecks;
+  decks: PrankDecks;
 };
 
-const emptyTeamState = (curseOffer: TeamGameState['curseOffer']): TeamGameState => ({
+const emptyTeamState = (prankOffer: TeamGameState['prankOffer']): TeamGameState => ({
   balance: 0,
   bombHitsSuffered: 0,
   failedWords: [],
-  curseOffer,
+  prankOffer,
   nextExplainerIndex: 0,
 });
 
@@ -101,8 +101,8 @@ export const createGame = ({
   decks,
   random,
 }: CreateGameInput): CreatedGame => {
-  const first = createCurseOffer(decks, random);
-  const second = createCurseOffer(first.decks, random);
+  const first = createPrankOffer(decks, random);
+  const second = createPrankOffer(first.decks, random);
 
   return {
     game: {
@@ -147,7 +147,7 @@ export const isFirstTurnOfRound = (game: Game): boolean => currentRoundTurns(gam
 export type NextTurnPlan = {
   round: number;
   explainingTeam: TeamId;
-  trappingTeam: TeamId;
+  miningTeam: TeamId;
   explainer: number;
   isFinalRound: boolean;
 };
@@ -172,7 +172,7 @@ export const planNextTurn = (game: Game, teams: ByTeam<Team>): NextTurnPlan | nu
   return {
     round: game.round,
     explainingTeam,
-    trappingTeam: otherTeam(explainingTeam),
+    miningTeam: otherTeam(explainingTeam),
     explainer: explainerFor(teams[explainingTeam], game.teamStates[explainingTeam]),
     isFinalRound: isFinalRound(game.round),
   };
@@ -202,7 +202,7 @@ const withTurn = (
  */
 export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
   const explaining = game.teamStates[turn.explainingTeam];
-  const trapping = game.teamStates[turn.trappingTeam];
+  const mining = game.teamStates[turn.miningTeam];
   const isFailed = turn.outcome !== 'GUESSED';
 
   const rounds = withTurn(game.rounds, turn.round, turn);
@@ -226,9 +226,9 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
         // §4: следующий ход этой команды объясняет следующий игрок по кругу.
         nextExplainerIndex: explaining.nextExplainerIndex + 1,
       },
-      [turn.trappingTeam]: {
-        ...trapping,
-        balance: applyDelta(trapping.balance, turn.pointsTrapping),
+      [turn.miningTeam]: {
+        ...mining,
+        balance: applyDelta(mining.balance, turn.pointsMining),
       },
     },
   };
@@ -364,17 +364,17 @@ export const finishGame = (game: Game, result: GameResult): Game => ({
 /**
  * §14, FINAL-07: партия закрыта — счёт вечера растёт у победителя (ничья его
  * не двигает, §11), а карты витрин возвращаются в колоды вечера, иначе за
- * несколько партий категории опустеют (см. returnCurseOfferToDecks).
+ * несколько партий категории опустеют (см. returnPrankOfferToDecks).
  */
 export const applyGameToSession = (session: Session, game: Game): Session => {
-  const withFirst = returnCurseOfferToDecks(game.teamStates.FIRST.curseOffer, session.curseDecks);
-  const curseDecks = returnCurseOfferToDecks(game.teamStates.SECOND.curseOffer, withFirst);
+  const withFirst = returnPrankOfferToDecks(game.teamStates.FIRST.prankOffer, session.prankDecks);
+  const prankDecks = returnPrankOfferToDecks(game.teamStates.SECOND.prankOffer, withFirst);
   // Ничья и недоигранная партия счёт вечера не двигают (§11).
   const winner = game.result === 'FIRST' || game.result === 'SECOND' ? game.result : null;
 
   return {
     ...session,
-    curseDecks,
+    prankDecks,
     game,
     wins: winner === null ? session.wins : { ...session.wins, [winner]: session.wins[winner] + 1 },
   };

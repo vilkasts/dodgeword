@@ -34,8 +34,8 @@ type JudgeScreenProps = {
   /** Надпись на печати карточки слова — «секретно!». */
   secretLabel: string;
   targetWord: string;
-  /** Активное усложнение: название и описание; null — ничего не покупали. */
-  curse: { label: string; name: string; description: string } | null;
+  /** Активная пакость: название и описание; null — ничего не покупали. */
+  prank: { label: string; name: string; description: string } | null;
   bombWordsLabel: string;
   bombWords: readonly JudgeBombWord[];
   /** Строка вместо списка, когда мин нет: в HARDCORE их могли не успеть вписать. */
@@ -85,7 +85,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
   tempoLabel,
   wordLabel,
   targetWord,
-  curse,
+  prank,
   secretLabel,
   bombWordsLabel,
   bombWords,
@@ -141,14 +141,14 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
           </View>
         </PeekCard>
 
-        {curse !== null && (
-          <Card testID="judge.curse">
+        {prank !== null && (
+          <Card testID="judge.prank">
             <View className="gap-1.5">
               <Text className="font-body-extrabold text-label uppercase text-cocoa">
-                {curse.label}
+                {prank.label}
               </Text>
-              <Text className="font-body-extrabold text-body-lg text-ink">{curse.name}</Text>
-              <Text className="font-body text-body-md text-cocoa">{curse.description}</Text>
+              <Text className="font-body-extrabold text-body-lg text-ink">{prank.name}</Text>
+              <Text className="font-body text-body-md text-cocoa">{prank.description}</Text>
             </View>
           </Card>
         )}
@@ -179,7 +179,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
                 >
                   {row.map((bomb) => {
                     // Номер мины тот же, что видел объясняющий: список полный,
-                    // снятая стоит на своём месте (TRAP-09, правила 1.18).
+                    // снятая стоит на своём месте (MINE-09, правила 1.18).
                     const number = bombWords.indexOf(bomb) + 1;
                     // До старта снятая неотличима от остальных: серый контур
                     // под плёнкой выдал бы само разминирование (JUDGE-01).

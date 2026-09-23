@@ -8,7 +8,7 @@
       "items": {
         "packs": "Themed word packs: “Movies” and more",
         "hard": "Hard words — for those already bored",
-        "traps": "New trap sets and everything released later"
+        "mines": "New mine sets and everything released later"
       },
       "buy": "Buy the add-on",
       "close": "Close",
@@ -51,7 +51,7 @@
       "close": "Leave it as is"
     },
     "demo": {
-      "traps": ["mew", "fur", "claws", "tail", "whisker"],
+      "mines": ["mew", "fur", "claws", "tail", "whisker"],
       "badge": "Dodged it!"
     }
   },
@@ -93,7 +93,7 @@
       },
       "SHOP": {
         "title": "Shop",
-        "note": "A shelf opens before the bomb words: spend points on a curse for the rivals and on extra bomb word slots."
+        "note": "A shelf opens before the bomb words: spend points on a prank for the rivals and on extra bomb word slots."
       },
       "DISARM": {
         "title": "Disarming",
@@ -106,8 +106,8 @@
     }
   },
   "shop": {
-    "title": "Curse shop",
-    "subtitle": "One curse per turn. Tap a card to flip it. No timer here, breathe out.",
+    "title": "Prank shop",
+    "subtitle": "One prank per turn. Tap a card to flip it. No timer here, breathe out.",
     "flipHint": "tap to flip",
     "note": "Skip and the cards wait for the next round. A bought card goes to the pile and stays there until its tier runs out.",
     "balance": "{{team}} · {{points}}",
@@ -118,8 +118,8 @@
     "next": "On to the mines",
     "skip": "Skip the shop",
     "buy": "Buy for {{price}}",
-    "bought": "Bought: {{curse}}",
-    "extraTrap": {
+    "bought": "Bought: {{prank}}",
+    "extraMine": {
       "title": "One more bomb word · {{points}}",
       "note": "+1 slot for a mine, {{count}} at most",
       "buy": "Buy one more bomb word slot"
@@ -132,7 +132,7 @@
       "note_other": "Pick {{count}} letters — the rivals will not be able to start words with them.",
       "cancel": "Changed our mind"
     },
-    "curses": {
+    "pranks": {
       "NO_HANDS": {
         "name": "Hands behind your back",
         "description": "No gestures, no waving. Hands back, words only."
@@ -165,10 +165,6 @@
         "name": "In questions",
         "description": "Every hint has to be a question. Statements are banned, right?"
       },
-      "THREE_GUESSES": {
-        "name": "Three guesses",
-        "description": "The guessers get three answers in total. Third miss means time is up. Harsh? Harsh."
-      },
       "ONE_WORD_HINTS": {
         "name": "One word hints",
         "description": "Every hint is exactly one word. No more, no less."
@@ -183,7 +179,7 @@
       }
     }
   },
-  "trap-setup": {
+  "mine-setup": {
     "roundLabel": "ROUND {{round}}",
     "mining": "{{team}} are mining",
     "forTeam": "a word for team «{{team}}»",
@@ -192,7 +188,7 @@
     "fieldPlaceholder": "another mine…",
     "counter": "mines: {{done}} of {{total}}",
     "emptyOk": "Fewer is fine — empty fields do not count.",
-    "curseChip": "Curse bought: {{curse}}",
+    "prankChip": "Prank bought: {{prank}}",
     "music": {
       "play": "Play music so the rivals cannot eavesdrop",
       "stop": "Stop the music"
@@ -236,8 +232,8 @@
     "explains": "{{player}} explains",
     "explainsTeam": "Your turn to explain",
     "minedBy": "mined by {{team}}",
-    "trapCount": "Mines on this word: {{count}} — which ones, we shan’t say 😼",
-    "curseLabel": "This turn’s curse",
+    "mineCount": "Mines on this word: {{count}} — which ones, we shan’t say 😼",
+    "prankLabel": "This turn’s prank",
     "secret": "secret!",
     "hintClosed": "Tap the card — the word opens, and the timer starts right there.",
     "hintOpen": "Close it and open it again — while the seconds run.",
@@ -272,7 +268,7 @@
     "explains": "{{player}} explains",
     "explainsTeam": "the rivals explain",
     "tempoChip": "{{tempo}} · {{seconds}} s",
-    "curseLabel": "This turn’s curse",
+    "prankLabel": "This turn’s prank",
     "bombWordsLabel": "Your mines — tap one if it was said",
     "bombWordsEmpty": "The rivals set no mines at all — anything goes.",
     "start": "Start — here we go!",
@@ -298,21 +294,21 @@
       "verdictTeam": "«{{word}}» was said. Who would have thought.",
       "verdictUnknown": "A mine went off. It happens.",
       "explainingNote": "the word does not count, alas",
-      "trappingNote": "the mine paid off — bonus!"
+      "miningNote": "the mine paid off — bonus!"
     },
     "timeout": {
       "headline": "RRRING!",
       "verdict": "«{{word}}» was never said. The clock was ticking.",
       "explainingNote": "too slow — the word is gone",
-      "trappingNote": "the mines went unused",
-      "trappingPaid": "the mines paid off — bonus!"
+      "miningNote": "the mines went unused",
+      "miningPaid": "the mines paid off — bonus!"
     },
     "guessed": {
       "headline": "GOT IT!",
       "verdict": "The word «{{word}}» is taken. Tempo «{{tempo}}» — plus {{points}}.",
       "explainingNote": "the word counts — points are yours",
-      "trappingNote": "the mines went unused",
-      "trappingPaid": "the mines paid off — bonus!"
+      "miningNote": "the mines went unused",
+      "miningPaid": "the mines paid off — bonus!"
     }
   },
   "final": {},
@@ -374,7 +370,7 @@
       "NORMAL": {
         "title": "Normal",
         "chip": "the middle ground",
-        "note": "A bomb burns the turn. In exchange you write traps with no timer: argue away."
+        "note": "A bomb burns the turn. In exchange you write mines with no timer: argue away."
       },
       "HARDCORE": {
         "title": "Hardcore",
