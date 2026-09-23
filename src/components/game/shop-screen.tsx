@@ -30,7 +30,7 @@ type ShopScreenProps = {
   nextLabel: string;
   skipLabel: string;
   cards: readonly ShopCard[];
-  /** «Куплено: Три попытки» — null, пока покупки не было (§9, одна за ход). */
+  /** «Куплено: Шёпотом» — пакость в корзине; null, пока её нет (§9, одна за ход). */
   boughtLabel: string | null;
   extraMineTitle: string;
   extraMineNote: string;
@@ -42,6 +42,8 @@ type ShopScreenProps = {
   openTier: PrankTier | null;
   onFlip: (tier: PrankTier) => void;
   onLeave: () => void;
+  /** «Пропустить»: уйти, ничего не оплатив, даже если корзина не пуста. */
+  onSkip: () => void;
 };
 
 /**
@@ -71,6 +73,7 @@ export const ShopScreen: FC<ShopScreenProps> = ({
   onBuyPrank,
   onBuyExtraMine,
   onLeave,
+  onSkip,
 }) => (
   <Screen isScrollable testID="shop">
     <View className="flex-1 gap-3.5">
@@ -119,7 +122,7 @@ export const ShopScreen: FC<ShopScreenProps> = ({
 
       <View className="gap-2">
         <Button label={nextLabel} testID="shop.btn-next" onPress={onLeave} />
-        <Button label={skipLabel} testID="shop.btn-skip" variant="ghost" onPress={onLeave} />
+        <Button label={skipLabel} testID="shop.btn-skip" variant="ghost" onPress={onSkip} />
       </View>
     </View>
   </Screen>

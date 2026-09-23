@@ -6,15 +6,19 @@ import { LetterPicker } from '@/components/game/letter-picker';
 import { ShopScreen } from '@/components/game/shop-screen';
 import type { ShopCard } from '@/components/game/shop-screen';
 import {
+  EMPTY_SHOP_CART,
   PRANK_TIERS_ORDER,
   GameConfig,
-  canBuyPrank,
+  addExtraMineToCart,
+  addPrankToCart,
+  canAddExtraMineToCart,
+  canAddPrankToCart,
   prankPrice,
-  buyExtraMine as mayBuyExtraMine,
   requiredLetterCount,
+  shopCartRemainder,
   teamDisplayName,
 } from '@/game';
-import type { ActivePrank, PrankTier, Team, TeamGameState } from '@/game';
+import type { PrankTier, PurchaseError, ShopCart, Team, TeamGameState } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type ShopStepProps = {
@@ -22,32 +26,24 @@ type ShopStepProps = {
   team: Team;
   teamState: TeamGameState;
   round: number;
-  /** §9: одна пакость за ход; null — ещё не покупали. */
-  activePrank: ActivePrank | null;
-  extraMines: number;
-  onBuyPrank: (tier: PrankTier, letters: readonly string[]) => void;
-  onBuyExtraMine: () => void;
-  onLeave: () => void;
+  /**
+   * Оплатить корзину и уйти к минам (правила 1.20). null — ушли; иначе
+   * причина отказа, и ход остался в магазине.
+   */
+  onCheckout: (cart: ShopCart) => PurchaseError | null;
 };
 
 /**
  * Состояние `SHOP` автомата §15: собирает витрину из идентификаторов в
- * подписи локали, держит перевёрнутую карту и выбор запретных букв.
+ * подписи локали, держит перевёрнутую карту, выбор запретных букв и корзину.
  *
- * Активность кнопок спрашивается у правил (`canBuyPrank`, `buyExtraMine`), а
- * не вычисляется здесь: цена, лимит докупок и «одна пакость за ход» — §9,
- * и повторять их в экране значило бы завести второй источник истины.
+ * Корзина живёт здесь, а не в store: до ухода из магазина ничего не куплено
+ * (правила 1.20), и перезапуск честно начинает магазин с пустой (SHOP-13).
+ * Что можно положить, спрашивается у правил (`canAddPrankToCart`,
+ * `canAddExtraMineToCart`) — цена, лимит и «одна пакость за ход» живут в §9,
+ * а не в экране.
  */
-export const ShopStep: FC<ShopStepProps> = ({
-  team,
-  teamState,
-  round,
-  activePrank,
-  extraMines,
-  onBuyPrank,
-  onBuyExtraMine,
-  onLeave,
-}) => {
+export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout }) => {
   const { t } = useTranslation('shop');
   const teamNames = useTeamNameLists();
   const { t: tRound } = useTranslation('round');
@@ -56,6 +52,10 @@ export const ShopStep: FC<ShopStepProps> = ({
   // SHOP-05: категория, для которой выбирают буквы; null — выбора нет.
   const [letterTier, setLetterTier] = useState<PrankTier | null>(null);
   const [letters, setLetters] = useState<readonly string[]>([]);
+  const [cart, setCart] = useState<ShopCart>(EMPTY_SHOP_CART);
+
+  const context = { offer: teamState.prankOffer, balance: teamState.balance, round };
+  const remainder = shopCartRemainder(cart, context);
 
   const cards: readonly ShopCard[] = PRANK_TIERS_ORDER.map((tier) => {
     const prank = teamState.prankOffer[tier];
@@ -67,18 +67,22 @@ export const ShopStep: FC<ShopStepProps> = ({
       description: t(`pranks.${prank.id}.description`),
       priceLabel: t('points', { count: price }),
       buyLabel: t('buy', { price }),
-      isBuyDisabled:
-        canBuyPrank({
-          prank,
-          balance: teamState.balance,
-          round,
-          hasBoughtPrank: activePrank !== null,
-        }) !== null,
+      isBuyDisabled: canAddPrankToCart(cart, tier, context) !== null,
     };
   });
 
+  const putPrank = (tier: PrankTier, chosenLetters: readonly string[]): void => {
+    const added = addPrankToCart(cart, tier, chosenLetters, context);
+
+    if (!added.isAllowed) return;
+
+    setCart(added.cart);
+    setOpenTier(null);
+  };
+
   const startPurchase = (tier: PrankTier): void => {
-    // §9: «Запретная буква» и «Две буквы» требуют выбора при покупке (SHOP-05).
+    // §9: «Запретная буква» и «Две буквы» требуют выбора, прежде чем лечь в
+    // корзину (SHOP-05).
     if (requiredLetterCount(teamState.prankOffer[tier].id) > 0) {
       setLetters([]);
       setLetterTier(tier);
@@ -86,10 +90,20 @@ export const ShopStep: FC<ShopStepProps> = ({
       return;
     }
 
-    // Карта закрывается: слот уже пополнен новой картой (§9), и оставлять
-    // её открытой значило бы показать оборот совсем другой пакости.
-    setOpenTier(null);
-    onBuyPrank(tier, []);
+    putPrank(tier, []);
+  };
+
+  const putExtraMine = (): void => {
+    const added = addExtraMineToCart(cart, context);
+
+    if (added.isAllowed) setCart(added.cart);
+  };
+
+  const leave = (): void => {
+    // Отказ здесь недостижим — «+» гаснет ровно там, где отказала бы оплата.
+    // Если он всё же случился, корзина честно пустеет, и баланс на экране
+    // снова совпадает с настоящим: молча остаться с кнопкой без ответа нельзя.
+    if (onCheckout(cart) !== null) setCart(EMPTY_SHOP_CART);
   };
 
   const letterPrank = letterTier === null ? null : teamState.prankOffer[letterTier];
@@ -104,17 +118,17 @@ export const ShopStep: FC<ShopStepProps> = ({
       return [...chosen, letter];
     });
 
+  const cartPrank = cart.prank === null ? null : teamState.prankOffer[cart.prank.tier];
+
   return (
     <>
       <ShopScreen
         balanceLabel={t('balance', {
           team: teamDisplayName(teamNames, team),
-          points: t('points', { count: teamState.balance }),
+          points: t('points', { count: remainder }),
         })}
         boughtLabel={
-          activePrank === null
-            ? null
-            : t('bought', { prank: t(`pranks.${activePrank.prank.id}.name`) })
+          cartPrank === null ? null : t('bought', { prank: t(`pranks.${cartPrank.id}.name`) })
         }
         cards={cards}
         extraMineBuyLabel={t('extraMine.buy')}
@@ -123,9 +137,7 @@ export const ShopStep: FC<ShopStepProps> = ({
           points: t('points', { count: GameConfig.extraMinePrice }),
         })}
         flipHint={t('flipHint')}
-        isExtraMineDisabled={
-          !mayBuyExtraMine({ balance: teamState.balance, extraMines, round }).isAllowed
-        }
+        isExtraMineDisabled={canAddExtraMineToCart(cart, context) !== null}
         nextLabel={t('next')}
         note={t('note')}
         openTier={openTier}
@@ -134,9 +146,10 @@ export const ShopStep: FC<ShopStepProps> = ({
         subtitle={t('subtitle')}
         title={t('title')}
         onBuyPrank={startPurchase}
-        onBuyExtraMine={onBuyExtraMine}
+        onBuyExtraMine={putExtraMine}
         onFlip={(tier) => setOpenTier(openTier === tier ? null : tier)}
-        onLeave={onLeave}
+        onLeave={leave}
+        onSkip={() => onCheckout(EMPTY_SHOP_CART)}
       />
 
       {letterTier !== null && letterPrank !== null && (
@@ -151,8 +164,7 @@ export const ShopStep: FC<ShopStepProps> = ({
           title={t(`pranks.${letterPrank.id}.name`)}
           onCancel={() => setLetterTier(null)}
           onConfirm={() => {
-            setOpenTier(null);
-            onBuyPrank(letterTier, letters);
+            putPrank(letterTier, letters);
             setLetterTier(null);
           }}
           onToggle={toggleLetter}

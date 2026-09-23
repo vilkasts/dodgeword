@@ -42,6 +42,25 @@
  *   SHOP-09  баланс 1, категория 3 → NOT_ENOUGH_POINTS
  *   SCORE-01…06, FINAL-04, MINE-04…07/09 — в шапках scoring.ts и mines.ts,
  *            значения совпали
+ *
+ * Корзина (правила 1.20) сверена одноразовым скриптом через store на настоящем
+ * json-store — партия доиграна до магазина р3 (прогон 2026-09-23):
+ *   SHOP-04  баланс 4, в корзине карта за 3 → остаток 1; вторая пакость →
+ *            PRANK_ALREADY_BOUGHT
+ *   SHOP-12  «−» → остаток 4, остальные карты снова кладутся; взяли карту
+ *            за 1 → остаток 3
+ *   SHOP-05  FORBIDDEN_LETTER без буквы и TWO_LETTERS с одной → LETTERS_REQUIRED;
+ *            «−» вынимает карту вместе с буквами
+ *   SHOP-08  баланс 3: две мины → остаток 1, третья → EXTRA_MINES_LIMIT;
+ *            «−» ниже нуля не уводит
+ *   SHOP-09  баланс 1: категория 3 → NOT_ENOUGH_POINTS, категория 1 можно;
+ *            после мины в корзине и категория 1 → NOT_ENOUGH_POINTS
+ *   —        корзина за 5 при балансе 4: оплата отказывает, store не трогает
+ *            ни баланс, ни состояние (ход остался в SHOP)
+ *   SHOP-04  оплата «карта за 3 + мина»: баланс 4 → 0, ход в MINE_SETUP,
+ *            пакость хода — купленная, мин +1, карта в отработанных, слот 3
+ *            пополнен другой, слоты 1 и 2 те же (SHOP-06)
+ *   SHOP-10  пустая корзина: баланс не тронут, пакости нет, витрина та же
  */
 
 import { GameConfig } from './config';
@@ -53,6 +72,7 @@ import type {
   PrankId,
   PrankOffer,
   PrankTier,
+  ShopCart,
 } from './types';
 
 /**
@@ -413,4 +433,157 @@ export const buyDisarm = (input: DisarmInput): PurchaseResult<SimplePurchase> =>
   const price = GameConfig.disarmPrice;
 
   return { isAllowed: true, purchase: { price, balanceAfter: balance - price } };
+};
+
+// ─── Корзина магазина (§6 экран 0, правила 1.20) ─────────────────────────
+
+/**
+ * Корзина — отложенная покупка: «+» кладёт, «−» вынимает, а очки списываются
+ * только при уходе из магазина. Проверки не дублируются: добавление спрашивает
+ * те же `canBuyPrank` и `buyExtraMine`, что и оплата, только баланс для них —
+ * остаток после корзины. Так «+» гаснет ровно тогда, когда оплата отказала бы.
+ */
+export const EMPTY_SHOP_CART: ShopCart = { prank: null, extraMines: 0 };
+
+/** Витрина, баланс и раунд — всё, от чего зависит, что можно положить. */
+export type ShopCartContext = {
+  offer: PrankOffer;
+  balance: number;
+  round: number;
+};
+
+export type ShopCartResult =
+  { isAllowed: true; cart: ShopCart } | { isAllowed: false; error: PurchaseError };
+
+export const isShopCartEmpty = (cart: ShopCart): boolean =>
+  cart.prank === null && cart.extraMines === 0;
+
+/** Сумма корзины в очках: пакость по цене категории плюс докупленные поля. */
+export const shopCartTotal = (cart: ShopCart, offer: PrankOffer): number =>
+  (cart.prank === null ? 0 : prankPrice(offer[cart.prank.tier])) +
+  cart.extraMines * GameConfig.extraMinePrice;
+
+/** Остаток после корзины — его и показывает баланс магазина (SHOP-04). */
+export const shopCartRemainder = (cart: ShopCart, context: ShopCartContext): number =>
+  context.balance - shopCartTotal(cart, context.offer);
+
+/**
+ * Можно ли положить карту категории `tier`. Порядок причин — от `canBuyPrank`:
+ * раунд, «одна пакость за ход» (пока в корзине есть другая), нехватка остатка.
+ * null — препятствий нет.
+ */
+export const canAddPrankToCart = (
+  cart: ShopCart,
+  tier: PrankTier,
+  context: ShopCartContext,
+): PurchaseError | null =>
+  canBuyPrank({
+    prank: context.offer[tier],
+    balance: shopCartRemainder(cart, context),
+    round: context.round,
+    hasBoughtPrank: cart.prank !== null,
+  });
+
+/** SHOP-04/05: пакость в корзину; буквы нужны там же, где при покупке. */
+export const addPrankToCart = (
+  cart: ShopCart,
+  tier: PrankTier,
+  letters: readonly string[],
+  context: ShopCartContext,
+): ShopCartResult => {
+  const blocked = canAddPrankToCart(cart, tier, context);
+
+  if (blocked !== null) return { isAllowed: false, error: blocked };
+
+  if (letters.length !== requiredLetterCount(context.offer[tier].id)) {
+    return { isAllowed: false, error: 'LETTERS_REQUIRED' };
+  }
+
+  return { isAllowed: true, cart: { ...cart, prank: { tier, letters } } };
+};
+
+/** SHOP-12: «−» вынимает пакость вместе с буквами — очки возвращаются в остаток. */
+export const removePrankFromCart = (cart: ShopCart): ShopCart => ({ ...cart, prank: null });
+
+/** SHOP-08/09: можно ли положить ещё одно поле мины. null — можно. */
+export const canAddExtraMineToCart = (
+  cart: ShopCart,
+  context: ShopCartContext,
+): PurchaseError | null => {
+  const check = buyExtraMine({
+    balance: shopCartRemainder(cart, context),
+    extraMines: cart.extraMines,
+    round: context.round,
+  });
+
+  return check.isAllowed ? null : check.error;
+};
+
+export const addExtraMineToCart = (cart: ShopCart, context: ShopCartContext): ShopCartResult => {
+  const blocked = canAddExtraMineToCart(cart, context);
+
+  if (blocked !== null) return { isAllowed: false, error: blocked };
+
+  return { isAllowed: true, cart: { ...cart, extraMines: cart.extraMines + 1 } };
+};
+
+/** «−» у «Ещё мины»: ниже нуля счётчик не уходит. */
+export const removeExtraMineFromCart = (cart: ShopCart): ShopCart => ({
+  ...cart,
+  extraMines: Math.max(0, cart.extraMines - 1),
+});
+
+export type ShopCheckout = {
+  activePrank: ActivePrank | null;
+  /** Категория купленной карты: её слот store пополняет из колоды (§9). */
+  boughtTier: PrankTier | null;
+  extraMines: number;
+  balanceAfter: number;
+};
+
+/**
+ * Оплата корзины при уходе из магазина (§8, правила 1.20): покупки проводятся
+ * по очереди теми же `buyPrank` и `buyExtraMine`, каждая от баланса после
+ * предыдущей, — списывается ровно сумма корзины. Пустая корзина проходит,
+ * ничего не списав. Отказ любой покупки отменяет оплату целиком.
+ */
+export const checkoutShopCart = (
+  cart: ShopCart,
+  context: ShopCartContext,
+): PurchaseResult<ShopCheckout> => {
+  let balance = context.balance;
+  let activePrank: ActivePrank | null = null;
+
+  if (cart.prank !== null) {
+    const bought = buyPrank({
+      prank: context.offer[cart.prank.tier],
+      letters: cart.prank.letters,
+      balance,
+      round: context.round,
+      hasBoughtPrank: false,
+    });
+
+    if (!bought.isAllowed) return refuse(bought.error);
+
+    balance = bought.purchase.balanceAfter;
+    activePrank = bought.purchase.activePrank;
+  }
+
+  for (let alreadyBought = 0; alreadyBought < cart.extraMines; alreadyBought += 1) {
+    const extra = buyExtraMine({ balance, extraMines: alreadyBought, round: context.round });
+
+    if (!extra.isAllowed) return refuse(extra.error);
+
+    balance = extra.purchase.balanceAfter;
+  }
+
+  return {
+    isAllowed: true,
+    purchase: {
+      activePrank,
+      boughtTier: cart.prank?.tier ?? null,
+      extraMines: cart.extraMines,
+      balanceAfter: balance,
+    },
+  };
 };

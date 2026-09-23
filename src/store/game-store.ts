@@ -10,8 +10,7 @@ import {
   applyGameToSession,
   applyTurnResult,
   assertNoViolations,
-  buyPrank as buyPrankInShop,
-  buyExtraMine as buyExtraMineInShop,
+  checkoutShopCart,
   checkGame,
   collectBombWords,
   createPrankDecks,
@@ -48,13 +47,13 @@ import {
 } from '@/game';
 import type {
   ByTeam,
-  PrankTier,
   Game,
   GameMode,
   NextTurnPlan,
   Player,
   PurchaseError,
   Session,
+  ShopCart,
   TeamId,
   PackLanguage,
   TeamIdentity,
@@ -266,10 +265,12 @@ export type GameStore = {
   advance: () => void;
   /** §6: истёкший дедлайн ведёт ход дальше сам (MINE-03, EXPL-04, JUDGE-06). */
   expireIfDue: () => void;
-  /** §9, SHOP-04/05: покупка пакости; null — куплено, иначе причина отказа. */
-  buyPrank: (tier: PrankTier, letters?: readonly string[]) => PurchaseError | null;
-  /** §9, SHOP-08: докупка поля мины. */
-  buyExtraMine: () => PurchaseError | null;
+  /**
+   * §6 экран 0, правила 1.20: оплатить корзину и уйти к минам — одним
+   * изменением. null — оплачено (или корзина пуста), иначе причина отказа, и
+   * тогда ничего не списано и ход остался в магазине.
+   */
+  checkoutShop: (cart: ShopCart) => PurchaseError | null;
   /** §6 экран 2: выбор темпа (со 2-го раунда). */
   chooseTempo: (tempo: Tempo) => void;
   /** §6 экран 2, EXPL-05: снять мину с индексом `index` (номер − 1), правила 1.18. */
@@ -663,77 +664,52 @@ export const useGameStore = create<GameStore>((set, get) => {
         };
       }),
 
-    buyPrank: (tier, letters = []) => {
+    checkoutShop: (cart) => {
       const { session, commit } = get();
       const game = session?.game ?? null;
       const turn = game?.currentTurn ?? null;
 
-      if (session === null || game === null || turn === null) return 'LOCKED_UNTIL_ROUND';
+      if (session === null || game === null || turn === null || turn.state !== 'SHOP') {
+        return 'LOCKED_UNTIL_ROUND';
+      }
 
       const mining = game.teamStates[turn.miningTeam];
-      const purchase = buyPrankInShop({
-        prank: mining.prankOffer[tier],
-        letters,
+      const checkout = checkoutShopCart(cart, {
+        offer: mining.prankOffer,
         balance: mining.balance,
         round: turn.round,
-        hasBoughtPrank: turn.activePrank !== null,
       });
 
-      if (!purchase.isAllowed) return purchase.error;
+      if (!checkout.isAllowed) return checkout.error;
 
-      // §9: купленная карта уходит в отработанные, слот получает новую.
-      const discarded = discardPrank(session.prankDecks[tier], mining.prankOffer[tier].id);
-      const refilled = refillPrankOfferSlot(
-        mining.prankOffer,
-        { ...session.prankDecks, [tier]: discarded },
-        tier,
-        random,
-      );
+      const { activePrank, boughtTier, extraMines, balanceAfter } = checkout.purchase;
+      // §9: купленная карта уходит в отработанные, её слот получает новую —
+      // к следующему визиту команды. Некупленные остаются на местах.
+      const restocked =
+        boughtTier === null
+          ? { offer: mining.prankOffer, decks: session.prankDecks }
+          : refillPrankOfferSlot(
+              mining.prankOffer,
+              {
+                ...session.prankDecks,
+                [boughtTier]: discardPrank(
+                  session.prankDecks[boughtTier],
+                  mining.prankOffer[boughtTier].id,
+                ),
+              },
+              boughtTier,
+              random,
+            );
 
       commit({
         ...session,
-        prankDecks: refilled.decks,
+        prankDecks: restocked.decks,
         game: {
           ...game,
-          currentTurn: { ...turn, activePrank: purchase.purchase.activePrank },
+          currentTurn: advanceTurn({ ...turn, activePrank, extraMines }),
           teamStates: {
             ...game.teamStates,
-            [turn.miningTeam]: {
-              ...mining,
-              balance: purchase.purchase.balanceAfter,
-              prankOffer: refilled.offer,
-            },
-          },
-        },
-      });
-
-      return null;
-    },
-
-    buyExtraMine: () => {
-      const { session, commit } = get();
-      const game = session?.game ?? null;
-      const turn = game?.currentTurn ?? null;
-
-      if (session === null || game === null || turn === null) return 'LOCKED_UNTIL_ROUND';
-
-      const mining = game.teamStates[turn.miningTeam];
-      const purchase = buyExtraMineInShop({
-        balance: mining.balance,
-        extraMines: turn.extraMines,
-        round: turn.round,
-      });
-
-      if (!purchase.isAllowed) return purchase.error;
-
-      commit({
-        ...session,
-        game: {
-          ...game,
-          currentTurn: { ...turn, extraMines: turn.extraMines + 1 },
-          teamStates: {
-            ...game.teamStates,
-            [turn.miningTeam]: { ...mining, balance: purchase.purchase.balanceAfter },
+            [turn.miningTeam]: { ...mining, balance: balanceAfter, prankOffer: restocked.offer },
           },
         },
       });

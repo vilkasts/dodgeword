@@ -53,8 +53,7 @@ const GameScreen = () => {
 
   const session = useGameStore((state) => state.session);
   const advance = useGameStore((state) => state.advance);
-  const buyPrank = useGameStore((state) => state.buyPrank);
-  const buyExtraMine = useGameStore((state) => state.buyExtraMine);
+  const checkoutShop = useGameStore((state) => state.checkoutShop);
   const reveal = useGameStore((state) => state.reveal);
   const chooseTempo = useGameStore((state) => state.chooseTempo);
   const disarm = useGameStore((state) => state.disarm);
@@ -301,14 +300,10 @@ const GameScreen = () => {
     return (
       <>
         <ShopStep
-          activePrank={turn.activePrank}
-          extraMines={turn.extraMines}
           round={turn.round}
           team={session.teams[turn.miningTeam]}
           teamState={game.teamStates[turn.miningTeam]}
-          onBuyPrank={buyPrank}
-          onBuyExtraMine={buyExtraMine}
-          onLeave={advance}
+          onCheckout={checkoutShop}
         />
         {bannerLayer}
         {quitLayer}
