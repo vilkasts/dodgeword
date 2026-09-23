@@ -14,6 +14,7 @@ import {
   canAddExtraMineToCart,
   canAddPrankToCart,
   prankPrice,
+  removePrankFromCart,
   requiredLetterCount,
   shopCartRemainder,
   teamDisplayName,
@@ -59,27 +60,42 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
   const context = { offer: teamState.prankOffer, balance: teamState.balance, round };
   const remainder = shopCartRemainder(cart, context);
 
+  // Причина под погасшим «+»: у круглой кнопки нет места для подписи. Своя
+  // карта в корзине тоже гасит «+», но это не отказ, а состояние.
+  const reasonFor = (tier: PrankTier): string | null => {
+    if (cart.prank?.tier === tier) return t('reasons.inCart');
+
+    const blocked = canAddPrankToCart(cart, tier, context);
+
+    if (blocked === 'PRANK_ALREADY_BOUGHT') return t('reasons.otherInCart');
+    if (blocked === 'NOT_ENOUGH_POINTS') return t('reasons.notEnough');
+
+    return null;
+  };
+
   const cards: readonly ShopCard[] = PRANK_TIERS_ORDER.map((tier) => {
     const prank = teamState.prankOffer[tier];
-    const price = prankPrice(prank);
+    const name = t(`pranks.${prank.id}.name`);
 
     return {
       tier,
-      name: t(`pranks.${prank.id}.name`),
+      id: prank.id,
+      name,
       description: t(`pranks.${prank.id}.description`),
-      priceLabel: t('points', { count: price }),
-      buyLabel: t('buy', { price }),
-      isBuyDisabled: canAddPrankToCart(cart, tier, context) !== null,
+      priceLabel: t('points', { count: prankPrice(prank) }),
+      isInCart: cart.prank?.tier === tier,
+      canAdd: canAddPrankToCart(cart, tier, context) === null,
+      reason: reasonFor(tier),
+      addLabel: t('add', { prank: name }),
+      removeLabel: t('remove', { prank: name }),
     };
   });
 
+  // Карта остаётся перевёрнутой: так видно, что «−» ожил, а «+» погас.
   const putPrank = (tier: PrankTier, chosenLetters: readonly string[]): void => {
     const added = addPrankToCart(cart, tier, chosenLetters, context);
 
-    if (!added.isAllowed) return;
-
-    setCart(added.cart);
-    setOpenTier(null);
+    if (added.isAllowed) setCart(added.cart);
   };
 
   const startPurchase = (tier: PrankTier): void => {
@@ -120,15 +136,10 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
       return [...chosen, letter];
     });
 
-  const cartPrank = cart.prank === null ? null : teamState.prankOffer[cart.prank.tier];
-
   return (
     <>
       <ShopScreen
         buyerLabel={t('buyer', { team: teamDisplayName(teamNames, team) })}
-        boughtLabel={
-          cartPrank === null ? null : t('bought', { prank: t(`pranks.${cartPrank.id}.name`) })
-        }
         cards={cards}
         extraMineBuyLabel={t('extraMine.buy')}
         extraMineNote={t('extraMine.note', { count: GameConfig.maxExtraMines })}
@@ -136,6 +147,7 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
           points: t('points', { count: GameConfig.extraMinePrice }),
         })}
         flipHint={t('flipHint')}
+        inCartLabel={t('inCart')}
         isExtraMineDisabled={canAddExtraMineToCart(cart, context) !== null}
         nextLabel={t('next')}
         note={t('note')}
@@ -150,7 +162,8 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
           unitLabel: t('walletUnit', { count: remainder }),
           accessibilityLabel: t('walletA11y', { count: remainder }),
         }}
-        onBuyPrank={startPurchase}
+        onAddPrank={startPurchase}
+        onRemovePrank={() => setCart(removePrankFromCart(cart))}
         onBuyExtraMine={putExtraMine}
         onFlip={(tier) => setOpenTier(openTier === tier ? null : tier)}
         onLeave={leave}
@@ -161,7 +174,7 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
       {letterTier !== null && letterPrank !== null && (
         <LetterPicker
           cancelLabel={t('letters.cancel')}
-          confirmLabel={t('buy', { price: prankPrice(letterPrank) })}
+          confirmLabel={t('letters.confirm')}
           isConfirmDisabled={letters.length !== neededLetters}
           letters={t('letters.alphabet').split('')}
           note={t('letters.note', { count: neededLetters })}

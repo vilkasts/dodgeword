@@ -1,25 +1,29 @@
 import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
-import { PrankCard } from '@/components/game/prank-card';
 import { ExtraMineRow } from '@/components/game/extra-mine-row';
+import { PrankCard } from '@/components/game/prank-card';
 import { ShopWallet } from '@/components/game/shop-wallet';
 import { Button } from '@/components/ui/button';
-import { Chip } from '@/components/ui/chip';
 import { CloseButton } from '@/components/ui/close-button';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import type { PrankTier } from '@/game';
+import type { PrankId, PrankTier } from '@/game';
 
 /** Одна карта витрины, уже переведённая на язык интерфейса. */
 export type ShopCard = {
   tier: PrankTier;
+  id: PrankId;
   name: string;
   description: string;
   priceLabel: string;
-  buyLabel: string;
-  /** SHOP-09: очков не хватает или пакость за ход уже куплена. */
-  isBuyDisabled: boolean;
+  isInCart: boolean;
+  /** «+» доступен (правила 1.20): спрошено у `canAddPrankToCart`. */
+  canAdd: boolean;
+  /** Почему «+» не нажимается; null — объяснять нечего. */
+  reason: string | null;
+  addLabel: string;
+  removeLabel: string;
 };
 
 type ShopScreenProps = {
@@ -38,16 +42,16 @@ type ShopScreenProps = {
   /** Пояснение внизу: некупленные карты ждут следующего раунда (§9). */
   note: string;
   flipHint: string;
+  inCartLabel: string;
   nextLabel: string;
   skipLabel: string;
   cards: readonly ShopCard[];
-  /** «Куплено: Шёпотом» — пакость в корзине; null, пока её нет (§9, одна за ход). */
-  boughtLabel: string | null;
   extraMineTitle: string;
   extraMineNote: string;
   extraMineBuyLabel: string;
   isExtraMineDisabled: boolean;
-  onBuyPrank: (tier: PrankTier) => void;
+  onAddPrank: (tier: PrankTier) => void;
+  onRemovePrank: () => void;
   onBuyExtraMine: () => void;
   /** Категория перевёрнутой карты; null — все лежат лицом (SHOP-03). */
   openTier: PrankTier | null;
@@ -62,8 +66,8 @@ type ShopScreenProps = {
  * Магазин (§6 экран 0, §9): отдельный экран перед минами, с 3-го раунда.
  * Телефон у минирующей команды, таймер мин здесь ещё не идёт (SHOP-01).
  *
- * Какая карта перевёрнута — состояние показа, поэтому живёт в экране выше
- * (хабе), а не в самой карте: одновременно открыта не больше одной.
+ * Какая карта перевёрнута — состояние показа, поэтому живёт в шаге выше, а
+ * не в самой карте: одновременно открыта не больше одной.
  */
 export const ShopScreen: FC<ShopScreenProps> = ({
   roundLabel,
@@ -74,17 +78,18 @@ export const ShopScreen: FC<ShopScreenProps> = ({
   intro,
   note,
   flipHint,
+  inCartLabel,
   nextLabel,
   skipLabel,
   cards,
-  boughtLabel,
   extraMineTitle,
   extraMineNote,
   extraMineBuyLabel,
   isExtraMineDisabled,
   openTier,
   onFlip,
-  onBuyPrank,
+  onAddPrank,
+  onRemovePrank,
   onBuyExtraMine,
   onLeave,
   onQuit,
@@ -112,24 +117,26 @@ export const ShopScreen: FC<ShopScreenProps> = ({
 
       <Text className="font-body text-body-sm text-cocoa">{intro}</Text>
 
-      <View className="flex-row">
-        {boughtLabel !== null && <Chip label={boughtLabel} testID="shop.bought" variant="dark" />}
-      </View>
-
       {cards.map((card) => (
         <PrankCard
-          buyLabel={card.buyLabel}
+          addLabel={card.addLabel}
+          canAdd={card.canAdd}
           description={card.description}
           flipHint={flipHint}
-          isBuyDisabled={card.isBuyDisabled}
+          id={card.id}
+          inCartLabel={inCartLabel}
+          isInCart={card.isInCart}
           isOpen={openTier === card.tier}
           key={card.tier}
           name={card.name}
           priceLabel={card.priceLabel}
+          reason={card.reason}
+          removeLabel={card.removeLabel}
           testID={`shop.card-${card.tier}`}
           tier={card.tier}
-          onBuy={() => onBuyPrank(card.tier)}
-          onPress={() => onFlip(card.tier)}
+          onAdd={() => onAddPrank(card.tier)}
+          onFlip={() => onFlip(card.tier)}
+          onRemove={onRemovePrank}
         />
       ))}
 

@@ -116,6 +116,14 @@
     "walletA11y": "Points left: {{count}}",
     "title": "Prank shop",
     "flipHint": "tap to flip",
+    "inCart": "in the cart",
+    "add": "Put “{{prank}}” in the cart",
+    "remove": "Take “{{prank}}” out of the cart",
+    "reasons": {
+      "inCart": "In the cart",
+      "otherInCart": "Another prank is picked",
+      "notEnough": "Not enough points"
+    },
     "note": "Skip and the cards wait for the next round. A bought card goes to the pile and stays there until its tier runs out.",
     "points_one": "{{count}} point",
     "points_few": "{{count}} points",
@@ -123,8 +131,6 @@
     "points_other": "{{count}} points",
     "next": "On to the mines",
     "skip": "Skip the shop",
-    "buy": "Buy for {{price}}",
-    "bought": "Bought: {{prank}}",
     "extraMine": {
       "title": "One more bomb word · {{points}}",
       "note": "+1 slot for a mine, {{count}} at most",
@@ -136,7 +142,8 @@
       "note_few": "Pick {{count}} letters — the rivals will not be able to start words with them.",
       "note_many": "Pick {{count}} letters — the rivals will not be able to start words with them.",
       "note_other": "Pick {{count}} letters — the rivals will not be able to start words with them.",
-      "cancel": "Changed our mind"
+      "cancel": "Changed our mind",
+      "confirm": "To the cart"
     },
     "pranks": {
       "NO_HANDS": {
