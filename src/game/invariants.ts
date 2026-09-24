@@ -152,6 +152,19 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     );
   }
 
+  // §12, правила 1.24: в NORMAL/HARDCORE подрыв — ровно одна мина и только
+  // при исходе BOMB_HIT; исправленный итог обязан держать то же.
+  const expectedHits = turn.state === 'RESULT' && turn.outcome === 'BOMB_HIT' ? 1 : 0;
+
+  if (turn.state === 'RESULT' && endsTurn && turn.hitBombWords.length !== expectedHits) {
+    violations.push(
+      violation(
+        'UNKNOWN_BOMB_HIT',
+        `Исход ${turn.outcome} с подрывами: ${turn.hitBombWords.length}, ожидалось ${expectedHits}`,
+      ),
+    );
+  }
+
   return violations;
 };
 

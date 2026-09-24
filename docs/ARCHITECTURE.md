@@ -157,6 +157,9 @@ dodgeword/
     │   │                     #   магазин: shop-flip-card (одна карта на пакости и «Ещё мину»),
     │   │                     #   shop-wallet; prank-icon-shapes.ts — ГЕНЕРИРУЕТСЯ из борда PrankIcons
     │   │                     #   пауза (правила 1.23): pause-step/pause-screen, окно выхода quit-game-dialog
+    │   │                     #   итоги: turn-result-screen + score-row (одна строка счёта на экран и превью),
+    │   │                     #   исправление итога (правила 1.24): result-correction-layer (выбор, превью) →
+    │   │                     #   result-correction-dialog (тупое окно) + correction-option, correction-mine
     │   ├── main/             #   карточки главного экрана
     │   ├── settings/         #   карточка наборов слов на экране настроек
     │   └── setup/            #   экраны подготовки: барабан имён, печать, слой мечей,

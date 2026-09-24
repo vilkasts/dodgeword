@@ -51,7 +51,13 @@
       "close": "Leave it as is"
     },
     "demo": {
-      "mines": ["mew", "fur", "claws", "tail", "whisker"],
+      "mines": [
+        "mew",
+        "fur",
+        "claws",
+        "tail",
+        "whisker"
+      ],
       "badge": "Dodged it!"
     }
   },
@@ -328,6 +334,31 @@
       "explainingNote": "the word counts — points are yours",
       "miningNote": "the mines went unused",
       "miningPaid": "the mines paid off — bonus!"
+    },
+    "correct": {
+      "link": "Judge slipped? Fix it",
+      "linkAgain": "Fix it again",
+      "tag": "fixed",
+      "title": "What really happened?",
+      "note": "Points are recounted by the rules — no typing numbers in.",
+      "outcomeLabel": "How it ended",
+      "outcomes": {
+        "GUESSED": "Guessed",
+        "TIMEOUT": "Time's up",
+        "BOMB_HIT": "Mine went off"
+      },
+      "mineSingleLabel": "Which mine",
+      "mineMultiLabel": "Which mines went off",
+      "mine": "#{{number}} {{word}}",
+      "mineDisarmed": "Mine #{{number}} was disarmed",
+      "previewLabel": "Becomes",
+      "apply": "Fix the result",
+      "errors": {
+        "UNCHANGED": "It was like that",
+        "NO_MINE_CHOSEN": "Pick a mine",
+        "NOT_ALLOWED": "Not possible"
+      },
+      "close": "Leave as is"
     }
   },
   "final": {},

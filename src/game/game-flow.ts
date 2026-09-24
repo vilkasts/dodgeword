@@ -27,7 +27,9 @@ import type {
   Team,
   TeamGameState,
   TeamId,
+  Turn,
 } from './types';
+import type { TurnContext } from './turn-machine';
 
 const TEAMS_PER_ROUND = 2;
 const FIRST_ROUND = 1;
@@ -180,8 +182,24 @@ export const planNextTurn = (game: Game, teams: ByTeam<Team>): NextTurnPlan | nu
   };
 };
 
-/** §12: баланс никогда не уходит ниже нуля. */
-const applyDelta = (balance: number, delta: number): number => Math.max(0, balance + delta);
+/**
+ * §12: баланс никогда не уходит ниже нуля. Экран итогов показывает им
+ * «стало» до «Дальше» — тем же расчётом, что `applyTurnResult` потом применит.
+ */
+export const balanceAfterDelta = (balance: number, delta: number): number =>
+  Math.max(0, balance + delta);
+
+/**
+ * §8: что нужно правилам, чтобы посчитать итог хода. Одна функция на store и
+ * на экран итогов: превью исправления (правила 1.24) обязано считать от того
+ * же входа, что и само исправление (ARCHITECTURE §9.3).
+ */
+export const turnContext = (game: Game, turn: Turn): TurnContext => ({
+  gameMode: game.gameMode,
+  isFinalRound: isFinalRound(turn.round),
+  // Баланс не меняется в течение хода, поэтому «на начало хода» — это он и есть.
+  explainingBalanceAtStart: game.teamStates[turn.explainingTeam].balance,
+});
 
 const withTurn = (
   rounds: readonly Round[],
@@ -220,7 +238,7 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
       ...game.teamStates,
       [turn.explainingTeam]: {
         ...explaining,
-        balance: applyDelta(explaining.balance, turn.pointsExplaining),
+        balance: balanceAfterDelta(explaining.balance, turn.pointsExplaining),
         bombHitsSuffered: explaining.bombHitsSuffered + turn.hitBombWords.length,
         failedWords: isFailed
           ? [...explaining.failedWords, turn.targetWord]
@@ -230,7 +248,7 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
       },
       [turn.miningTeam]: {
         ...mining,
-        balance: applyDelta(mining.balance, turn.pointsMining),
+        balance: balanceAfterDelta(mining.balance, turn.pointsMining),
       },
     },
   };

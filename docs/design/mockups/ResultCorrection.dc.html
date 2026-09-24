@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Исправление итога</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',sans-serif;background:#FFF6E4;color:#35281D}
+a{color:#35281D;text-decoration:none}a:hover{color:#1F1710}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #FFDDD3;">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFDDD3; display: flex; flex-direction: column; padding: 24px; gap: 16px;">
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 24px;">
+    <svg width="140" height="140" viewBox="0 0 64 64" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 27 L13 8 L27 19"></path><path d="M47 27 L51 8 L37 19"></path><circle cx="32" cy="37" r="18" fill="#FFF6E4"></circle><circle cx="25" cy="34" r="3.5" fill="#FFFFFF"></circle><circle cx="25" cy="34" r="1.6" fill="#35281D"></circle><circle cx="39" cy="34" r="3.5" fill="#FFFFFF"></circle><circle cx="39" cy="34" r="1.6" fill="#35281D"></circle><ellipse cx="32" cy="45" rx="3" ry="4" fill="#35281D"></ellipse><path d="M8 30 L14 33"></path><path d="M56 30 L50 33"></path><path d="M6 12 L10 16" stroke="#E8503A"></path><path d="M58 12 L54 16" stroke="#E8503A"></path><path d="M12 4 L14 9" stroke="#E8503A"></path><path d="M52 4 L50 9" stroke="#E8503A"></path></svg>
+    <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 42px; color: #C9432F; transform: rotate(-2deg);">БАБАХ!</div>
+  </div>
+</div>
+  <div style="position: absolute; inset: 0; background: rgba(53, 40, 29, 0.4); display: flex; align-items: center; justify-content: center; padding: 24px;">
+    <div style="position: relative; width: 100%; box-sizing: border-box; background: #FFF1D0; border: 3px solid #35281D; border-radius: 22px; box-shadow: 4px 4px 0 #35281D; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; transform: rotate(-1deg);">
+      <a href="Result.dc.html" style="position: absolute; top: 12px; right: 12px; width: 44px; height: 44px;"><div style="position: absolute; inset: 0; transform: translate(3px, 3px); border-radius: 16px; background: #35281D;"></div><div style="position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #35281D; border-radius: 16px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5 L17.5 17.5"></path><path d="M17.5 6.5 L6.5 17.5"></path></svg></div></a>
+      <div style="display: flex; flex-direction: column; gap: 4px; padding-right: 48px;">
+        <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 20px; line-height: 26px;">Что было на самом деле?</div>
+        <div style="font-size: 13px; font-weight: 600; color: #6F5B4A; line-height: 18px;">Очки пересчитаются по правилам — вписать число нельзя.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">ЧЕМ КОНЧИЛОСЬ</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; min-height: 48px; box-sizing: border-box; padding: 10px 16px; background: #FFC532; border: 2px solid #35281D; border-radius: 16px; font-size: 15px; font-weight: 800;">Угадали<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E7D3A" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 12.5 L9.5 18 L20 6.5"></path></svg></div>
+        <div style="display: flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 10px 16px; background: #FFFFFF; border: 2px solid #35281D; border-radius: 16px; font-size: 15px; font-weight: 800;">Время вышло</div>
+        <div style="display: flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 10px 16px; background: #FFFFFF; border: 2px solid #35281D; border-radius: 16px; font-size: 15px; font-weight: 800;">Подрыв</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">НА КАКОЙ МИНЕ · если выбран «Подрыв»</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 16px; background: #FFDDD3; border: 2px solid #35281D; border-radius: 999px; font-size: 15px; font-weight: 800; color: #C9432F;">№1 пляж</div>
+          <div style="display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 16px; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; font-size: 15px; font-weight: 800; color: #B49A7F; text-decoration: line-through;">№2 песок</div>
+          <div style="display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 16px; background: #FFFFFF; border: 2px solid #35281D; border-radius: 999px; font-size: 15px; font-weight: 800;">№3 волна</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; background: #FFFFFF; border: 2px solid #35281D; border-radius: 16px;">
+        <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">СТАНЕТ</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;"><div style="font-size: 17px; font-weight: 800;">Грозные Киты</div><div style="display: flex; align-items: center; gap: 10px;"><div style="padding: 2px 12px; background: #DDF3D9; border: 1.5px solid #35281D; border-radius: 999px; font-size: 15px; font-weight: 800; color: #2E7D3A;">+1</div><div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 20px;">7</div></div></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;"><div style="font-size: 17px; font-weight: 800;">Хитрые Совы</div><div style="display: flex; align-items: center; gap: 10px;"><div style="font-size: 15px; font-weight: 800; color: #6F5B4A;">±0</div><div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 20px;">1</div></div></div>
+      </div>
+      <div style="position: relative;">
+        <div style="position: absolute; inset: 0; transform: translate(4px, 4px); border-radius: 20px; background: #35281D;"></div>
+        <a href="ResultCorrected.dc.html" style="position: relative; display: flex; align-items: center; justify-content: center; height: 56px; box-sizing: border-box; background: #FFC532; border: 2px solid #35281D; border-radius: 20px; font-size: 17px; font-weight: 800;">Исправить итог</a>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

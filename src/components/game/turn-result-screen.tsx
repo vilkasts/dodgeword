@@ -1,25 +1,15 @@
 import type { FC } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { ScoreRow } from '@/components/game/score-row';
+import type { ScoreRowData } from '@/components/game/score-row';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { MascotCat } from '@/components/ui/mascot-cat';
 import type { CatEmotion } from '@/components/ui/mascot-cat-shapes';
 import { Screen } from '@/components/ui/screen';
 import type { ScreenTone } from '@/components/ui/screen';
-
-/** Строка счёта одной команды: кто, что с ней случилось и сколько теперь. */
-export type TurnResultRow = {
-  teamName: string;
-  /** Короткая подпись под названием: «слово не засчитано, увы». */
-  note: string;
-  /** Изменение баланса за ход — уже посчитанное правилами (§8). */
-  delta: number;
-  /** «±0» / «+1» — готовая подпись: знак и ноль зависят от языка. */
-  deltaLabel: string;
-  balance: number;
-  testID: string;
-};
 
 /**
  * Тон исхода (§8): подрыв и истёкшее время — опасность (томатный — цвет мин
@@ -37,7 +27,12 @@ type TurnResultScreenProps = {
   headline: string;
   /** Строка-приговор: кто и на чём подорвался или какое слово взяли. */
   verdict: string;
-  rows: readonly TurnResultRow[];
+  rows: readonly ScoreRowData[];
+  /** Правила 1.24: чип «исправлено» у возгласа; null — итог не правили. */
+  correctedTag: string | null;
+  /** Подпись ссылки исправления: «Судья ошибся? Исправить» / «Исправить ещё раз». */
+  correctLabel: string;
+  onCorrect: () => void;
   nextLabel: string;
   onNext: () => void;
 };
@@ -62,7 +57,9 @@ const headlineColorByTone: Record<TurnResultTone, string> = {
  *
  * У исхода есть цвет, и он тот же, что у мин и таймеров: томатный — подрыв
  * и истёкшее время, зелёный — взятое слово. Два томатных исхода различает
- * кот и реквизит, а не оттенок.
+ * кот и реквизит, а не оттенок. Исправленный итог (правила 1.24) рисуется
+ * тоном **нового** исхода — меняются только цвета и данные, трансформации
+ * те же, поэтому перекраска живого экрана безопасна.
  */
 export const TurnResultScreen: FC<TurnResultScreenProps> = ({
   tone,
@@ -70,6 +67,9 @@ export const TurnResultScreen: FC<TurnResultScreenProps> = ({
   headline,
   verdict,
   rows,
+  correctedTag,
+  correctLabel,
+  onCorrect,
   nextLabel,
   onNext,
 }) => (
@@ -78,15 +78,23 @@ export const TurnResultScreen: FC<TurnResultScreenProps> = ({
       <View className="items-center gap-2.5 pt-6">
         <MascotCat emotion={catEmotion} size={CAT_SIZE} />
 
-        {/* Наклон постоянный: класс трансформации у смонтированного узла
-            менять нельзя, а этот возглас живёт до конца экрана. Цвет —
-            другое дело, его NativeWind переключает безопасно. */}
-        <Text
-          className={`-rotate-2 font-display text-display-lg ${headlineColorByTone[tone]}`}
-          testID="result.headline"
-        >
-          {headline}
-        </Text>
+        <View className="flex-row items-center gap-3">
+          {/* Наклон постоянный, а тон с правилами 1.24 может смениться у живого
+              экрана (исправление итога). Строка className с `-rotate-2`
+              тогда тоже меняется, поэтому возглас пересоздаётся ключом по тону,
+              а не перекрашивается на месте (CLAUDE.md, nativewind#1536). */}
+          <Text
+            className={`-rotate-2 font-display text-display-lg ${headlineColorByTone[tone]}`}
+            key={tone}
+            testID="result.headline"
+          >
+            {headline}
+          </Text>
+
+          {correctedTag !== null && (
+            <Chip label={correctedTag} testID="result.corrected-tag" variant="dark" />
+          )}
+        </View>
 
         <Card testID="result.verdict-card">
           <Text
@@ -104,46 +112,22 @@ export const TurnResultScreen: FC<TurnResultScreenProps> = ({
             <View className="gap-3.5" key={row.testID}>
               {/* Разделитель между строками — персиковый волосок, как в макете. */}
               {index > 0 && <View className="h-0.5 bg-peach" />}
-
-              <View className="flex-row items-center justify-between gap-3">
-                <View className="flex-1 gap-0.5">
-                  <Text className="font-body-extrabold text-body-lg text-ink">{row.teamName}</Text>
-                  <Text className="font-body text-body-sm text-cocoa">{row.note}</Text>
-                </View>
-
-                <View className="flex-row items-center gap-2.5">
-                  {row.delta === 0 ? (
-                    <Text className="font-body-extrabold text-body-md text-cocoa">
-                      {row.deltaLabel}
-                    </Text>
-                  ) : (
-                    <View
-                      className={`rounded-full border-1.5 border-ink px-3 py-0.5 ${
-                        row.delta > 0 ? 'bg-leaf-bg' : 'bg-blast'
-                      }`}
-                    >
-                      <Text
-                        className={`font-body-extrabold text-body-md ${
-                          row.delta > 0 ? 'text-leaf-deep' : 'text-tomato-deep'
-                        }`}
-                      >
-                        {row.deltaLabel}
-                      </Text>
-                    </View>
-                  )}
-
-                  <Text
-                    className="font-display text-display-sm text-ink"
-                    testID={`${row.testID}-balance`}
-                  >
-                    {row.balance}
-                  </Text>
-                </View>
-              </View>
+              <ScoreRow {...row} />
             </View>
           ))}
         </View>
       </Card>
+
+      {/* Тихая ссылка, а не кнопка: нужна редко и не должна спорить с «Дальше».
+          Вертикальные поля добирают касание до 44. */}
+      <Pressable
+        accessibilityRole="button"
+        className="items-center py-3"
+        testID="result.btn-correct"
+        onPress={onCorrect}
+      >
+        <Text className="font-body-bold text-body-md text-cocoa underline">{correctLabel}</Text>
+      </Pressable>
 
       <View className="flex-1" />
 

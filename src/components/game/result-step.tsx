@@ -1,106 +1,130 @@
+import { useState } from 'react';
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { turnResultCopy } from '@/components/game/turn-result-copy';
+import { ResultCorrectionLayer } from '@/components/game/result-correction-layer';
+import type { ScoreRowData } from '@/components/game/score-row';
+import { deltaLabel, turnResultCopy } from '@/components/game/turn-result-copy';
 import { TurnResultScreen } from '@/components/game/turn-result-screen';
-import type { TurnResultRow } from '@/components/game/turn-result-screen';
-import { playerDisplayName, teamDisplayName } from '@/game';
-import type { Player, Team, Tempo, TurnOutcome } from '@/game';
+import { balanceAfterDelta, playerDisplayName, teamDisplayName } from '@/game';
+import type {
+  CorrectionError,
+  FinishedTurn,
+  Player,
+  ResultCorrection,
+  Team,
+  TurnContext,
+} from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type ResultStepProps = {
-  /** Чем кончился ход (§8): от него тон экрана, кот и все четыре подписи. */
-  outcome: TurnOutcome;
+  /** Ход на итогах: исход, подрывы и начисления §8 — от него тон, кот и подписи. */
+  turn: FinishedTurn;
+  /** Вход правил для превью исправления — тот же, что у store. */
+  context: TurnContext;
   explainingTeam: Team;
   miningTeam: Team;
   explainer: Player | null;
-  /** Темп хода: в приговоре он объясняет, почему слово стоило столько. */
-  tempo: Tempo;
-  targetWord: string;
-  /** §8: начисления уже посчитаны правилами — экран их только показывает. */
-  pointsExplaining: number;
-  pointsMining: number;
+  /** Балансы на начало хода: к ним «Дальше» прибавит начисления. */
   explainingBalance: number;
   miningBalance: number;
-  /** Мина, на которой подорвались: в `EASY` — последняя из сработавших. */
-  hitBombWord: string | null;
   /** Название команды, объясняющей в следующем ходу; null — ход был последним. */
   nextTeamName: string | null;
   onNext: () => void;
+  /** Правила 1.24: исправить итог; null — исправлено, иначе причина отказа. */
+  onCorrect: (correction: ResultCorrection) => CorrectionError | null;
 };
 
 /**
- * Состояние `RESULT` автомата §15 (§6 экран 4, SCORE-01…05).
+ * Состояние `RESULT` автомата §15 (§6 экран 4, SCORE-01…12).
  *
- * Числа приходят готовыми: §8 посчитан в `src/game` ещё в момент события, и
- * пересчитывать их здесь значило бы завести второй источник истины. Шаг
- * только раскладывает их по строкам и спрашивает у исхода его тон и тексты.
+ * Числа приходят готовыми: §8 посчитан в `src/game`, и пересчитывать их здесь
+ * значило бы завести второй источник истины. Шаг раскладывает их по строкам,
+ * спрашивает у исхода тон и тексты и открывает окно исправления. Исправленный
+ * ход приходит из store новым `turn` — экран перерисовывается сам.
  */
 export const ResultStep: FC<ResultStepProps> = ({
-  outcome,
+  turn,
+  context,
   explainingTeam,
   miningTeam,
   explainer,
-  tempo,
-  targetWord,
-  pointsExplaining,
-  pointsMining,
   explainingBalance,
   miningBalance,
-  hitBombWord,
   nextTeamName,
   onNext,
+  onCorrect,
 }) => {
   const { t } = useTranslation('result');
   const { t: tExplainer } = useTranslation('explainer');
   const teamNames = useTeamNameLists();
+  const [isCorrecting, setCorrecting] = useState(false);
+
+  const explainingName = teamDisplayName(teamNames, explainingTeam);
+  const miningName = teamDisplayName(teamNames, miningTeam);
 
   const copy = turnResultCopy(
     {
-      outcome,
+      outcome: turn.outcome,
       explainerName:
         explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer),
-      hitBombWord,
-      targetWord,
-      tempoName: tExplainer(`tempo.options.${tempo}`),
-      pointsExplaining,
-      pointsMining,
+      // §8: в EASY подрывов могло быть несколько — называем последний.
+      hitBombWord: turn.hitBombWords[turn.hitBombWords.length - 1] ?? null,
+      targetWord: turn.targetWord,
+      tempoName: tExplainer(`tempo.options.${turn.tempo}`),
+      pointsExplaining: turn.pointsExplaining,
+      pointsMining: turn.pointsMining,
     },
     t,
   );
 
-  /** «+1» и «±0» — знак и ноль пишутся по-разному в разных языках, поэтому из локали. */
-  const deltaLabel = (delta: number): string =>
-    delta === 0 ? t('deltaZero') : t('delta', { delta: delta > 0 ? `+${delta}` : String(delta) });
-
-  const rows: readonly TurnResultRow[] = [
+  // Баланс «стало» — тем же расчётом, что применит «Дальше» (§12: не ниже нуля).
+  const rows: readonly ScoreRowData[] = [
     {
-      teamName: teamDisplayName(teamNames, explainingTeam),
+      teamName: explainingName,
       note: copy.explainingNote,
-      delta: pointsExplaining,
-      deltaLabel: deltaLabel(pointsExplaining),
-      balance: explainingBalance,
+      delta: turn.pointsExplaining,
+      deltaLabel: deltaLabel(turn.pointsExplaining, t),
+      balance: balanceAfterDelta(explainingBalance, turn.pointsExplaining),
       testID: 'result.score-explaining',
     },
     {
-      teamName: teamDisplayName(teamNames, miningTeam),
+      teamName: miningName,
       note: copy.miningNote,
-      delta: pointsMining,
-      deltaLabel: deltaLabel(pointsMining),
-      balance: miningBalance,
+      delta: turn.pointsMining,
+      deltaLabel: deltaLabel(turn.pointsMining, t),
+      balance: balanceAfterDelta(miningBalance, turn.pointsMining),
       testID: 'result.score-mining',
     },
   ];
 
   return (
-    <TurnResultScreen
-      catEmotion={copy.catEmotion}
-      headline={copy.headline}
-      nextLabel={nextTeamName === null ? t('nextFinal') : t('next', { team: nextTeamName })}
-      rows={rows}
-      tone={copy.tone}
-      verdict={copy.verdict}
-      onNext={onNext}
-    />
+    <>
+      <TurnResultScreen
+        catEmotion={copy.catEmotion}
+        correctLabel={turn.isCorrected ? t('correct.linkAgain') : t('correct.link')}
+        correctedTag={turn.isCorrected ? t('correct.tag') : null}
+        headline={copy.headline}
+        nextLabel={nextTeamName === null ? t('nextFinal') : t('next', { team: nextTeamName })}
+        rows={rows}
+        tone={copy.tone}
+        verdict={copy.verdict}
+        onCorrect={() => setCorrecting(true)}
+        onNext={onNext}
+      />
+
+      {isCorrecting && (
+        <ResultCorrectionLayer
+          context={context}
+          explainingBalance={explainingBalance}
+          explainingTeamName={explainingName}
+          miningBalance={miningBalance}
+          miningTeamName={miningName}
+          turn={turn}
+          onApply={onCorrect}
+          onClose={() => setCorrecting(false)}
+        />
+      )}
+    </>
   );
 };

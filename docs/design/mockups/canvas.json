@@ -151,6 +151,22 @@
       "w": 390,
       "x": 3290,
       "y": 964
+    },
+    "ResultCorrection.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Итог: исправление (правила 1.24)",
+      "w": 390,
+      "x": 3760,
+      "y": 964
+    },
+    "ResultCorrected.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Итог исправлен",
+      "w": 390,
+      "x": 4230,
+      "y": 964
     }
   },
   "createdOnFiles": {
@@ -172,7 +188,7 @@
     "title": {
       "kind": "title1",
       "maxW": 2740,
-      "text": "Dodgeword — светлая тёплая тема, «наклейки» и коты · флоу по SCENARIOS.md (правила 1.23)",
+      "text": "Dodgeword — светлая тёплая тема, «наклейки» и коты · флоу по SCENARIOS.md (правила 1.24)",
       "w": 240,
       "x": 0,
       "y": -300
@@ -192,6 +208,8 @@
     "QuitDialog.dc.html",
     "Pause.dc.html",
     "Result.dc.html",
+    "ResultCorrection.dc.html",
+    "ResultCorrected.dc.html",
     "Final.dc.html",
     "Blitz.dc.html",
     "GameEnd.dc.html",

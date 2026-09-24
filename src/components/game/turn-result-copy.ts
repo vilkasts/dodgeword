@@ -30,6 +30,10 @@ export type TurnResultCopy = {
   miningNote: string;
 };
 
+/** «+1» и «±0» — знак и ноль пишутся по-разному в разных языках, поэтому из локали. */
+export const deltaLabel = (delta: number, t: TFunction<'result'>): string =>
+  delta === 0 ? t('deltaZero') : t('delta', { delta: delta > 0 ? `+${delta}` : String(delta) });
+
 /**
  * Тексты и тон исхода (§6 экран 4, SCORE-01…05).
  *

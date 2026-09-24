@@ -18,7 +18,7 @@ import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
  * 1.23): отметки сдвинутся при возобновлении, и ночь не съест таймер.
  */
 
-const SESSION_VERSION = 8;
+const SESSION_VERSION = 9;
 
 const TEAM_IDS: readonly TeamId[] = ['FIRST', 'SECOND'];
 const GAME_MODES: readonly GameMode[] = ['EASY', 'NORMAL', 'HARDCORE'];

@@ -11,6 +11,7 @@ import {
   applyTurnResult,
   assertNoViolations,
   checkoutShopCart,
+  correctTurnResult,
   checkGame,
   collectBombWords,
   createPrankDecks,
@@ -42,16 +43,19 @@ import {
   spinTeamIdentity,
   startTurn,
   timeoutTurn,
+  turnContext,
   wordPackById,
   wordPacksFor,
 } from '@/game';
 import type {
   ByTeam,
+  CorrectionError,
   Game,
   GameMode,
   NextTurnPlan,
   Player,
   PurchaseError,
+  ResultCorrection,
   Session,
   ShopCart,
   TeamId,
@@ -60,7 +64,6 @@ import type {
   TeamNameLists,
   Tempo,
   Turn,
-  TurnContext,
   TurnInState,
   WordDifficulty,
 } from '@/game';
@@ -288,6 +291,11 @@ export type GameStore = {
   hitBomb: (bombWord: string) => void;
   guessed: () => void;
   timedOut: () => void;
+  /**
+   * §6 экран 4, правила 1.24: судьи исправили итог — ход пересчитан по §8 и
+   * остаётся на итогах. null — исправлено, иначе причина, и ход не тронут.
+   */
+  correctResult: (correction: ResultCorrection) => CorrectionError | null;
   /** §6 экран 4: «Следующий ход» — начисления доходят до балансов. */
   nextTurn: () => Promise<NextStep>;
   /** §10 п.1: отстающая команда выбрала, кто объясняет в финале первым. */
@@ -700,7 +708,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
         return {
           session,
-          turn: finishIfExpired(turn, contextFor(session, game, turn), now()).turn,
+          turn: finishIfExpired(turn, turnContext(game, turn), now()).turn,
         };
       }),
 
@@ -790,18 +798,39 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     hitBomb: (bombWord) =>
       patchRunningTurn(
-        (turn, session, game) => hitBombWord(turn, bombWord, contextFor(session, game, turn)).turn,
+        (turn, session, game) => hitBombWord(turn, bombWord, turnContext(game, turn)).turn,
       ),
 
     guessed: () =>
-      patchRunningTurn(
-        (turn, session, game) => guessWord(turn, contextFor(session, game, turn)).turn,
-      ),
+      patchRunningTurn((turn, session, game) => guessWord(turn, turnContext(game, turn)).turn),
 
     timedOut: () =>
-      patchRunningTurn(
-        (turn, session, game) => timeoutTurn(turn, contextFor(session, game, turn)).turn,
-      ),
+      patchRunningTurn((turn, session, game) => timeoutTurn(turn, turnContext(game, turn)).turn),
+
+    correctResult: (correction) => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentTurn ?? null;
+
+      // Исправляется только ход на итогах, и не на паузе (§12).
+      if (
+        session === null ||
+        game === null ||
+        turn === null ||
+        turn.state !== 'RESULT' ||
+        game.pausedAt !== null
+      ) {
+        return 'NOT_ALLOWED';
+      }
+
+      const corrected = correctTurnResult(turn, correction, turnContext(game, turn));
+
+      if (!corrected.isAllowed) return corrected.error;
+
+      commit({ ...session, game: { ...game, currentTurn: corrected.turn } });
+
+      return null;
+    },
 
     nextTurn: async () => {
       const { session } = get();
@@ -864,13 +893,6 @@ export type NextStep =
   | 'PACK_EXHAUSTED'
   /** Действие неприменимо (двойное нажатие, партии нет): экрану показывать нечего. */
   | 'SKIPPED';
-
-const contextFor = (session: Session, game: Game, turn: Turn): TurnContext => ({
-  gameMode: session.gameMode,
-  isFinalRound: isFinalRound(turn.round),
-  // Баланс не меняется в течение хода, поэтому «на начало хода» — это он и есть.
-  explainingBalanceAtStart: game.teamStates[turn.explainingTeam].balance,
-});
 
 /** §10 п.4: в финале команда получает слово, на котором раньше провалилась. */
 const revengeFor = (game: Game, plan: NextTurnPlan): string | null =>

@@ -23,6 +23,7 @@ import {
   activeBombWords,
   roundUnlock,
   teamDisplayName,
+  turnContext,
   turnDeadlineAt,
 } from '@/game';
 import type { Turn } from '@/game';
@@ -63,6 +64,7 @@ const GameScreen = () => {
   const hitBomb = useGameStore((state) => state.hitBomb);
   const timedOut = useGameStore((state) => state.timedOut);
   const nextTurn = useGameStore((state) => state.nextTurn);
+  const correctResult = useGameStore((state) => state.correctResult);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
   const discardGame = useGameStore((state) => state.discardGame);
@@ -325,21 +327,17 @@ const GameScreen = () => {
     return (
       <>
         <ResultStep
+          context={turnContext(game, turn)}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingBalance={game.teamStates[turn.explainingTeam].balance}
           explainingTeam={explaining}
-          // §8: в EASY подрывов могло быть несколько — называем последний.
-          hitBombWord={turn.hitBombWords[turn.hitBombWords.length - 1] ?? null}
           nextTeamName={
             plan === null ? null : teamDisplayName(teamNames, session.teams[plan.explainingTeam])
           }
-          outcome={turn.outcome}
-          pointsExplaining={turn.pointsExplaining}
-          pointsMining={turn.pointsMining}
-          targetWord={turn.targetWord}
-          tempo={turn.tempo}
           miningBalance={game.teamStates[turn.miningTeam].balance}
           miningTeam={session.teams[turn.miningTeam]}
+          turn={turn}
+          onCorrect={correctResult}
           onNext={() => void goNext()}
         />
         {isPackExhausted && (

@@ -12,6 +12,22 @@
  * нет и после раскрытия; MINE-03 и RESUME-03 — истечение уводит ход в
  * HANDOVER_TO_EXPLAINER с уже введёнными минами, а в NORMAL состояние не
  * меняется, сколько бы ни прошло времени.
+ *
+ * Исправление итога (правила 1.24) сверено одноразовым скриптом с
+ * `applyTurnResult` поверх — 27 проверок:
+ *   SCORE-08  NORMAL FAST, подрыв «море» → угадали: Киты +2, Совы 0;
+ *             после «Дальше» 6 : 2, слово не в провалах, подрывов 0
+ *   SCORE-09  финал «Молния», угадали +6 → подрыв на №3: 0 / +1, итог 3 : 6,
+ *             слово в провалах, подрывов 1; снятая №2, две мины и подрыв
+ *             без мины (NO_MINE_CHOSEN) отклонены
+ *   SCORE-10  время вышло → угадали: +1
+ *   SCORE-11  EASY, Киты 3, подрывы «пляж»+«вода», угадали (−1 / +2):
+ *             снять «вода» → 0 / +1; добавить «песок» → −2 / +3, итог 1 : 3;
+ *             три подрыва от баланса 1 → 0 / +3 (штраф обрезан нулём);
+ *             подрыв как исход и повтор мины в EASY отклонены
+ *   SCORE-12  тот же итог — UNCHANGED (подрывы EASY без учёта порядка),
+ *             другая мина — изменение; исправить и вернуть назад — числа
+ *             прежние, `isCorrected` остаётся
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
@@ -19,7 +35,15 @@ import { buyDisarm } from './shop';
 import { scoreBombHit, scoreTurnEnd } from './scoring';
 import type { TurnScore } from './scoring';
 import type { PurchaseError, SimplePurchase } from './shop';
-import type { GameMode, Tempo, Turn, TurnInState, TurnOutcome } from './types';
+import type {
+  FinishedTurn,
+  GameMode,
+  ResultCorrection,
+  Tempo,
+  Turn,
+  TurnInState,
+  TurnOutcome,
+} from './types';
 
 /** Состояния, из которых ведёт простой переход «дальше» (§15). */
 type AdvanceableState =
@@ -316,24 +340,46 @@ export const startTurn = (
   hitBombWords: [],
 });
 
-/** Собирает итог хода: подрывы EASY плюс начисление за завершающее событие. */
-const finishTurn = (
-  turn: TurnInState<'RUNNING'>,
+/**
+ * §8: начисление за весь ход — подрывы EASY плюс завершающее событие.
+ * Одна функция на завершение хода и на исправление итога (правила 1.24):
+ * исправленный ход обязан считаться так, будто он так и кончился.
+ */
+const scoreWholeTurn = (
   outcome: TurnOutcome,
+  hits: number,
+  tempo: Tempo,
   { gameMode, isFinalRound, explainingBalanceAtStart }: TurnContext,
-): TurnEvent => {
-  const endScore = scoreTurnEnd({ gameMode, outcome, tempo: turn.tempo, isFinalRound });
+): { total: TurnScore; endScore: TurnScore } => {
+  const endScore = scoreTurnEnd({ gameMode, outcome, tempo, isFinalRound });
 
   // Подрывы начисляются отдельно только в EASY: в остальных режимах подрыв
   // и есть завершающее событие, его уже посчитал scoreTurnEnd (§8).
   const hitsScore = GameConfig.modes[gameMode].bombEndsTurn
     ? NO_SCORE
-    : easyHitsScore(turn.hitBombWords.length, explainingBalanceAtStart);
+    : easyHitsScore(hits, explainingBalanceAtStart);
 
-  const total: TurnScore = {
-    explainingDelta: hitsScore.explainingDelta + endScore.explainingDelta,
-    miningDelta: hitsScore.miningDelta + endScore.miningDelta,
+  return {
+    total: {
+      explainingDelta: hitsScore.explainingDelta + endScore.explainingDelta,
+      miningDelta: hitsScore.miningDelta + endScore.miningDelta,
+    },
+    endScore,
   };
+};
+
+/** Собирает итог хода: подрывы EASY плюс начисление за завершающее событие. */
+const finishTurn = (
+  turn: TurnInState<'RUNNING'>,
+  outcome: TurnOutcome,
+  context: TurnContext,
+): TurnEvent => {
+  const { total, endScore } = scoreWholeTurn(
+    outcome,
+    turn.hitBombWords.length,
+    turn.tempo,
+    context,
+  );
 
   return {
     turn: {
@@ -342,6 +388,7 @@ const finishTurn = (
       outcome,
       pointsExplaining: total.explainingDelta,
       pointsMining: total.miningDelta,
+      isCorrected: false,
     },
     score: endScore,
   };
@@ -401,4 +448,160 @@ export const finishIfExpired = (
   if (!isExpired(turn, context.gameMode, now)) return { turn, score: NO_SCORE };
 
   return finishTurn(turn, 'TIMEOUT', context);
+};
+
+// ─── Исправление итога (§6 экран 4, правила 1.24) ────────────────────────
+
+/** Почему исправление не принимается: порядок причин — порядок подписей кнопки. */
+export type CorrectionError = 'NOT_ALLOWED' | 'NO_MINE_CHOSEN' | 'UNCHANGED';
+
+export type CorrectionResult =
+  { isAllowed: true; turn: FinishedTurn } | { isAllowed: false; error: CorrectionError };
+
+const ENDINGS: readonly TurnOutcome[] = ['GUESSED', 'TIMEOUT'];
+
+/**
+ * Какими исходами ход может кончиться в этом режиме — в том же порядке, что в
+ * окне. Подрыв — только где он завершает ход и только если есть живая мина:
+ * иначе кнопка вечно просила бы «Выберите мину» из пустого списка.
+ */
+export const correctionOutcomes = (
+  turn: FinishedTurn,
+  gameMode: GameMode,
+): readonly TurnOutcome[] => {
+  const hasLiveMine = activeBombWords(turn.bombWords, turn.disarmedBombIndex).length > 0;
+
+  return GameConfig.modes[gameMode].bombEndsTurn && hasLiveMine
+    ? [...ENDINGS, 'BOMB_HIT']
+    : ENDINGS;
+};
+
+/**
+ * Выбор исхода в окне. В NORMAL/HARDCORE подрывы принадлежат исходу: уходя
+ * с подрыва, мина сбрасывается, а возвращаясь к нему — вспоминается прежняя
+ * из итога хода. В EASY подрывы — отдельный выбор, исход их не трогает.
+ */
+export const chooseCorrectionOutcome = (
+  turn: FinishedTurn,
+  correction: ResultCorrection,
+  outcome: TurnOutcome,
+  gameMode: GameMode,
+): ResultCorrection => {
+  if (!GameConfig.modes[gameMode].bombEndsTurn) return { ...correction, outcome };
+
+  const hitBombWords =
+    outcome === 'BOMB_HIT' && turn.outcome === 'BOMB_HIT' ? turn.hitBombWords : [];
+
+  return { outcome, hitBombWords };
+};
+
+/** Как в окне выбираются мины: одна для подрыва, любые в EASY или никак. */
+export type CorrectionMinePick = 'SINGLE' | 'MULTIPLE' | 'NONE';
+
+export const correctionMinePick = (
+  turn: FinishedTurn,
+  correction: ResultCorrection,
+  gameMode: GameMode,
+): CorrectionMinePick => {
+  if (activeBombWords(turn.bombWords, turn.disarmedBombIndex).length === 0) return 'NONE';
+  if (!GameConfig.modes[gameMode].bombEndsTurn) return 'MULTIPLE';
+
+  return correction.outcome === 'BOMB_HIT' ? 'SINGLE' : 'NONE';
+};
+
+/**
+ * Касание мины в окне: в NORMAL/HARDCORE выбирается одна (ход кончается
+ * первым подрывом), в EASY каждая отмечается и снимается независимо.
+ */
+export const toggleCorrectionMine = (
+  correction: ResultCorrection,
+  bombWord: string,
+  gameMode: GameMode,
+): ResultCorrection => {
+  if (GameConfig.modes[gameMode].bombEndsTurn) {
+    return { ...correction, hitBombWords: [bombWord] };
+  }
+
+  const isHit = correction.hitBombWords.includes(bombWord);
+
+  return {
+    ...correction,
+    hitBombWords: isHit
+      ? correction.hitBombWords.filter((word) => word !== bombWord)
+      : [...correction.hitBombWords, bombWord],
+  };
+};
+
+/** С чего окно исправления начинается: нынешний итог хода. */
+export const currentCorrection = (turn: FinishedTurn): ResultCorrection => ({
+  outcome: turn.outcome,
+  hitBombWords: turn.hitBombWords,
+});
+
+const isSameSet = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length && left.every((word) => right.includes(word));
+
+/**
+ * §12: исправленный итог подчиняется тем же правилам, что и настоящий —
+ * одно завершающее событие, в NORMAL/HARDCORE подрыв ровно на одной мине,
+ * в EASY каждая живая мина не больше раза, снятая не срабатывает.
+ */
+export const correctionError = (
+  turn: FinishedTurn,
+  correction: ResultCorrection,
+  gameMode: GameMode,
+): CorrectionError | null => {
+  const { outcome, hitBombWords } = correction;
+  const liveMines = activeBombWords(turn.bombWords, turn.disarmedBombIndex);
+  const hasUnknownHit = hitBombWords.some((word) => !liveMines.includes(word));
+  const hasRepeatedHit = new Set(hitBombWords).size !== hitBombWords.length;
+
+  if (!correctionOutcomes(turn, gameMode).includes(outcome) || hasUnknownHit || hasRepeatedHit) {
+    return 'NOT_ALLOWED';
+  }
+
+  if (GameConfig.modes[gameMode].bombEndsTurn) {
+    const expectedHits = outcome === 'BOMB_HIT' ? 1 : 0;
+
+    if (outcome === 'BOMB_HIT' && hitBombWords.length === 0) return 'NO_MINE_CHOSEN';
+    if (hitBombWords.length !== expectedHits) return 'NOT_ALLOWED';
+  }
+
+  const isUnchanged = outcome === turn.outcome && isSameSet(hitBombWords, turn.hitBombWords);
+
+  return isUnchanged ? 'UNCHANGED' : null;
+};
+
+/**
+ * §6 экран 4, SCORE-08…12: ход собирается заново из исправленного исхода и
+ * подрывов, очки — по §8 той же функцией, что при завершении. Балансы не
+ * трогаются: к ним ход прибавит `applyTurnResult` по «Дальше».
+ */
+export const correctTurnResult = (
+  turn: FinishedTurn,
+  correction: ResultCorrection,
+  context: TurnContext,
+): CorrectionResult => {
+  const error = correctionError(turn, correction, context.gameMode);
+
+  if (error !== null) return { isAllowed: false, error };
+
+  const { total } = scoreWholeTurn(
+    correction.outcome,
+    correction.hitBombWords.length,
+    turn.tempo,
+    context,
+  );
+
+  return {
+    isAllowed: true,
+    turn: {
+      ...turn,
+      outcome: correction.outcome,
+      hitBombWords: correction.hitBombWords,
+      pointsExplaining: total.explainingDelta,
+      pointsMining: total.miningDelta,
+      isCorrected: true,
+    },
+  };
 };

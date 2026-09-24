@@ -18,6 +18,16 @@ export type Tempo = 'NORMAL' | 'FAST' | 'LIGHTNING';
 /** §6 экран 3: событие, завершающее ход (в EASY подрыв — промежуточный). */
 export type TurnOutcome = 'GUESSED' | 'BOMB_HIT' | 'TIMEOUT';
 
+/**
+ * §2, §6 экран 4 (правила 1.24): что судьи говорят об итоге хода.
+ * Исправляется исход и подрывы, а не очки — очки пересчитывает §8.
+ */
+export type ResultCorrection = {
+  outcome: TurnOutcome;
+  /** NORMAL/HARDCORE: ровно одна мина при BOMB_HIT, иначе ни одной; EASY — любые живые. */
+  hitBombWords: readonly string[];
+};
+
 // ─── Игроки и команды ────────────────────────────────────────────────────
 
 /**
@@ -228,6 +238,8 @@ export type Turn =
         /** Начисления §8, уже с множителями темпа и финала. */
         pointsExplaining: number;
         pointsMining: number;
+        /** Итог исправлен судьями (правила 1.24) — экран показывает чип «исправлено». */
+        isCorrected: boolean;
       });
 
 /** Список состояний выводится из Turn, чтобы они не разошлись (§15). */
