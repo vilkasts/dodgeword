@@ -106,8 +106,8 @@
         "note": "The explainer picks which mine to remove — by its number, without seeing the word. The price is on the button."
       },
       "FINAL": {
-        "title": "Rematch final",
-        "note": "Last round: the word is worth double, the trailing team gets a rematch word and decides who explains first."
+        "title": "The final",
+        "note": "The last and meanest round: no gestures, words and mines are worth double. The trailing team decides who explains first."
       }
     },
     "hardcoreIntro": {
