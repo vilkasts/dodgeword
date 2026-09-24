@@ -28,6 +28,22 @@
  *   SCORE-12  тот же итог — UNCHANGED (подрывы EASY без учёта порядка),
  *             другая мина — изменение; исправить и вернуть назад — числа
  *             прежние, `isCorrected` остаётся
+ *
+ * «Хардкор» (правила 1.25) сверен скриптом вместе с магазином, раскрытием и
+ * инвариантами — 30 проверок:
+ *   ROUND-05   HARDCORE: р1 [TEMPO], р2 [SHOP, DISARM], р3 [], р5 [FINAL];
+ *              NORMAL: р1 [], р2 [TEMPO], р3 [SHOP], р4 [DISARM]; темп в р1 —
+ *              только HARDCORE; ход р2 HARDCORE начинается магазином, NORMAL —
+ *              минами; пакость в р2 HARDCORE можно, в NORMAL — закрыто
+ *   EXPL-10    HARDCORE р1 — закрыто; р2 баланс 1 — не хватает; баланс 3 →
+ *              цена 2, остаток 1; NORMAL р4 — цена 1, р2 — закрыто
+ *   JUDGE-09…12  четыре неверных — ход идёт; отмена 4 → 3, при 0 — 0; пятый →
+ *              ANSWERS_OUT 0 : 0, инварианты молчат; в NORMAL событие — пустое
+ *   SCORE-13   Киты 4, Совы 2 → 4 : 2, слово в проваленных
+ *   SCORE-14   в окне HARDCORE четыре исхода, NORMAL — три; ANSWERS_OUT →
+ *              GUESSED +1 (отметки 5 остаются), обратно — 0 : 0
+ *   §12        6 неверных в HARDCORE, 1 в NORMAL, ANSWERS_OUT в NORMAL —
+ *              нарушения; темп FAST в р1 — нарушение только в NORMAL
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
@@ -60,6 +76,8 @@ export type CreateTurnInput = {
   targetWord: string;
   /** §10 п.4: слово-реванш финала. */
   isRevengeWord: boolean;
+  /** §5: с какого раунда магазин — свойство режима (правила 1.25). */
+  gameMode: GameMode;
 };
 
 /** Общие поля хода — выбираются явно, чтобы переходы не тащили лишнего. */
@@ -75,8 +93,8 @@ const turnCore = (turn: Turn): Omit<TurnInState<'SHOP'>, 'state'> => ({
 });
 
 /**
- * §5, §15: ход начинается с магазина, а до 3-го раунда магазина нет —
- * тогда сразу экран мин.
+ * §5, §15: ход начинается с магазина, а до раунда магазина (3-го, в HARDCORE
+ * 2-го) его нет — тогда сразу экран мин.
  */
 export const createTurn = ({
   round,
@@ -85,6 +103,7 @@ export const createTurn = ({
   explainer,
   targetWord,
   isRevengeWord,
+  gameMode,
 }: CreateTurnInput): Turn => {
   const core = {
     round,
@@ -97,7 +116,7 @@ export const createTurn = ({
     activePrank: null,
   };
 
-  if (round >= GameConfig.unlocksAtRound.shop) return { ...core, state: 'SHOP' };
+  if (round >= GameConfig.modes[gameMode].unlocksAtRound.shop) return { ...core, state: 'SHOP' };
 
   return { ...core, state: 'MINE_SETUP', revealedAt: null, bombWords: [] };
 };
@@ -213,8 +232,12 @@ export const isExpired = (turn: Turn, gameMode: GameMode, now: number): boolean 
  */
 export const TEMPO_ORDER: readonly Tempo[] = ['NORMAL', 'FAST', 'LIGHTNING'];
 
-/** §5: выбор темпа открывается со 2-го раунда; в 1-м он всегда NORMAL (EXPL-02). */
-export const canChooseTempo = (round: number): boolean => round >= GameConfig.unlocksAtRound.tempo;
+/**
+ * §5: выбор темпа открывается со 2-го раунда, в 1-м он всегда NORMAL (EXPL-02);
+ * в HARDCORE — с 1-го: темп бесплатный, очки для него не нужны (ROUND-05).
+ */
+export const canChooseTempo = (round: number, gameMode: GameMode): boolean =>
+  round >= GameConfig.modes[gameMode].unlocksAtRound.tempo;
 
 /**
  * §6: выбор темпа объясняющим. В раунде 1 выбора нет, поэтому попытка
@@ -223,8 +246,9 @@ export const canChooseTempo = (round: number): boolean => round >= GameConfig.un
 export const selectTempo = (
   turn: TurnInState<'EXPLAINER_SETUP'>,
   tempo: Tempo,
+  gameMode: GameMode,
 ): TurnInState<'EXPLAINER_SETUP'> => {
-  if (!canChooseTempo(turn.round)) return turn;
+  if (!canChooseTempo(turn.round, gameMode)) return turn;
 
   return { ...turn, tempo };
 };
@@ -256,10 +280,12 @@ export const disarmBombWord = (
   turn: TurnInState<'EXPLAINER_SETUP'>,
   balance: number,
   index: number,
+  gameMode: GameMode,
 ): DisarmResult => {
   const purchase = buyDisarm({
     balance,
     round: turn.round,
+    gameMode,
     hasDisarmed: turn.disarmedBombIndex !== null,
     bombCount: turn.bombWords.length,
   });
@@ -338,6 +364,7 @@ export const startTurn = (
   state: 'RUNNING',
   startedAt: now,
   hitBombWords: [],
+  wrongAnswers: 0,
 });
 
 /**
@@ -431,6 +458,33 @@ export const hitBombWord = (
 export const guessWord = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent =>
   finishTurn(turn, 'GUESSED', context);
 
+/**
+ * §6 экран 3, JUDGE-09/10 (правила 1.25): судья отметил неверный ответ —
+ * догадку после слова «Ответ», не совпавшую со словом. Последний по счёту
+ * (`answersPerTurn`) заканчивает ход исходом ANSWERS_OUT. В режимах без
+ * ограничения ответов событие ничего не меняет: там нет ни слова «Ответ»,
+ * ни кнопки.
+ */
+export const markWrongAnswer = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent => {
+  const limit = GameConfig.modes[context.gameMode].answersPerTurn;
+
+  if (limit === null) return { turn, score: NO_SCORE };
+
+  const marked: TurnInState<'RUNNING'> = { ...turn, wrongAnswers: turn.wrongAnswers + 1 };
+
+  if (marked.wrongAnswers >= limit) return finishTurn(marked, 'ANSWERS_OUT', context);
+
+  return { turn: marked, score: NO_SCORE };
+};
+
+/**
+ * JUDGE-11: отмена последней отметки — промах пальцем исправляется после, а
+ * не вопросом до. Последняя, закончившая ход, отменяется уже исправлением
+ * итога (SCORE-14): ход к этому моменту не RUNNING.
+ */
+export const undoWrongAnswer = (turn: TurnInState<'RUNNING'>): TurnInState<'RUNNING'> =>
+  turn.wrongAnswers === 0 ? turn : { ...turn, wrongAnswers: turn.wrongAnswers - 1 };
+
 /** §6 экран 3: «Время вышло» — ручная фиксация досрочно. */
 export const timeoutTurn = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent =>
   finishTurn(turn, 'TIMEOUT', context);
@@ -471,9 +525,12 @@ export const correctionOutcomes = (
 ): readonly TurnOutcome[] => {
   const hasLiveMine = activeBombWords(turn.bombWords, turn.disarmedBombIndex).length > 0;
 
-  return GameConfig.modes[gameMode].bombEndsTurn && hasLiveMine
-    ? [...ENDINGS, 'BOMB_HIT']
-    : ENDINGS;
+  const { bombEndsTurn, answersPerTurn } = GameConfig.modes[gameMode];
+  const blast: readonly TurnOutcome[] = bombEndsTurn && hasLiveMine ? ['BOMB_HIT'] : [];
+  // SCORE-14: исход «попытки кончились» бывает только там, где ответы считают.
+  const answersOut: readonly TurnOutcome[] = answersPerTurn === null ? [] : ['ANSWERS_OUT'];
+
+  return [...ENDINGS, ...blast, ...answersOut];
 };
 
 /**

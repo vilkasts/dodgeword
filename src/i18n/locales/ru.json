@@ -330,6 +330,12 @@
       "miningNote": "мины не пригодились",
       "miningPaid": "мины сработали — премия!"
     },
+    "answersOut": {
+      "headline": "МИМО!",
+      "verdict": "Пять ответов — и все мимо. Слово «{{word}}» сгорело.",
+      "explainingNote": "попытки кончились — слово сгорело",
+      "miningNote": "мины не пригодились"
+    },
     "guessed": {
       "headline": "ЕСТЬ!",
       "verdict": "Слово «{{word}}» взято. Темп «{{tempo}}» — плюс {{points}}.",
@@ -347,7 +353,8 @@
       "outcomes": {
         "GUESSED": "Угадали",
         "TIMEOUT": "Время вышло",
-        "BOMB_HIT": "Подрыв"
+        "BOMB_HIT": "Подрыв",
+        "ANSWERS_OUT": "Попытки кончились"
       },
       "mineSingleLabel": "На какой мине",
       "mineMultiLabel": "Какие мины сработали",

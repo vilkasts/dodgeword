@@ -51,6 +51,7 @@ const TEST_ID = 'result.correct-dialog';
 const OUTCOME_TEST_ID: Record<TurnOutcome, string> = {
   GUESSED: 'result.correct-outcome-guessed',
   TIMEOUT: 'result.correct-outcome-timeout',
+  ANSWERS_OUT: 'result.correct-outcome-answers-out',
   BOMB_HIT: 'result.correct-outcome-bomb-hit',
 };
 

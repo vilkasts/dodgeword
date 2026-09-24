@@ -20,10 +20,20 @@ const TURN_DURATION_SEC = 60;
  */
 const ROUNDS_TOTAL = 5;
 
+/** §5: раскрытие по одному слою за раунд — EASY и NORMAL. */
+const STEPWISE_UNLOCKS = { tempo: 2, shop: 3, disarm: 4 } as const;
+
 /** §6 экран 2: темп задаёт время хода и множитель цены слова. */
 export type TempoRule = {
   durationSec: number;
   wordMultiplier: number;
+};
+
+/** §5: с какого раунда открывается слой правил. */
+export type RoundUnlocks = {
+  tempo: number;
+  shop: number;
+  disarm: number;
 };
 
 /** §3.1: чем режим отличается от остальных. */
@@ -32,6 +42,12 @@ export type GameModeRule = {
   hasMineSetupTimer: boolean;
   /** В EASY подрыв не завершает ход, а лишь штрафует. */
   bombEndsTurn: boolean;
+  /** §5: раскрытие по раундам — в HARDCORE сжато (правила 1.25). */
+  unlocksAtRound: RoundUnlocks;
+  /** §9: цена разминирования; в HARDCORE дороже — открыто раньше (правила 1.25). */
+  disarmPrice: number;
+  /** §6 экран 3: неверных ответов на ход; null — без ограничения и без слова «Ответ». */
+  answersPerTurn: number | null;
 };
 
 export type GameConfigShape = {
@@ -56,14 +72,8 @@ export type GameConfigShape = {
   minBombWordLength: number;
   maxBombWordLength: number;
   extraMinePrice: number;
-  disarmPrice: number;
   tempo: { [T in Tempo]: TempoRule };
   modes: { [M in GameMode]: GameModeRule };
-  unlocksAtRound: {
-    tempo: number;
-    shop: number;
-    disarm: number;
-  };
   prankParams: {
     silentStartSec: number;
     threeWordsMaxWords: number;
@@ -118,8 +128,6 @@ export const GameConfig: GameConfigShape = {
   maxBombWordLength: 30,
   /** §9: цена одного дополнительного поля мины. */
   extraMinePrice: 1,
-  /** §9: цена разминирования, не больше одного за ход. */
-  disarmPrice: 1,
 
   /** §6 экран 2: время и множитель по темпу. */
   tempo: {
@@ -128,18 +136,35 @@ export const GameConfig: GameConfigShape = {
     LIGHTNING: { durationSec: 15, wordMultiplier: 3 },
   },
 
-  /** §3.1: вся разница между режимами — таймер мин и судьба хода при подрыве. */
+  /**
+   * §3.1: чем режимы отличаются. EASY и NORMAL раскрываются по раундам, по
+   * слою за раунд; HARDCORE — для тех, кому обучение не нужно (правила 1.25):
+   * темп бесплатный и открыт сразу, магазин и разминирование — со 2-го
+   * раунда, и разминирование там дороже, иначе «всё сразу» стало бы
+   * «всё дёшево». ⚠ проверить: цена 2 и пять ответов (§16 вопросы 14, 19).
+   */
   modes: {
-    EASY: { hasMineSetupTimer: false, bombEndsTurn: false },
-    NORMAL: { hasMineSetupTimer: false, bombEndsTurn: true },
-    HARDCORE: { hasMineSetupTimer: true, bombEndsTurn: true },
-  },
-
-  /** §5: правила раскрываются по раундам, по одному слою за раунд. */
-  unlocksAtRound: {
-    tempo: 2,
-    shop: 3,
-    disarm: 4,
+    EASY: {
+      hasMineSetupTimer: false,
+      bombEndsTurn: false,
+      unlocksAtRound: STEPWISE_UNLOCKS,
+      disarmPrice: 1,
+      answersPerTurn: null,
+    },
+    NORMAL: {
+      hasMineSetupTimer: false,
+      bombEndsTurn: true,
+      unlocksAtRound: STEPWISE_UNLOCKS,
+      disarmPrice: 1,
+      answersPerTurn: null,
+    },
+    HARDCORE: {
+      hasMineSetupTimer: true,
+      bombEndsTurn: true,
+      unlocksAtRound: { tempo: 1, shop: 2, disarm: 2 },
+      disarmPrice: 2,
+      answersPerTurn: 5,
+    },
   },
 
   /** §9: числовые параметры отдельных пакостей. */

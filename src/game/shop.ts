@@ -74,6 +74,7 @@
 import { GameConfig } from './config';
 import type {
   ActivePrank,
+  GameMode,
   Prank,
   PrankDeck,
   PrankDecks,
@@ -293,6 +294,7 @@ export type PrankPurchaseInput = {
   letters: readonly string[];
   balance: number;
   round: number;
+  gameMode: GameMode;
   /** §9: не больше одной пакости за ход. */
   hasBoughtPrank: boolean;
 };
@@ -314,9 +316,10 @@ export const canBuyPrank = ({
   prank,
   balance,
   round,
+  gameMode,
   hasBoughtPrank,
 }: Omit<PrankPurchaseInput, 'letters'>): PurchaseError | null => {
-  if (round < GameConfig.unlocksAtRound.shop) return 'LOCKED_UNTIL_ROUND';
+  if (round < GameConfig.modes[gameMode].unlocksAtRound.shop) return 'LOCKED_UNTIL_ROUND';
   if (hasBoughtPrank) return 'PRANK_ALREADY_BOUGHT';
   if (prankPrice(prank) > balance) return 'NOT_ENOUGH_POINTS';
 
@@ -329,9 +332,10 @@ export const buyPrank = ({
   letters,
   balance,
   round,
+  gameMode,
   hasBoughtPrank,
 }: PrankPurchaseInput): PurchaseResult<PrankPurchase> => {
-  const blocked = canBuyPrank({ prank, balance, round, hasBoughtPrank });
+  const blocked = canBuyPrank({ prank, balance, round, gameMode, hasBoughtPrank });
 
   if (blocked !== null) return refuse(blocked);
 
@@ -354,6 +358,7 @@ export type ExtraMineInput = {
   /** Сколько полей уже докуплено в этом ходу. */
   extraMines: number;
   round: number;
+  gameMode: GameMode;
 };
 
 export type SimplePurchase = {
@@ -366,8 +371,9 @@ export const buyExtraMine = ({
   balance,
   extraMines,
   round,
+  gameMode,
 }: ExtraMineInput): PurchaseResult<SimplePurchase> => {
-  if (round < GameConfig.unlocksAtRound.shop) return refuse('LOCKED_UNTIL_ROUND');
+  if (round < GameConfig.modes[gameMode].unlocksAtRound.shop) return refuse('LOCKED_UNTIL_ROUND');
   if (extraMines >= GameConfig.maxExtraMines) return refuse('EXTRA_MINES_LIMIT');
 
   const price = GameConfig.extraMinePrice;
@@ -380,6 +386,7 @@ export const buyExtraMine = ({
 export type DisarmInput = {
   balance: number;
   round: number;
+  gameMode: GameMode;
   /** §6 экран 2: не больше одного разминирования за ход. */
   hasDisarmed: boolean;
   /** Сколько мин вписал соперник: пустой список снимать нечего (EXPL-08). */
@@ -397,21 +404,23 @@ export type DisarmInput = {
 export const canDisarm = ({
   balance,
   round,
+  gameMode,
   hasDisarmed,
   bombCount,
 }: DisarmInput): PurchaseError | null => {
-  if (round < GameConfig.unlocksAtRound.disarm) return 'LOCKED_UNTIL_ROUND';
+  if (round < GameConfig.modes[gameMode].unlocksAtRound.disarm) return 'LOCKED_UNTIL_ROUND';
   if (hasDisarmed) return 'ALREADY_DISARMED';
   // Раньше очков: без мин экран говорит «нечего», а не «не хватает» (EXPL-08).
   if (bombCount === 0) return 'NOTHING_TO_DISARM';
   if (bombCount <= BOMBS_LEFT_AFTER_DISARM) return 'LAST_BOMB';
-  if (GameConfig.disarmPrice > balance) return 'NOT_ENOUGH_POINTS';
+  if (GameConfig.modes[gameMode].disarmPrice > balance) return 'NOT_ENOUGH_POINTS';
 
   return null;
 };
 
 /**
- * §6 экран 2, §9: разминирование покупает объясняющая команда, с 4-го раунда.
+ * §6 экран 2, §9: разминирование покупает объясняющая команда, с 4-го раунда
+ * (в HARDCORE — со 2-го и дороже, правила 1.25).
  * Живёт здесь, а не в автомате хода: проверки те же, что у остальных покупок.
  */
 export const buyDisarm = (input: DisarmInput): PurchaseResult<SimplePurchase> => {
@@ -420,7 +429,7 @@ export const buyDisarm = (input: DisarmInput): PurchaseResult<SimplePurchase> =>
 
   if (blocked !== null) return refuse(blocked);
 
-  const price = GameConfig.disarmPrice;
+  const price = GameConfig.modes[input.gameMode].disarmPrice;
 
   return { isAllowed: true, purchase: { price, balanceAfter: balance - price } };
 };
@@ -440,6 +449,7 @@ export type ShopCartContext = {
   offer: PrankOffer;
   balance: number;
   round: number;
+  gameMode: GameMode;
   /** Правила 1.21: категории, из которых команда уже покупала в этой партии. */
   usedTiers: readonly PrankTier[];
 };
@@ -477,6 +487,7 @@ export const canAddPrankToCart = (
     prank: context.offer[tier],
     balance: shopCartRemainder(cart, context),
     round: context.round,
+    gameMode: context.gameMode,
     hasBoughtPrank: cart.prank !== null,
   });
 };
@@ -511,6 +522,7 @@ export const canAddExtraMineToCart = (
     balance: shopCartRemainder(cart, context),
     extraMines: cart.extraMines,
     round: context.round,
+    gameMode: context.gameMode,
   });
 
   return check.isAllowed ? null : check.error;
@@ -559,6 +571,7 @@ export const checkoutShopCart = (
       letters: cart.prank.letters,
       balance,
       round: context.round,
+      gameMode: context.gameMode,
       hasBoughtPrank: false,
     });
 
@@ -569,7 +582,12 @@ export const checkoutShopCart = (
   }
 
   for (let alreadyBought = 0; alreadyBought < cart.extraMines; alreadyBought += 1) {
-    const extra = buyExtraMine({ balance, extraMines: alreadyBought, round: context.round });
+    const extra = buyExtraMine({
+      balance,
+      extraMines: alreadyBought,
+      round: context.round,
+      gameMode: context.gameMode,
+    });
 
     if (!extra.isAllowed) return refuse(extra.error);
 

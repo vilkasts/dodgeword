@@ -330,6 +330,12 @@
       "miningNote": "the mines went unused",
       "miningPaid": "the mines paid off — bonus!"
     },
+    "answersOut": {
+      "headline": "MISS!",
+      "verdict": "Five answers, all wide of the mark. «{{word}}» burned.",
+      "explainingNote": "out of answers — the word burned",
+      "miningNote": "the mines were not needed"
+    },
     "guessed": {
       "headline": "GOT IT!",
       "verdict": "The word «{{word}}» is taken. Tempo «{{tempo}}» — plus {{points}}.",
@@ -347,7 +353,8 @@
       "outcomes": {
         "GUESSED": "Guessed",
         "TIMEOUT": "Time's up",
-        "BOMB_HIT": "Mine went off"
+        "BOMB_HIT": "Mine went off",
+        "ANSWERS_OUT": "Out of answers"
       },
       "mineSingleLabel": "Which mine",
       "mineMultiLabel": "Which mines went off",

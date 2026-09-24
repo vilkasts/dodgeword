@@ -16,7 +16,7 @@ export type GameMode = 'EASY' | 'NORMAL' | 'HARDCORE';
 export type Tempo = 'NORMAL' | 'FAST' | 'LIGHTNING';
 
 /** §6 экран 3: событие, завершающее ход (в EASY подрыв — промежуточный). */
-export type TurnOutcome = 'GUESSED' | 'BOMB_HIT' | 'TIMEOUT';
+export type TurnOutcome = 'GUESSED' | 'BOMB_HIT' | 'TIMEOUT' | 'ANSWERS_OUT';
 
 /**
  * §2, §6 экран 4 (правила 1.24): что судьи говорят об итоге хода.
@@ -187,6 +187,11 @@ type WithTempo = {
 type WithHits = {
   /** В EASY подрывов может быть несколько, каждая мина — не более раза. */
   hitBombWords: readonly string[];
+  /**
+   * §6 экран 3, правила 1.25: неверные ответы (`wrongAnswer`) после слова
+   * «Ответ» — только в HARDCORE; в остальных режимах всегда 0.
+   */
+  wrongAnswers: number;
 };
 
 /**

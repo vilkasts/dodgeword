@@ -22,7 +22,7 @@ import {
   applyTurnResult,
   nextStage,
   activeBombWords,
-  roundUnlock,
+  roundUnlocks,
   teamDisplayName,
   turnContext,
   turnDeadlineAt,
@@ -169,8 +169,10 @@ const GameScreen = () => {
 
   const game = session?.game ?? null;
   const turn = game?.currentTurn ?? null;
-  // §5, ROUND-01: подсказка — перед первым ходом раунда, в раунде 1 её нет.
-  const unlock = game === null ? null : roundUnlock(game.round);
+  // §5, ROUND-01/05: подсказка — перед первым ходом раунда, где что-то открылось.
+  // Мост до 6.18.4: баннер пока показывает одну новинку, а у HARDCORE во 2-м
+  // раунде их две — магазин и разминирование.
+  const unlock = game === null ? null : (roundUnlocks(game.round, game.gameMode)[0] ?? null);
   const isBannerShown =
     game !== null && unlock !== null && isFirstTurnOfRound(game) && readBannerRound !== game.round;
 
@@ -253,6 +255,7 @@ const GameScreen = () => {
       <>
         <ExplainerStep
           activePrank={turn.activePrank}
+          gameMode={session.gameMode}
           balance={game.teamStates[turn.explainingTeam].balance}
           bombWordCount={activeBombWords(turn.bombWords, turn.disarmedBombIndex).length}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
@@ -374,6 +377,7 @@ const GameScreen = () => {
     return (
       <>
         <ShopStep
+          gameMode={session.gameMode}
           round={turn.round}
           team={session.teams[turn.miningTeam]}
           teamState={game.teamStates[turn.miningTeam]}

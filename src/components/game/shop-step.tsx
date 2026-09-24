@@ -26,7 +26,7 @@ import {
   shopCartRemainder,
   teamDisplayName,
 } from '@/game';
-import type { PrankTier, PurchaseError, ShopCart, Team, TeamGameState } from '@/game';
+import type { GameMode, PrankTier, PurchaseError, ShopCart, Team, TeamGameState } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type ShopStepProps = {
@@ -34,6 +34,8 @@ type ShopStepProps = {
   team: Team;
   teamState: TeamGameState;
   round: number;
+  /** §5, §9: раунд открытия магазина — свойство режима (правила 1.25). */
+  gameMode: GameMode;
   /**
    * Оплатить корзину и уйти к минам (правила 1.20). null — ушли; иначе
    * причина отказа, и ход остался в магазине.
@@ -61,7 +63,14 @@ const EXTRA_MINE_PRICE_TIER: PrankTier = 1;
  * `canAddExtraMineToCart`) — цена, лимит и «одна пакость за ход» живут в §9,
  * а не в экране.
  */
-export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout, onQuit }) => {
+export const ShopStep: FC<ShopStepProps> = ({
+  team,
+  teamState,
+  round,
+  gameMode,
+  onCheckout,
+  onQuit,
+}) => {
   const { t } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
@@ -78,6 +87,7 @@ export const ShopStep: FC<ShopStepProps> = ({ team, teamState, round, onCheckout
     offer: teamState.prankOffer,
     balance: teamState.balance,
     round,
+    gameMode,
     usedTiers: teamState.usedPrankTiers,
   };
   const remainder = shopCartRemainder(cart, context);

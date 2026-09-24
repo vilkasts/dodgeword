@@ -82,7 +82,8 @@ export const scoreTurnEnd = ({
     return { explainingDelta: wordPoints(tempo, isFinalRound), miningDelta: 0 };
   }
 
-  if (outcome === 'TIMEOUT') return NO_CHANGE;
+  // Правила 1.25: «попытки кончились» считается как «время вышло» — 0 : 0.
+  if (outcome === 'TIMEOUT' || outcome === 'ANSWERS_OUT') return NO_CHANGE;
 
   // BOMB_HIT. В EASY он не завершает ход (§12) — если сюда всё же попали,
   // подрыв уже оплачен scoreBombHit, добавлять нечего.

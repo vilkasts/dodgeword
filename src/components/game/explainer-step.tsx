@@ -12,7 +12,7 @@ import {
   playerDisplayName,
   teamDisplayName,
 } from '@/game';
-import type { ActivePrank, Player, Team, Tempo } from '@/game';
+import type { ActivePrank, GameMode, Player, Team, Tempo } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
@@ -33,6 +33,8 @@ type ExplainerStepProps = {
   /** Кто ставил мины — контекст, который возвращается после сворачивания. */
   miningTeam: Team;
   round: number;
+  /** §5, §9: раскрытие и цена разминирования — свойства режима (правила 1.25). */
+  gameMode: GameMode;
   targetWord: string;
   /** §6: объясняющий видит число живых мин, но не сами мины. */
   bombWordCount: number;
@@ -69,6 +71,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   explainer,
   miningTeam,
   round,
+  gameMode,
   targetWord,
   bombWordCount,
   activePrank,
@@ -108,11 +111,13 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   const disarmBlocked = canDisarm({
     balance,
     round,
+    gameMode,
     hasDisarmed: disarmedBombNumber !== null,
     bombCount: bombWordCount,
   });
-  const isDisarmUnlocked = round >= GameConfig.unlocksAtRound.disarm;
-  const disarmPrice = tShop('points', { count: GameConfig.disarmPrice });
+  const modeRule = GameConfig.modes[gameMode];
+  const isDisarmUnlocked = round >= modeRule.unlocksAtRound.disarm;
+  const disarmPrice = tShop('points', { count: modeRule.disarmPrice });
 
   // Подпись кнопки несёт либо причину, либо действие — строки под ней нет
   // (DESIGN.md «Неактивная кнопка объясняет себя своей же подписью»).
@@ -178,7 +183,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
         secretLabel={t('secret')}
         targetWord={targetWord}
         tempo={
-          canChooseTempo(round)
+          canChooseTempo(round, gameMode)
             ? {
                 label: t('tempo.label'),
                 note: t('tempo.note'),

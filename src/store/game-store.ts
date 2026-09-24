@@ -26,6 +26,8 @@ import {
   createPlayers,
   movePlayer as movePlayerInList,
   guessWord,
+  markWrongAnswer,
+  undoWrongAnswer as undoWrongAnswerInTurn,
   hitBombWord,
   nextStage,
   pickTurnWord,
@@ -289,6 +291,10 @@ export type GameStore = {
   /** §6 экран 3: судья коснулся мины. */
   hitBomb: (bombWord: string) => void;
   guessed: () => void;
+  /** §6 экран 3, JUDGE-09/10: неверный ответ после «Ответ»; последний заканчивает ход. */
+  wrongAnswer: () => void;
+  /** JUDGE-11: отмена последней отметки неверного ответа. */
+  undoWrongAnswer: () => void;
   timedOut: () => void;
   /**
    * §6 экран 4, правила 1.24: судьи исправили итог — ход пересчитан по §8 и
@@ -418,6 +424,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           explainingTeam: plan.explainingTeam,
           miningTeam: plan.miningTeam,
           explainer: plan.explainer,
+          gameMode: game.gameMode,
           targetWord,
           isRevengeWord: revengeWord !== null && targetWord === revengeWord,
         }),
@@ -626,6 +633,7 @@ export const useGameStore = create<GameStore>((set, get) => {
             explainingTeam: plan.explainingTeam,
             miningTeam: plan.miningTeam,
             explainer: plan.explainer,
+            gameMode: game.gameMode,
             targetWord,
             isRevengeWord: false,
           }),
@@ -723,6 +731,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         offer: mining.prankOffer,
         balance: mining.balance,
         round: turn.round,
+        gameMode: game.gameMode,
       });
 
       if (!checkout.isAllowed) return checkout.error;
@@ -753,7 +762,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       patchTurn((turn, session) => {
         if (turn.state !== 'EXPLAINER_SETUP') return null;
 
-        return { session, turn: selectTempoInTurn(turn, tempo) };
+        return { session, turn: selectTempoInTurn(turn, tempo, session.gameMode) };
       }),
 
     disarm: (index) => {
@@ -766,7 +775,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
 
       const explaining = game.teamStates[turn.explainingTeam];
-      const result = disarmBombWord(turn, explaining.balance, index);
+      const result = disarmBombWord(turn, explaining.balance, index, game.gameMode);
 
       if (!result.isAllowed) return result.error;
 
@@ -799,6 +808,13 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     guessed: () =>
       patchRunningTurn((turn, session, game) => guessWord(turn, turnContext(game, turn)).turn),
+
+    wrongAnswer: () =>
+      patchRunningTurn(
+        (turn, session, game) => markWrongAnswer(turn, turnContext(game, turn)).turn,
+      ),
+
+    undoWrongAnswer: () => patchRunningTurn((turn) => undoWrongAnswerInTurn(turn)),
 
     timedOut: () =>
       patchRunningTurn((turn, session, game) => timeoutTurn(turn, turnContext(game, turn)).turn),

@@ -29,6 +29,8 @@ export type InvariantCode =
   | 'LOCKED_FEATURE_USED'
   | 'BOMB_HIT_ENDED_EASY_TURN'
   | 'UNKNOWN_BOMB_HIT'
+  | 'TOO_MANY_WRONG_ANSWERS'
+  | 'ANSWERS_OUT_WITHOUT_LIMIT'
   | 'UNKNOWN_DISARMED_BOMB'
   | 'WRONG_OFFER_TIER'
   | 'TOO_MANY_TURNS_IN_ROUND'
@@ -44,6 +46,8 @@ const violation = (code: InvariantCode, message: string): InvariantViolation => 
 /** §12: проверки одного хода. */
 export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantViolation[] => {
   const violations: InvariantViolation[] = [];
+  // §5: раскрытие по раундам — свойство режима (правила 1.25).
+  const unlocks = GameConfig.modes[gameMode].unlocksAtRound;
 
   // INV-03: докупок не больше нормы (§9).
   if (turn.extraMines > GameConfig.maxExtraMines) {
@@ -56,7 +60,7 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
   }
 
   // INV-04: до своего раунда возможности закрыты (§5).
-  if (turn.round < GameConfig.unlocksAtRound.shop && turn.activePrank !== null) {
+  if (turn.round < unlocks.shop && turn.activePrank !== null) {
     violations.push(
       violation('LOCKED_FEATURE_USED', `Пакость в раунде ${turn.round}: магазин ещё закрыт`),
     );
@@ -97,11 +101,11 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
   if (turn.state === 'MINE_SETUP') return violations;
 
   // INV-04: разминирование доступно не раньше своего раунда (§5).
-  if (turn.disarmedBombIndex !== null && turn.round < GameConfig.unlocksAtRound.disarm) {
+  if (turn.disarmedBombIndex !== null && turn.round < unlocks.disarm) {
     violations.push(
       violation(
         'LOCKED_FEATURE_USED',
-        `Разминирование в раунде ${turn.round}: доступно с ${GameConfig.unlocksAtRound.disarm}-го`,
+        `Разминирование в раунде ${turn.round}: доступно с ${unlocks.disarm}-го`,
       ),
     );
   }
@@ -118,8 +122,8 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
 
   if (turn.state === 'EXPLAINER_SETUP') return violations;
 
-  // INV-04: в первом раунде темп только обычный (§5).
-  if (turn.round < GameConfig.unlocksAtRound.tempo && turn.tempo !== 'NORMAL') {
+  // INV-04: до раунда темпа он только обычный (§5; в HARDCORE темп с 1-го).
+  if (turn.round < unlocks.tempo && turn.tempo !== 'NORMAL') {
     violations.push(
       violation('LOCKED_FEATURE_USED', `Темп ${turn.tempo} в раунде ${turn.round}: выбор закрыт`),
     );
@@ -141,6 +145,25 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     }
 
     hits.add(hit);
+  }
+
+  // §12, правила 1.25: неверных ответов не больше нормы режима, и только в
+  // режиме, где их считают; исход ANSWERS_OUT — только там же.
+  const answersLimit = GameConfig.modes[gameMode].answersPerTurn ?? 0;
+
+  if (turn.wrongAnswers < 0 || turn.wrongAnswers > answersLimit) {
+    violations.push(
+      violation(
+        'TOO_MANY_WRONG_ANSWERS',
+        `Неверных ответов: ${turn.wrongAnswers}, в режиме ${gameMode} можно ${answersLimit}`,
+      ),
+    );
+  }
+
+  if (turn.state === 'RESULT' && turn.outcome === 'ANSWERS_OUT' && answersLimit === 0) {
+    violations.push(
+      violation('ANSWERS_OUT_WITHOUT_LIMIT', `Исход «попытки кончились» в режиме ${gameMode}`),
+    );
   }
 
   // INV-05: в EASY подрыв ход не завершает (§8).

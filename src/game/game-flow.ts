@@ -29,6 +29,7 @@ import type {
   PrankDecks,
   FinishedTurn,
   Game,
+  GameMode,
   GameResult,
   Round,
   Session,
@@ -63,14 +64,22 @@ export const bombWordCount = ({ round, extraMines, isDisarmed }: BombWordCountIn
 /** §5: что открывается в этом раунде; null — ничего нового (раунд 1). */
 export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
 
-/** §5, ROUND-01: подсказка «Новое в этом раунде». */
-export const roundUnlock = (round: number): RoundUnlock | null => {
-  if (round === GameConfig.roundsTotal) return 'FINAL';
-  if (round === GameConfig.unlocksAtRound.disarm) return 'DISARM';
-  if (round === GameConfig.unlocksAtRound.shop) return 'SHOP';
-  if (round === GameConfig.unlocksAtRound.tempo) return 'TEMPO';
+/**
+ * §5, ROUND-01/05: что нового в этом раунде — для подсказки «Новое в этом
+ * раунде». Список, а не одно значение: в HARDCORE магазин и разминирование
+ * открываются вместе, во 2-м раунде (правила 1.25). Пустой — нового нет.
+ */
+export const roundUnlocks = (round: number, gameMode: GameMode): readonly RoundUnlock[] => {
+  if (round === GameConfig.roundsTotal) return ['FINAL'];
 
-  return null;
+  const { tempo, shop, disarm } = GameConfig.modes[gameMode].unlocksAtRound;
+  const opened: readonly [RoundUnlock, number][] = [
+    ['TEMPO', tempo],
+    ['SHOP', shop],
+    ['DISARM', disarm],
+  ];
+
+  return opened.filter(([, at]) => at === round).map(([unlock]) => unlock);
 };
 
 /** §10: последний раунд партии — финал «Реванш». */

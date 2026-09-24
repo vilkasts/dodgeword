@@ -72,6 +72,19 @@ export const turnResultCopy = (facts: TurnResultFacts, t: TFunction<'result'>): 
     };
   }
 
+  if (facts.outcome === 'ANSWERS_OUT') {
+    return {
+      // Правила 1.25, SCORE-13: провал по счётчику, как и время, — томатный.
+      // Отличает исход грустный кот, а не оттенок подложки.
+      tone: 'danger',
+      catEmotion: 'sad',
+      headline: t('answersOut.headline'),
+      verdict: t('answersOut.verdict', { word: facts.targetWord }),
+      explainingNote: t('answersOut.explainingNote'),
+      miningNote: t('answersOut.miningNote'),
+    };
+  }
+
   return {
     tone: 'danger',
     catEmotion: 'blasted',
