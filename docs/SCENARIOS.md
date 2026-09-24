@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.24) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.25) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -149,6 +149,12 @@
 
 - **Дано:** начинается раунд N (2–5).
 - **Ожидается:** перед первым ходом раунда — баннер с мудрым котом в очках и с книжкой (`round.banner-new-rules-cat`): р2 «Выбор темпа», р3 «Магазин», р4 «Разминирование», р5 «Финал „Реванш“». В раунде 1 баннера нет.
+- **И в `HARDCORE`** (правила 1.25): баннер перед р1 «Выбор темпа», перед р2 «Магазин и разминирование (2 очка)», перед р5 «Финал „Реванш“»; перед р3 и р4 баннера нет — нового в них нет.
+
+### ROUND-05. `HARDCORE`: всё открыто раньше (правила 1.25)
+
+- **Дано:** режим `HARDCORE`.
+- **Ожидается:** р1 — у объясняющего есть выбор темпа, магазина и разминирования нет; р2 — минирующая команда попадает в магазин, у объясняющего есть блок разминирования с ценой 2; мины по той же норме (ROUND-02). В `EASY`/`NORMAL` — прежнее раскрытие (ROUND-01).
 
 ### ROUND-02. Норма мин по раундам
 
@@ -330,6 +336,7 @@
 ### EXPL-02. Раунд 1 — темпа нет
 
 - **Ожидается:** выбор темпа отсутствует, ход идёт 60 с, цена слова 1 (§5, §12).
+- **Кроме `HARDCORE`:** там темп выбирается с раунда 1 (ROUND-05).
 
 ### EXPL-03. Выбор темпа (с раунда 2)
 
@@ -358,8 +365,13 @@
 
 ### EXPL-07. Разминирования нет до раунда 4
 
-- **Дано:** р1–р3.
+- **Дано:** р1–р3 (`EASY`/`NORMAL`); р1 (`HARDCORE`).
 - **Ожидается:** блока разминирования нет вовсе — ни кнопки, ни заголовка.
+
+### EXPL-10. `HARDCORE`: разминирование за 2 со второго раунда (правила 1.25)
+
+- **Дано:** `HARDCORE`, р2, баланс объясняющих 1, мин 4.
+- **Ожидается:** блок разминирования виден, кнопка неактивна: «Не хватает очков: нужно 2». С балансом 3 — «Снять мину №N за 2 очка», после снятия баланс 1, живых мин 3.
 
 ### EXPL-08. Разминировать нечего
 
@@ -419,7 +431,30 @@
 ### JUDGE-08. Таймер переживает сворачивание
 
 - **Дано:** идёт ход (60 с), на 20-й секунде приложение свёрнуто на 15 с.
-- **Ожидается:** после возврата таймер показывает ~25 оставшихся секунд (отсчёт от `startedAt` + `Date.now()`, §6); если за время отсутствия таймер истёк — сразу итоги `TIMEOUT`.
+- **Ожидается:** после возврата таймер показывает те же ~40 оставшихся секунд: сворачивание ставит партию на паузу, и время свёрнутости не засчитывается (правила 1.23, PAUSE-02). До 1.23 здесь стояло «~25 и, если истёк, сразу итоги» — так больше не бывает.
+
+### JUDGE-09. `HARDCORE`: ответ по слову (правила 1.25)
+
+- **Дано:** `HARDCORE`, ход идёт; под «Угадали!» — отдельно и другим цветом — кнопка неверного ответа (`judge.btn-wrong-answer`), рядом счётчик «попыток: 5» (`judge.answers-left`).
+- **Шаги:** команда выкрикивает «здание», «многоэтажка» — судья ничего не жмёт; звучит «Ответ: изба» — судья жмёт кнопку неверного ответа.
+- **Ожидается:** счётчик «попыток: 4», ход идёт. Звучит «Ответ: дом» (слово «дом») — «Угадали!» → итоги `GUESSED` как обычно (SCORE-01).
+- **И без ключа:** «дом!» без «Ответ» — судья не жмёт ничего; команда повторяет «Ответ: дом».
+
+### JUDGE-10. `HARDCORE`: попытки кончились
+
+- **Дано:** `HARDCORE`, отмечено 4 неверных ответа.
+- **Шаги:** пятый «Ответ: …» мимо — судья жмёт кнопку неверного ответа.
+- **Ожидается:** ход заканчивается сразу, итоги `ANSWERS_OUT` (SCORE-13).
+
+### JUDGE-11. `HARDCORE`: отмена отметки
+
+- **Дано:** `HARDCORE`, отмечено 2 неверных ответа, судья промахнулся пальцем и отметил третий.
+- **Шаги:** «Отменить» у счётчика (`judge.btn-wrong-answer-undo`).
+- **Ожидается:** снова «попыток: 3» (отмечено 2); отменяется только последняя отметка, по одной за касание; без отметок отмены нет. Пятая отметка уже закончила ход — её исправляет экран итогов (SCORE-14).
+
+### JUDGE-12. `EASY`/`NORMAL`: попыток нет
+
+- **Ожидается:** ни кнопки неверного ответа, ни счётчика; ход кончается только подрывом, «Угадали!» или временем.
 
 ---
 
@@ -507,13 +542,25 @@
 - **Пауза:** «Продолжим позже» на экране итогов после исправления → «Продолжить» → экран паузы → «Продолжаем»: итог исправленный, чип на месте.
 - **Прошлое:** после «Дальше» ссылки исправления нет ни на одном экране, пока не закончится следующий ход; прошлые ходы не исправляются.
 
+### SCORE-13. `HARDCORE`: попытки кончились (правила 1.25)
+
+- **Дано:** `HARDCORE`; Киты (B) 4, Совы (A) 2; пятый неверный ответ (JUDGE-10).
+- **Ожидается:** счёт не меняется: 4 и 2. Экран — та же оболочка, томатный (`blast`): кот «грустит» (`sad`, слеза), возглас и приговор про кончившиеся попытки, подписи «попытки кончились — слово сгорело» / «мины не пригодились»; обе дельты «±0».
+- **И реванш:** слово попадает в проваленные Китов (§10 п.4).
+
+### SCORE-14. `HARDCORE`: исправление с «попытками»
+
+- **Дано:** `HARDCORE`, итог `ANSWERS_OUT`; на самом деле пятый ответ был верным.
+- **Шаги:** «Исправить» → в окне четыре варианта, среди них «Попытки кончились» (`result.correct-outcome-answers-out`) — выбрать «Угадали» → «Исправить итог».
+- **Ожидается:** экран «ЕСТЬ!», Киты +W, чип «исправлено». И обратно: `GUESSED` → «Попытки кончились» даёт 0 : 0. В `EASY`/`NORMAL` варианта «Попытки кончились» в окне нет.
+
 ---
 
 ## 9. SHOP — магазин (§6 экран 0, §9)
 
 ### SHOP-01. Отдельный экран перед минами
 
-- **Ожидается:** с раунда 3 после заслонки минирующая команда попадает на экран магазина, и только с него — на экран мин; в р1–2 экрана магазина нет. В HARDCORE таймер мин в магазине **не идёт** (стартует по MINE-02).
+- **Ожидается:** с раунда 3 после заслонки минирующая команда попадает на экран магазина, и только с него — на экран мин; в р1–2 экрана магазина нет (в `HARDCORE` магазин — с р2, ROUND-05). В HARDCORE таймер мин в магазине **не идёт** (стартует по MINE-02).
 - **И шапка:** та же, что на экранах мин и судьи: крестик выхода из партии (`shop.btn-quit`, QUIT-01), ярлык «РАУНД 3», заголовок «Магазин пакостей» (`shop.title`) и подпись «закупаются Хитрые Совы» — чей это магазин, в именительном падеже (§4). Баланс — крупное число на отдельной наклейке (`shop.balance`), не бейдж.
 
 ### SHOP-02. Витрина: три карты по категориям 🎲
@@ -791,10 +838,10 @@
 - **INV-01.** Баланс любой команды на любом экране ≥ 0.
 - **INV-02.** Любая кнопка покупки (пакость, мина, разминирование) с ценой больше текущего баланса — неактивна; в магазине баланс — это остаток после корзины (правила 1.20), и корзина никогда не дороже баланса.
 - **INV-03.** Число **живых** мин в ходу = норма раунда + докупленные − (1, если разминировано). Пример: р4, +2 докупки, 1 разминирование → 6+2−1 = 7. Снятая остаётся в списке хода (её видит судья), но не срабатывает. Мины пронумерованы подряд с 1 (MINE-09).
-- **INV-04.** В раунде 1 нет: выбора темпа, магазина, разминирования.
+- **INV-04.** В раунде 1 нет: магазина и разминирования; выбора темпа — тоже, кроме `HARDCORE` (ROUND-05).
 - **INV-08.** С раунда 3 витрина каждой команды — ровно 3 карты, по одной на категорию; использованная карта остаётся в своём слоте и повторно не покупается (правила 1.21).
 - **INV-09.** Ни один таймер не отсчитывается раньше раскрытия своей шторки (`revealedAt`); секретный контент не рендерится до раскрытия.
-- **INV-05.** Ход завершается ровно одним событием: `GUESSED | BOMB_HIT | TIMEOUT` (в EASY — `GUESSED | TIMEOUT`, подрывы промежуточные). Исправленный итог (SCORE-08…12) подчиняется тому же, и его очки — ровно §8 от исправленного исхода.
+- **INV-05.** Ход завершается ровно одним событием: `GUESSED | BOMB_HIT | TIMEOUT` (в EASY — `GUESSED | TIMEOUT`, подрывы промежуточные). Исправленный итог (SCORE-08…12) подчиняется тому же, и его очки — ровно §8 от исправленного исхода. В `HARDCORE` добавляется `ANSWERS_OUT`; неверных ответов за ход не больше 5, и в `EASY`/`NORMAL` их нет вовсе.
 - **INV-06.** Между экранами разных команд — всегда заслонка; на заслонке нет игровой информации.
 - **INV-07.** Все таймеры продолжают корректно после сворачивания/убийства приложения (timestamp, §6); время на паузе не засчитывается ни одному таймеру (§12, правила 1.23).
 
@@ -858,22 +905,22 @@
 
 Конвенция: `<экран>.<элемент>[-<индекс|вариант>]`, kebab-case. Компоненты обязаны выставлять эти testID — по ним пишутся Maestro-флоу.
 
-| Экран            | testID                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Главный          | `main.app-name`, `main.demo`, `main.btn-new-game`, `main.btn-continue`, `main.btn-settings`, `main.result-card`, `main.evening-score`, `main.evening-score-first`, `main.evening-score-second`, `main.btn-reset-score`, `main.new-game-dialog`, `main.reset-score-dialog`                                                                                                                                                                                                                         |
-| Название команды | `team-name.btn-back`, `team-name.team-title`, `team-name.wheel-adj`, `team-name.wheel-noun`, `team-name.btn-spin`, `team-name.result`, `team-name.animal`, `team-name.btn-next`, `team-name.overlay-ready`, `team-name.overlay-versus`, `team-name.overlay-versus-title`, `team-name.overlay-versus-animal-first`, `team-name.overlay-versus-animal-second`, `team-name.overlay-versus-back`                                                                                                      |
-| Игроки           | `players.btn-back`, `players.team-title`, `players.list`, `players.count-minus`, `players.count-plus`, `players.card-<i>`, `players.name-<i>`, `players.name-<i>-input`, `players.reset-<i>`, `players.handle-<i>`, `players.btn-next`                                                                                                                                                                                                                                                            |
-| Режим и старт    | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted`, `setup.pack-exhausted-reset`, `setup.pack-exhausted-unlock`                                |
-| Баннер раунда    | `round.banner-new-rules`, `round.banner-new-rules-cat`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Магазин          | `shop.btn-quit`, `shop.title`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-<n>-plus`, `shop.card-<n>-minus`, `shop.card-<n>-note`, `shop.extra-mine`, `shop.extra-mine-note`, `shop.extra-mine-status`, `shop.extra-mine-plus`, `shop.extra-mine-minus`, `shop.btn-next`, `shop.empty-dialog`, `shop.empty-dialog-confirm`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                                |
-| Мины             | `mine-setup.btn-quit`, `mine-setup.title`, `mine-setup.reveal-timer-note`, `mine-setup.reveal-card`, `mine-setup.counter`, `mine-setup.reveal`, `mine-setup.word`, `mine-setup.word-card`, `mine-setup.input-<i>`, `mine-setup.input-<i>-armed`, `mine-setup.handle-<i>`, `mine-setup.timer`, `mine-setup.prank-chip`, `mine-setup.empty-dialog`, `mine-setup.btn-music`, `mine-setup.btn-next`                                                                                                   |
-| Выход из партии  | `game.edge-back`, `quit-dialog`, `quit-dialog-later`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                                                          |
-| Пауза            | `pause`, `pause.title`, `pause.card`, `pause.turn`, `pause.btn-resume`, `pause.btn-back`                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Заслонка         | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Объясняющий      | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.mine-count`, `explainer.prank`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.disarm-mine-<n>`, `explainer.disarm-empty`, `explainer.disarm-last`, `explainer.disarm-done`, `explainer.btn-ready`                                                                                                                                                   |
-| Судья            | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.prank`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.timeout-dialog`                                                                                                                                                                                                                                                                              |
-| Итог хода        | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-mining`, `result.btn-next`, `result.btn-correct`, `result.corrected-tag`, `result.correct-dialog`, `result.correct-outcome-guessed`, `result.correct-outcome-timeout`, `result.correct-outcome-bomb-hit`, `result.correct-mine-<n>`, `result.correct-preview`, `result.correct-apply`, `game.pack-exhausted`, `game.pack-exhausted-reset`, `game.pack-exhausted-unlock` |
-| Финал            | `final.score`, `final.btn-pick-<team>`                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Блиц             | `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.timer`, `blitz.score`                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Настройки        | `settings.title`, `settings.btn-back`, `settings.btn-about`, `settings.language`, `settings.language-value`, `settings.language-ru`, `settings.language-en`, `settings.packs-card`, `settings.pack-<id>`, `settings.btn-reset-pack-<id>`, `settings.reset-pack-dialog`, `settings.addon-offer`, `settings.btn-how-to-play`                                                                                                                                                                        |
-| О приложении     | `about.title`, `about.btn-back`, `about.authors-card`, `about.music-card`, `about.fonts-card`, `about.credit-<id>`                                                                                                                                                                                                                                                                                                                                                                                |
+| Экран            | testID                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Главный          | `main.app-name`, `main.demo`, `main.btn-new-game`, `main.btn-continue`, `main.btn-settings`, `main.result-card`, `main.evening-score`, `main.evening-score-first`, `main.evening-score-second`, `main.btn-reset-score`, `main.new-game-dialog`, `main.reset-score-dialog`                                                                                                                                                                                                                                                               |
+| Название команды | `team-name.btn-back`, `team-name.team-title`, `team-name.wheel-adj`, `team-name.wheel-noun`, `team-name.btn-spin`, `team-name.result`, `team-name.animal`, `team-name.btn-next`, `team-name.overlay-ready`, `team-name.overlay-versus`, `team-name.overlay-versus-title`, `team-name.overlay-versus-animal-first`, `team-name.overlay-versus-animal-second`, `team-name.overlay-versus-back`                                                                                                                                            |
+| Игроки           | `players.btn-back`, `players.team-title`, `players.list`, `players.count-minus`, `players.count-plus`, `players.card-<i>`, `players.name-<i>`, `players.name-<i>-input`, `players.reset-<i>`, `players.handle-<i>`, `players.btn-next`                                                                                                                                                                                                                                                                                                  |
+| Режим и старт    | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted`, `setup.pack-exhausted-reset`, `setup.pack-exhausted-unlock`                                                                      |
+| Баннер раунда    | `round.banner-new-rules`, `round.banner-new-rules-cat`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Магазин          | `shop.btn-quit`, `shop.title`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-<n>-plus`, `shop.card-<n>-minus`, `shop.card-<n>-note`, `shop.extra-mine`, `shop.extra-mine-note`, `shop.extra-mine-status`, `shop.extra-mine-plus`, `shop.extra-mine-minus`, `shop.btn-next`, `shop.empty-dialog`, `shop.empty-dialog-confirm`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                                                                      |
+| Мины             | `mine-setup.btn-quit`, `mine-setup.title`, `mine-setup.reveal-timer-note`, `mine-setup.reveal-card`, `mine-setup.counter`, `mine-setup.reveal`, `mine-setup.word`, `mine-setup.word-card`, `mine-setup.input-<i>`, `mine-setup.input-<i>-armed`, `mine-setup.handle-<i>`, `mine-setup.timer`, `mine-setup.prank-chip`, `mine-setup.empty-dialog`, `mine-setup.btn-music`, `mine-setup.btn-next`                                                                                                                                         |
+| Выход из партии  | `game.edge-back`, `quit-dialog`, `quit-dialog-later`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Пауза            | `pause`, `pause.title`, `pause.card`, `pause.turn`, `pause.btn-resume`, `pause.btn-back`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Заслонка         | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Объясняющий      | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.mine-count`, `explainer.prank`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.disarm-mine-<n>`, `explainer.disarm-empty`, `explainer.disarm-last`, `explainer.disarm-done`, `explainer.btn-ready`                                                                                                                                                                                         |
+| Судья            | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.prank`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.timeout-dialog`, `judge.btn-wrong-answer`, `judge.btn-wrong-answer-undo`, `judge.answers-left`                                                                                                                                                                                                                                     |
+| Итог хода        | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-mining`, `result.btn-next`, `result.btn-correct`, `result.corrected-tag`, `result.correct-dialog`, `result.correct-outcome-guessed`, `result.correct-outcome-timeout`, `result.correct-outcome-bomb-hit`, `result.correct-outcome-answers-out`, `result.correct-mine-<n>`, `result.correct-preview`, `result.correct-apply`, `game.pack-exhausted`, `game.pack-exhausted-reset`, `game.pack-exhausted-unlock` |
+| Финал            | `final.score`, `final.btn-pick-<team>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Блиц             | `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.timer`, `blitz.score`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Настройки        | `settings.title`, `settings.btn-back`, `settings.btn-about`, `settings.language`, `settings.language-value`, `settings.language-ru`, `settings.language-en`, `settings.packs-card`, `settings.pack-<id>`, `settings.btn-reset-pack-<id>`, `settings.reset-pack-dialog`, `settings.addon-offer`, `settings.btn-how-to-play`                                                                                                                                                                                                              |
+| О приложении     | `about.title`, `about.btn-back`, `about.authors-card`, `about.music-card`, `about.fonts-card`, `about.credit-<id>`                                                                                                                                                                                                                                                                                                                                                                                                                      |

@@ -103,7 +103,7 @@
       },
       "DISARM": {
         "title": "Disarming",
-        "note": "For one point the explainer picks which mine to remove — by its number, without seeing the word."
+        "note": "For points, the explainer picks which mine to remove — by its number, without seeing the word. The price is on the button."
       },
       "FINAL": {
         "title": "Rematch final",
