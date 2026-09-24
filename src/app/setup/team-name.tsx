@@ -11,8 +11,8 @@ import { AnimalIcon } from '@/components/ui/animal-icon';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DiceIcon } from '@/components/ui/dice-icon';
 import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
+import { ReloadIcon } from '@/components/ui/reload-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TEAM_ADJECTIVE_IDS, TEAM_NOUN_IDS, teamDisplayName } from '@/game';
@@ -36,7 +36,9 @@ const NAME_PLACEHOLDER = ' ';
 // чем два синхронных колеса. Правый крутится дольше и проматывает больше слов.
 const ADJECTIVE_SPIN = { steps: 12, durationMs: 1050 };
 const NOUN_SPIN = { steps: 17, durationMs: 1500 };
+/** Совпадает с классом `h-27 w-27` слота под зверя (tailwind.config.js). */
 const ANIMAL_SIZE = 108;
+const SPIN_ICON_SIZE = 22;
 const ANIMAL_FADE_MS = 260;
 
 /** Барабанам нужны позиции слов — ищутся по идентификаторам, не по тексту. */
@@ -241,7 +243,35 @@ const TeamNameScreen = () => {
             </View>
           </Card>
 
-          <View className="items-center">
+          <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
+
+          {/* Свободная зона: зверь и под ним название — по центру между подсказкой
+              и «Крутануть ещё раз» на любом экране; печать «ПРИНЯТО» ляжет поверх. */}
+          <View
+            className="flex-1 items-center justify-center gap-4"
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+
+              // onLayout меряет от внутренней рамки экрана, а слой печати лежит
+              // от его края — без этой поправки печать вставала выше зверя.
+              setFreeArea({ top: y + SCREEN_PADDING, height });
+            }}
+          >
+            <View className="h-27 w-27">
+              {!isSpinning && (
+                <Animated.View
+                  entering={FadeIn.duration(ANIMAL_FADE_MS)}
+                  key={settledIdentity.nounId}
+                >
+                  <AnimalIcon
+                    animalId={settledIdentity.nounId}
+                    size={ANIMAL_SIZE}
+                    testID="team-name.animal"
+                  />
+                </Animated.View>
+              )}
+            </View>
+
             {/* Наклейки команд кренятся в разные стороны — как и на слое мечей.
               Крен задаётся ключом, а не сменой класса: NativeWind не переживает
               смену класса-трансформации у живого элемента (nativewind#1536). */}
@@ -265,36 +295,9 @@ const TeamNameScreen = () => {
             testID="team-name.btn-spin"
             onPress={onSpin}
           >
-            <DiceIcon size={22} />
+            <ReloadIcon size={SPIN_ICON_SIZE} />
             <Text className="font-body-extrabold text-base text-ink">{t('spin')}</Text>
           </Pressable>
-
-          <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
-
-          {/* Свободная зона: зверь команды, а печать «ПРИНЯТО» ляжет поверх него. */}
-          <View
-            className="flex-1 items-center justify-center"
-            onLayout={(event) => {
-              const { y, height } = event.nativeEvent.layout;
-
-              // onLayout меряет от внутренней рамки экрана, а слой печати лежит
-              // от его края — без этой поправки печать вставала выше зверя.
-              setFreeArea({ top: y + SCREEN_PADDING, height });
-            }}
-          >
-            {!isSpinning && (
-              <Animated.View
-                entering={FadeIn.duration(ANIMAL_FADE_MS)}
-                key={settledIdentity.nounId}
-              >
-                <AnimalIcon
-                  animalId={settledIdentity.nounId}
-                  size={ANIMAL_SIZE}
-                  testID="team-name.animal"
-                />
-              </Animated.View>
-            )}
-          </View>
 
           <Button
             isDisabled={isSpinning}
