@@ -619,7 +619,9 @@ export const ANIMAL_SHAPES: Record<string, readonly AnimalShape[]> = {
       kind: 'path',
       d: 'M33 40 C35 33 37 28 40 23 L47 25 C45 30 43 36 41 42 Z',
       fill: ANIMAL_COLORS.bone,
+      stroke: 'none',
     },
+    { kind: 'path', d: 'M33 40 C35 33 37 28 40 23 M47 25 C45 30 43 36 41 42' },
     { kind: 'path', d: 'M40 9 L38 2 L44 6 Z M52 7 L55 2 L49 5 Z', fill: ANIMAL_COLORS.bone },
     { kind: 'circle', cx: 46, cy: 17, r: 9, fill: SVG_COLORS.card },
     {

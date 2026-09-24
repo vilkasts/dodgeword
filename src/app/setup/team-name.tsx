@@ -113,7 +113,13 @@ const TeamNameScreen = () => {
   // Штамп «ПРИНЯТО» — обеим командам; после второй следом идёт экран мечей.
   const [isReadyShown, setIsReadyShown] = useState(false);
   const [isVersusShown, setIsVersusShown] = useState(false);
-  const [freeArea, setFreeArea] = useState<{ top: number; height: number } | null>(null);
+  const [freeAreaTop, setFreeAreaTop] = useState<number | null>(null);
+  const [animalBox, setAnimalBox] = useState<{ y: number; height: number } | null>(null);
+  // Печать ложится ровно на зверя: одобряют маскота команды.
+  const stampArea =
+    freeAreaTop === null || animalBox === null
+      ? null
+      : { top: freeAreaTop + animalBox.y, height: animalBox.height };
 
   const onNext = useCallback(() => setIsReadyShown(true), []);
 
@@ -237,26 +243,33 @@ const TeamNameScreen = () => {
           <Text className="text-center font-body text-body-sm text-cocoa">{t('hint')}</Text>
 
           {/* Свободная зона: зверь и под ним название — по центру между подсказкой
-              и «Крутануть ещё раз» на любом экране; печать «ПРИНЯТО» ляжет поверх. */}
+              и «Крутануть ещё раз» на любом экране; печать «ПРИНЯТО» ляжет на зверя. */}
           <View
             className="flex-1 items-center justify-center gap-4"
             onLayout={(event) => {
-              const { y, height } = event.nativeEvent.layout;
-
               // onLayout меряет от внутренней рамки экрана, а слой печати лежит
               // от его края — без этой поправки печать вставала выше зверя.
-              setFreeArea({ top: y + SCREEN_PADDING, height });
+              setFreeAreaTop(event.nativeEvent.layout.y + SCREEN_PADDING);
             }}
           >
-            <AnimalReel
-              animalIds={TEAM_NOUN_IDS}
-              durationMs={NOUN_SPIN.durationMs}
-              size={ANIMAL_SIZE}
-              spinSteps={NOUN_SPIN.steps}
-              spinToken={spinToken}
-              targetIndex={indexes.noun}
-              testID="team-name.animal"
-            />
+            {/* Место зверя меряется отдельно: его y — от начала свободной зоны. */}
+            <View
+              onLayout={(event) => {
+                const { y, height } = event.nativeEvent.layout;
+
+                setAnimalBox({ y, height });
+              }}
+            >
+              <AnimalReel
+                animalIds={TEAM_NOUN_IDS}
+                durationMs={NOUN_SPIN.durationMs}
+                size={ANIMAL_SIZE}
+                spinSteps={NOUN_SPIN.steps}
+                spinToken={spinToken}
+                targetIndex={indexes.noun}
+                testID="team-name.animal"
+              />
+            </View>
 
             <ReelNamePlate
               adjectiveIndex={indexes.adjective}
@@ -290,7 +303,7 @@ const TeamNameScreen = () => {
 
         {isReadyShown && (
           <ApprovedStamp
-            area={freeArea}
+            area={stampArea}
             isTiltedRight={teamOrder !== FIRST_TEAM_ORDER}
             label={t('approved')}
             testID="team-name.overlay-ready"

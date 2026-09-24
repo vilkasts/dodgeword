@@ -71,7 +71,7 @@
     "readyBoth": "Соперники готовы",
     "approved": "ПРИНЯТО",
     "toPlayers": "Дальше — игроки",
-    "readyBothHint": "Ща буит мясо"
+    "readyBothHint": "Следите за языком"
   },
   "players": {
     "step": "ШАГ {{step}} ИЗ {{total}}",

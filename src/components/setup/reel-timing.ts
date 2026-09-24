@@ -29,3 +29,26 @@ export const wrapIndex = (index: number, length: number): number =>
  */
 export const reelIndexAt = (targetIndex: number, remaining: number, length: number): number =>
   wrapIndex(targetIndex - remaining, length);
+
+/** Точность обратного поиска: 20 делений пополам — доли миллисекунды. */
+const SEARCH_ITERATIONS = 20;
+
+/**
+ * Обратное к `reelStepAt`: через сколько миллисекунд лента дойдёт до шага
+ * `step` (дробный — середина между словами). Кривая монотонна, поэтому
+ * хватает деления пополам.
+ */
+export const reelTimeAt = (steps: number, durationMs: number, step: number): number => {
+  const target = step / steps;
+  let low = 0;
+  let high = 1;
+
+  for (let i = 0; i < SEARCH_ITERATIONS; i += 1) {
+    const middle = (low + high) / 2;
+
+    if (reelProgress(middle) < target) low = middle;
+    else high = middle;
+  }
+
+  return high * durationMs;
+};

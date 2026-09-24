@@ -12,7 +12,7 @@ import { StampFrame } from '@/components/ui/stamp-frame';
 
 type ApprovedStampProps = {
   label: string;
-  /** Свободная зона экрана, измеренная onLayout: печать встаёт по её центру. */
+  /** Место на экране, измеренное onLayout (у названия — зверь): печать встаёт по его центру. */
   area: { top: number; height: number } | null;
   /** Крен оттиска: у второй команды — в другую сторону, как и её наклейка. */
   isTiltedRight: boolean;

@@ -1,7 +1,10 @@
-import { type FC, useEffect, useRef, useState } from 'react';
+import { type FC, useCallback, useEffect, useRef } from 'react';
 import { Text, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import { reelIndexAt, reelStepAt } from './reel-timing';
+import { ReelCell } from './reel-cell';
+import { reelIndexAt, reelStepAt, reelTimeAt } from './reel-timing';
+import { useReelStrip } from './use-reel-strip';
 
 import { TEAM_ADJECTIVE_IDS, TEAM_NOUN_IDS, teamDisplayName } from '@/game';
 import type { TeamNameLists } from '@/game';
@@ -17,32 +20,45 @@ type ReelNamePlateProps = {
   nounSpin: ReelSpin;
   spinToken: number;
   isTiltedLeft: boolean;
-  /** Слово на барабане существительных сменилось — такт для вибрации. */
+  /** Слово на барабане существительных дошло до центра — такт для вибрации. */
   onNounStep?: () => void;
   testID: string;
 };
 
-/** Токен, с которого барабан начинает жизнь: всё, что больше, — прокрутка. */
+/** Высота строки — `lineHeight` у `text-display-sm` (tailwind.config.js). */
+const ROW_HEIGHT = 26;
+/** Токен, с которого наклейка начинает жизнь: всё, что больше, — прокрутка. */
 const FIRST_SHOW_TOKEN = 0;
 /**
- * В начале прокрутки слова меняются каждые ~20 мс, быстрее, чем моторчик
+ * В начале прокрутки слова идут каждые ~20 мс, быстрее, чем моторчик
  * успевает отщёлкнуть: такие такты сливаются в гул. Реже этого — пропуск.
  */
 const MIN_TICK_GAP_MS = 35;
 
-/** Сколько шагов каждому барабану осталось до остановки. */
-type Remaining = { token: number; adjective: number; noun: number };
+/** Моменты щелчков: слово барабана существительных встало в центр. */
+const tickTimes = ({ steps, durationMs }: ReelSpin): readonly number[] => {
+  const times: number[] = [];
+
+  for (let step = 1; step <= steps; step += 1) {
+    const time = reelTimeAt(steps, durationMs, step);
+    const previous = times.at(-1);
+
+    if (previous === undefined || time - previous >= MIN_TICK_GAP_MS) times.push(time);
+  }
+
+  return times;
+};
 
 /**
  * Наклейка с названием команды (§4 п.1, SETUP-05): пока барабаны крутятся,
- * в ней меняются слова, стоящие в их центре, в том же темпе; встаёт она на
- * название вместе с барабанами. Порядок слов — шаблон языка (`teamDisplayName`),
- * поэтому наклейка собирает целое название, а не два слова рядом.
+ * через неё едет лента названий в темпе барабана существительных. Строка k —
+ * целое название в момент, когда k-е слово правого барабана в центре: с
+ * прилагательным, которое в тот же миг в центре левого. Порядок слов —
+ * шаблон языка (`teamDisplayName`), поэтому строка — целое название, а не
+ * два слова рядом.
  *
- * Текст нельзя менять на UI-потоке, поэтому такт считается на JS по кадрам
- * (`requestAnimationFrame`) той же кривой, что у барабанов (`reel-timing.ts`).
- * Состояние живёт здесь: 30 смен слова за прокрутку перерисовывают только
- * наклейку, а не экран с лентой зверей.
+ * Ширина постоянная — во всю колонку: наклейка не дёргается от длины слов.
+ * Названию, которое всё же не влезет, шрифт уменьшается, а не рвётся строка.
  */
 export const ReelNamePlate: FC<ReelNamePlateProps> = ({
   lists,
@@ -55,80 +71,82 @@ export const ReelNamePlate: FC<ReelNamePlateProps> = ({
   onNounStep,
   testID,
 }) => {
-  const [remaining, setRemaining] = useState<Remaining>({
-    token: FIRST_SHOW_TOKEN,
-    adjective: 0,
-    noun: 0,
+  const build = useCallback(
+    (steps: number): readonly string[] =>
+      Array.from({ length: steps + 1 }, (_, step) => {
+        const time = reelTimeAt(nounSpin.steps, nounSpin.durationMs, step);
+        const adjectiveLeft =
+          steps === 0
+            ? 0
+            : adjectiveSpin.steps - reelStepAt(adjectiveSpin.steps, adjectiveSpin.durationMs, time);
+
+        return teamDisplayName(lists, {
+          adjectiveId:
+            TEAM_ADJECTIVE_IDS[
+              reelIndexAt(adjectiveIndex, adjectiveLeft, TEAM_ADJECTIVE_IDS.length)
+            ] ?? '',
+          nounId: TEAM_NOUN_IDS[reelIndexAt(nounIndex, steps - step, TEAM_NOUN_IDS.length)] ?? '',
+        });
+      }),
+    [adjectiveIndex, adjectiveSpin, lists, nounIndex, nounSpin],
+  );
+  const { strip, position } = useReelStrip({
+    spinToken,
+    targetKey: `${adjectiveIndex}-${nounIndex}`,
+    steps: nounSpin.steps,
+    durationMs: nounSpin.durationMs,
+    build,
   });
+
   const onNounStepRef = useRef(onNounStep);
 
   useEffect(() => {
     onNounStepRef.current = onNounStep;
   }, [onNounStep]);
 
+  // Щелчки — расписанием по той же кривой: лента едет по UI-потоку, и
+  // спрашивать её о каждом слове значило бы пересекать потоки каждый кадр.
   useEffect(() => {
     if (spinToken === FIRST_SHOW_TOKEN) return;
 
-    const startedAt = Date.now();
-    const endsAt = Math.max(adjectiveSpin.durationMs, nounSpin.durationMs);
-    let lastNoun = nounSpin.steps;
-    let lastTickAt = -MIN_TICK_GAP_MS;
-    let frame = 0;
+    const timers = tickTimes(nounSpin).map((time) =>
+      setTimeout(() => onNounStepRef.current?.(), time),
+    );
 
-    const onFrame = () => {
-      const elapsed = Date.now() - startedAt;
-      const adjective =
-        adjectiveSpin.steps - reelStepAt(adjectiveSpin.steps, adjectiveSpin.durationMs, elapsed);
-      const noun = nounSpin.steps - reelStepAt(nounSpin.steps, nounSpin.durationMs, elapsed);
+    return () => timers.forEach(clearTimeout);
+  }, [nounSpin, spinToken]);
 
-      setRemaining((prev) =>
-        prev.token === spinToken && prev.adjective === adjective && prev.noun === noun
-          ? prev
-          : { token: spinToken, adjective, noun },
-      );
-
-      if (noun !== lastNoun) {
-        lastNoun = noun;
-
-        if (elapsed - lastTickAt >= MIN_TICK_GAP_MS) {
-          lastTickAt = elapsed;
-          onNounStepRef.current?.();
-        }
-      }
-
-      if (elapsed < endsAt) frame = requestAnimationFrame(onFrame);
-    };
-
-    frame = requestAnimationFrame(onFrame);
-
-    return () => cancelAnimationFrame(frame);
-  }, [adjectiveSpin, nounSpin, spinToken]);
-
-  // Прокрутку запросили, а первый кадр ещё не пришёл: показывать уже готовое
-  // название нельзя — оно выдало бы результат заранее.
-  const isPending = remaining.token !== spinToken;
-  const adjectiveLeft = isPending ? adjectiveSpin.steps : remaining.adjective;
-  const nounLeft = isPending ? nounSpin.steps : remaining.noun;
-  const name = teamDisplayName(lists, {
-    adjectiveId:
-      TEAM_ADJECTIVE_IDS[reelIndexAt(adjectiveIndex, adjectiveLeft, TEAM_ADJECTIVE_IDS.length)] ??
-      '',
-    nounId: TEAM_NOUN_IDS[reelIndexAt(nounIndex, nounLeft, TEAM_NOUN_IDS.length)] ?? '',
-  });
+  const stripStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -position.get() * ROW_HEIGHT }],
+  }));
 
   return (
     // Наклейки команд кренятся в разные стороны — как и на слое мечей. Крен
     // задаётся ключом, а не сменой класса: NativeWind не переживает смену
     // класса-трансформации у живого элемента (nativewind#1536).
     <View
-      className={isTiltedLeft ? 'relative -rotate-1' : 'relative rotate-1'}
+      className={isTiltedLeft ? 'relative w-full -rotate-1' : 'relative w-full rotate-1'}
       key={isTiltedLeft ? 'tilt-left' : 'tilt-right'}
     >
       <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
-      <View className="min-w-plate items-center rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
-        <Text className="font-display text-display-sm text-ink" testID={testID}>
-          {name}
-        </Text>
+      <View className="rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
+        <View className="overflow-hidden" style={{ height: ROW_HEIGHT }}>
+          <Animated.View style={stripStyle}>
+            {strip.map((name, step) => (
+              <ReelCell height={ROW_HEIGHT} key={step} position={position} step={step}>
+                <Text
+                  adjustsFontSizeToFit
+                  className="font-display text-display-sm text-ink"
+                  numberOfLines={1}
+                  // Результат — последняя строка ленты: по ней e2e и читает название.
+                  testID={step === strip.length - 1 ? testID : undefined}
+                >
+                  {name}
+                </Text>
+              </ReelCell>
+            ))}
+          </Animated.View>
+        </View>
       </View>
     </View>
   );
