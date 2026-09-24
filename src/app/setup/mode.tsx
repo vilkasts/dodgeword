@@ -13,7 +13,7 @@ import { Dropdown } from '@/components/ui/dropdown';
 import { EdgeSwipeArea } from '@/components/ui/edge-swipe-area';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import { isDifficultyLocked, isPackLocked, teamDisplayName } from '@/game';
+import { GameConfig, isDifficultyLocked, isPackLocked, teamDisplayName } from '@/game';
 import type { GameMode, WordDifficulty } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useWordPacks } from '@/hooks/use-word-packs';
@@ -159,7 +159,11 @@ const ModeScreen = () => {
               chipVariant={MODE_CHIPS[mode]}
               isSelected={setup.gameMode === mode}
               key={mode}
-              note={t(`modes.${mode}.note`)}
+              // Числа режима — из правил, а не из строки: §16 обещает, что они поедут.
+              note={t(`modes.${mode}.note`, {
+                seconds: GameConfig.mineSetupDurationSec,
+                answers: GameConfig.modes[mode].answersPerTurn ?? 0,
+              })}
               testID={`setup.mode-${mode.toLowerCase()}`}
               tilt={index % EVEN === 0 ? 'left' : 'right'}
               title={t(`modes.${mode}.title`)}

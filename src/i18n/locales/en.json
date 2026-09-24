@@ -444,8 +444,8 @@
       },
       "HARDCORE": {
         "title": "Hardcore",
-        "chip": "45 seconds of panic",
-        "note": "No time to think, no time to write. Screaming included."
+        "chip": "nothing to lose",
+        "note": "All-inclusive, all at once, no mercy. {{seconds}} s for the mines, answer attempts: {{answers}}."
       }
     },
     "packLabel": "THEME",
