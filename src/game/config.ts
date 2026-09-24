@@ -6,7 +6,7 @@
  * Пометки `⚠` повторяют правила: значение предварительное, проверяется за столом.
  */
 
-import type { GameMode, Tempo } from './types';
+import type { GameMode, PrankTier, Tempo } from './types';
 
 /**
  * Базовая длительность хода (§3, темп ×1). Вынесена отдельно, потому что на
@@ -23,6 +23,9 @@ const ROUNDS_TOTAL = 5;
 /** §5: раскрытие по одному слою за раунд — EASY и NORMAL. */
 const STEPWISE_UNLOCKS = { tempo: 2, shop: 3, disarm: 4 } as const;
 
+/** §5: норма мин по раундам в NORMAL и HARDCORE, индекс = номер раунда минус один. */
+const FULL_MINES_PER_ROUND = [3, 4, 5, 6, 7] as const;
+
 /** §6 экран 2: темп задаёт время хода и множитель цены слова. */
 export type TempoRule = {
   durationSec: number;
@@ -38,15 +41,22 @@ export type RoundUnlocks = {
 
 /** §3.1: чем режим отличается от остальных. */
 export type GameModeRule = {
-  /** Таймер ввода мин есть только в HARDCORE. */
-  hasMineSetupTimer: boolean;
+  /** §3.1: таймер ввода мин от раскрытия слова; null — таймера нет (EASY). */
+  mineSetupDurationSec: number | null;
+  /** §5: норма мин по раундам, индекс = номер раунда минус один (правила 1.27). */
+  minesPerRound: readonly number[];
+  /** §9: старшая категория пакостей в витрине; в EASY «троек» нет (правила 1.27). */
+  maxPrankTier: PrankTier;
   /** В EASY подрыв не завершает ход, а лишь штрафует. */
   bombEndsTurn: boolean;
   /** §5: раскрытие по раундам — в HARDCORE сжато (правила 1.25). */
   unlocksAtRound: RoundUnlocks;
   /** §9: цена разминирования; в HARDCORE дороже — открыто раньше (правила 1.25). */
   disarmPrice: number;
-  /** §6 экран 3: неверных ответов на ход; null — без ограничения и без слова «Ответ». */
+  /**
+   * §6 экран 3: неверных ответов на ход; null — режим их не считает. Ход
+   * может получить лимит и от пакости «Ответ по слову» (`answersLimit`).
+   */
   answersPerTurn: number | null;
   /**
    * §5, правила 1.26: режим представляется одним окном перед первым ходом, а
@@ -62,9 +72,7 @@ export type GameConfigShape = {
   maxPlayersPerTeam: number;
   turnDurationSec: number;
   explainerSetupDurationSec: number;
-  mineSetupDurationSec: number;
   wordBasePoints: number;
-  minesPerRound: readonly number[];
   maxExtraMines: number;
   prankOfferPerTier: number;
   bombHitReward: number;
@@ -84,6 +92,8 @@ export type GameConfigShape = {
     threeWordsMaxWords: number;
     forbiddenLetterCount: number;
     twoLettersCount: number;
+    answerCallAnswers: number;
+    threeGuessesLeft: number;
   };
   modules: {
     openMine: boolean;
@@ -107,12 +117,8 @@ export const GameConfig: GameConfigShape = {
   turnDurationSec: TURN_DURATION_SEC,
   /** §6 экран 2: отсчёт от раскрытия слова. ⚠ проверить: хватает ли 10 с. */
   explainerSetupDurationSec: 10,
-  /** §3: только в HARDCORE; в остальных режимах таймера мин нет. */
-  mineSetupDurationSec: 45,
   /** §8: цена слова при темпе ×1. */
   wordBasePoints: 1,
-  /** §5: норма мин по раундам, индекс = номер раунда минус один. */
-  minesPerRound: [3, 4, 5, 6, 7],
   maxExtraMines: 2,
   /** §9: витрина — по одной случайной карте каждой категории. */
   prankOfferPerTier: 1,
@@ -147,18 +153,26 @@ export const GameConfig: GameConfigShape = {
    * темп бесплатный и открыт сразу, магазин и разминирование — со 2-го
    * раунда, и разминирование там дороже, иначе «всё сразу» стало бы
    * «всё дёшево». ⚠ проверить: цена 2 и пять ответов (§16 вопросы 14, 19).
+   *
+   * Правила 1.27 развели режимы дальше: у NORMAL — таймер мин 90 с, вдвое
+   * длиннее хардкорного; EASY — для новичков: мин меньше, разминирование
+   * бесплатное, пакостей за 3 очка нет. ⚠ проверить (§16 вопросы 21–22).
    */
   modes: {
     EASY: {
-      hasMineSetupTimer: false,
+      mineSetupDurationSec: null,
+      minesPerRound: [3, 3, 4, 4, 5],
+      maxPrankTier: 2,
       bombEndsTurn: false,
       unlocksAtRound: STEPWISE_UNLOCKS,
-      disarmPrice: 1,
+      disarmPrice: 0,
       answersPerTurn: null,
       hasModeIntro: false,
     },
     NORMAL: {
-      hasMineSetupTimer: false,
+      mineSetupDurationSec: 90,
+      minesPerRound: FULL_MINES_PER_ROUND,
+      maxPrankTier: 3,
       bombEndsTurn: true,
       unlocksAtRound: STEPWISE_UNLOCKS,
       disarmPrice: 1,
@@ -166,7 +180,9 @@ export const GameConfig: GameConfigShape = {
       hasModeIntro: false,
     },
     HARDCORE: {
-      hasMineSetupTimer: true,
+      mineSetupDurationSec: 45,
+      minesPerRound: FULL_MINES_PER_ROUND,
+      maxPrankTier: 3,
       bombEndsTurn: true,
       unlocksAtRound: { tempo: 1, shop: 2, disarm: 2 },
       disarmPrice: 2,
@@ -184,6 +200,10 @@ export const GameConfig: GameConfigShape = {
     /** FORBIDDEN_LETTER / TWO_LETTERS: сколько букв выбирает покупатель. */
     forbiddenLetterCount: 1,
     twoLettersCount: 2,
+    /** ANSWER_CALL (NORMAL): неверных ответов на ход — как у HARDCORE. ⚠ проверить (§16 вопрос 23). */
+    answerCallAnswers: 5,
+    /** THREE_GUESSES (HARDCORE): сколько попыток остаётся — остальные сгорают до старта. */
+    threeGuessesLeft: 3,
   },
 
   /** §13: необязательные модули выпускаются после прогонов, по умолчанию выключены. */

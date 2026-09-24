@@ -112,9 +112,15 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   const onBombPress = useCallback(
     (bombWord: string): void => {
       setBlastingWord(bombWord);
-      blastTimerRef.current = setTimeout(() => onHitBomb(bombWord), MINE_BLAST_MS);
+      haptics.blast();
+      blastTimerRef.current = setTimeout(() => {
+        onHitBomb(bombWord);
+        // В EASY ход после подрыва идёт дальше: взрыв кончился, и без сброса
+        // окно «Время вышло» на нуле так и не появилось бы.
+        setBlastingWord(null);
+      }, MINE_BLAST_MS);
     },
-    [onHitBomb],
+    [haptics, onHitBomb],
   );
 
   const explainerName =

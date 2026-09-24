@@ -103,7 +103,7 @@
       },
       "DISARM": {
         "title": "Disarming",
-        "note": "For points, the explainer picks which mine to remove — by its number, without seeing the word. The price is on the button."
+        "note": "The explainer picks which mine to remove — by its number, without seeing the word. The price is on the button."
       },
       "FINAL": {
         "title": "Rematch final",
@@ -201,6 +201,14 @@
       "TWO_LETTERS": {
         "name": "Two letters",
         "description": "The rivals pick two letters at once, and both are banned."
+      },
+      "ANSWER_CALL": {
+        "name": "Answer on call",
+        "description": "Only a guess after the word “Answer” counts. No more than five wrong answers."
+      },
+      "THREE_GUESSES": {
+        "name": "Three guesses",
+        "description": "Two of the five guesses burn before the start. Three are left."
       }
     },
     "emptyConfirm": {
@@ -231,7 +239,8 @@
       "button": "We are ready — show the word",
       "secret": "secret!",
       "tease": "Hold on — are you really on team «{{team}}»?",
-      "timerNote": "Hardcore mode: the moment you open the word, you get {{seconds}} seconds for all the mines."
+      "timerNote": "Hardcore mode: the moment you open the word, you get {{seconds}} seconds for all the mines.",
+      "timerNoteNormal": "Once you open the word, you get {{seconds}} seconds for the mines."
     },
     "errors": {
       "TOO_SHORT": "is that a word?",
@@ -287,6 +296,7 @@
       "note": "Tap the mine you want gone, then the button. What was written on it, you will never know.",
       "pick": "Pick a mine first",
       "button": "Clear mine #{{number}} for {{price}}",
+      "buttonFree": "Clear mine #{{number}} for free",
       "notEnough": "Not enough points: {{price}} needed",
       "empty": "Nothing to disarm: the rivals set no mines at all.",
       "last": "They have just one sorry little mine — have mercy, it stays.",
@@ -435,12 +445,12 @@
       "EASY": {
         "title": "Easy",
         "chip": "for hugs",
-        "note": "A bomb costs a point, but the turn goes on. The word can still be saved."
+        "note": "A bomb costs a point, but the turn goes on. Fewer mines, free defusing, gentle pranks."
       },
       "NORMAL": {
         "title": "Normal",
         "chip": "the middle ground",
-        "note": "A bomb burns the turn. In exchange you write mines with no timer: argue away."
+        "note": "A bomb burns the turn. Mines get {{seconds}} s: time to argue, not to nap."
       },
       "HARDCORE": {
         "title": "Hardcore",

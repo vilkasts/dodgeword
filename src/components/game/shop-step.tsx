@@ -19,6 +19,7 @@ import {
   canAddExtraMineToCart,
   canAddPrankToCart,
   isShopCartEmpty,
+  offerCard,
   prankPrice,
   removeExtraMineFromCart,
   removePrankFromCart,
@@ -106,7 +107,9 @@ export const ShopStep: FC<ShopStepProps> = ({
   const startPurchase = (tier: PrankTier): void => {
     // §9: «Запретная буква» и «Две буквы» требуют выбора, прежде чем лечь в
     // корзину (SHOP-05).
-    if (requiredLetterCount(teamState.prankOffer[tier].id) > 0) {
+    const prank = offerCard(teamState.prankOffer, tier);
+
+    if (prank !== null && requiredLetterCount(prank.id) > 0) {
       setLetters([]);
       setLetterTier(tier);
 
@@ -127,8 +130,12 @@ export const ShopStep: FC<ShopStepProps> = ({
   // Карта пакости недоступна целиком (правила 1.20–1.21), если уже куплена в
   // этой партии, в корзине другая или не хватает очков: серая, но перевернуть
   // и прочитать можно. Своя карта в корзине доступна — на ней «−».
-  const prankCard = (tier: PrankTier): ShopCardView => {
-    const prank = teamState.prankOffer[tier];
+  // Слота категории нет в режиме (EASY, «тройки», правила 1.27) — нет и карты.
+  const prankCard = (tier: PrankTier): ShopCardView | null => {
+    const prank = offerCard(teamState.prankOffer, tier);
+
+    if (prank === null) return null;
+
     const name = t(`pranks.${prank.id}.name`);
     const isInCart = cart.prank?.tier === tier;
     const blocked = isInCart ? null : canAddPrankToCart(cart, tier, context);
@@ -209,7 +216,8 @@ export const ShopStep: FC<ShopStepProps> = ({
     };
   };
 
-  const cards: readonly ShopCardView[] = [...PRANK_TIERS_ORDER.map(prankCard), extraMineCard()];
+  const prankCards = PRANK_TIERS_ORDER.flatMap((tier) => prankCard(tier) ?? []);
+  const cards: readonly ShopCardView[] = [...prankCards, extraMineCard()];
 
   const leave = (): void => {
     // Вопрос здесь дёшев: таймера в магазине нет, никто не торопит, а уйти
@@ -226,7 +234,7 @@ export const ShopStep: FC<ShopStepProps> = ({
     if (onCheckout(cart) !== null) setCart(EMPTY_SHOP_CART);
   };
 
-  const letterPrank = letterTier === null ? null : teamState.prankOffer[letterTier];
+  const letterPrank = letterTier === null ? null : offerCard(teamState.prankOffer, letterTier);
   const neededLetters = letterPrank === null ? 0 : requiredLetterCount(letterPrank.id);
 
   const toggleLetter = (letter: string): void =>

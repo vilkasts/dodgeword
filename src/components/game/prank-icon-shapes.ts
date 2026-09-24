@@ -99,4 +99,22 @@ export const PRANK_ICON_SHAPES: { [Id in PrankId]: readonly PrankIconShape[] } =
     { kind: 'path', d: 'M30 24 H35' },
     { kind: 'path', d: 'M6 39 L42 9', stroke: SVG_COLORS['tomato-deep'] },
   ],
+  // Правила 1.27: нарисованы в стиле борда до переноса на канвас (план 6.19.4).
+  // «Ответ: …» — облачко реплики с двоеточием и строкой ответа.
+  ANSWER_CALL: [
+    { kind: 'rect', x: 7, y: 9, width: 34, height: 23, rx: 8 },
+    { kind: 'path', d: 'M15 32 L12 40 L22 32' },
+    { kind: 'circle', cx: 15, cy: 17, r: 1.2, fill: SVG_COLORS.ink },
+    { kind: 'circle', cx: 15, cy: 24, r: 1.2, fill: SVG_COLORS.ink },
+    { kind: 'path', d: 'M21 20.5 H34' },
+  ],
+  // Пять засечек-попыток, две последние перечёркнуты: осталось три.
+  THREE_GUESSES: [
+    { kind: 'path', d: 'M9 13 V35' },
+    { kind: 'path', d: 'M16 13 V35' },
+    { kind: 'path', d: 'M23 13 V35' },
+    { kind: 'path', d: 'M31 13 V35' },
+    { kind: 'path', d: 'M38 13 V35' },
+    { kind: 'path', d: 'M27 31 L42 17', stroke: SVG_COLORS['tomato-deep'] },
+  ],
 };

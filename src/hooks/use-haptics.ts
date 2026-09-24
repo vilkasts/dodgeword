@@ -4,6 +4,21 @@ import { useCallback, useMemo } from 'react';
 /** Отзвук после удара: один толчок читается как уведомление, два — как лязг. */
 const ECHO_DELAY_MS = 60;
 
+/**
+ * Подрыв мины: детонация и два затухающих отзвука — «бах — тр — тр». Такт взят
+ * у анимации плашки (`mine-plate.tsx`): вспышка в пике на 90 мс, дрожь
+ * разворачивается каждые 45 мс, отзвуки ложатся на каждый второй разворот.
+ */
+const BLAST_PULSES = [
+  { delayMs: 0, style: Haptics.ImpactFeedbackStyle.Heavy },
+  { delayMs: 90, style: Haptics.ImpactFeedbackStyle.Medium },
+  { delayMs: 180, style: Haptics.ImpactFeedbackStyle.Light },
+] as const;
+
+const impact = (style: Haptics.ImpactFeedbackStyle): void => {
+  void Haptics.impactAsync(style).catch(() => undefined);
+};
+
 type Haptic = {
   /** Столкновение: резкий толчок и отзвук (экран мечей). */
   clash: () => void;
@@ -19,6 +34,8 @@ type Haptic = {
    * нажатие было не заметить — менялся только маркер, а судья смотрит в комнату.
    */
   miss: () => void;
+  /** Подрыв мины у судьи: три затухающих толчка в такт взрыву плашки. */
+  blast: () => void;
 };
 
 /**
@@ -50,5 +67,12 @@ export const useHaptics = (): Haptic => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
   }, []);
 
-  return useMemo(() => ({ clash, tap, tick, miss }), [clash, tap, tick, miss]);
+  const blast = useCallback(() => {
+    for (const pulse of BLAST_PULSES) {
+      if (pulse.delayMs === 0) impact(pulse.style);
+      else setTimeout(() => impact(pulse.style), pulse.delayMs);
+    }
+  }, []);
+
+  return useMemo(() => ({ clash, tap, tick, miss, blast }), [clash, tap, tick, miss, blast]);
 };

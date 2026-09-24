@@ -69,6 +69,23 @@
  *            PRANK_USED (раньше нехватки очков), store отказывает и ничего не
  *            меняет; категория 1 по-прежнему покупается
  *   §12      все 11 карт учтены: колоды, отбой и обе витрины без повторов
+ *
+ * Режимы разведены (правила 1.27) — одноразовый скрипт вместе с game-flow,
+ * turn-machine и invariants (прогон 2026-09-24), 37 проверок:
+ *   ROUND-02 EASY 3,3,4,4,5; NORMAL 3…7; INV-03 EASY р4 +2 −1 → 5
+ *   MINE-02  таймер мин: NORMAL 90 с, HARDCORE 45 с, EASY нет
+ *   EXPL-11  EASY р4, баланс 0: разминировать можно, цена 0, баланс 0;
+ *            второе за ход → ALREADY_DISARMED; р3 → LOCKED_UNTIL_ROUND;
+ *            NORMAL при 0 → NOT_ENOUGH_POINTS (прежнее)
+ *   SHOP-14  EASY: слот 3 пуст во всех раздачах; в корзину → NOT_IN_MODE
+ *   SHOP-15  60 партий вперемешку по режимам на одних колодах: в NORMAL
+ *            бывает ANSWER_CALL и не бывает THREE_GUESSES, в HARDCORE
+ *            наоборот; витрины без нарушений INV-08/10; все 13 карт учтены
+ *   JUDGE-13 NORMAL + ANSWER_CALL: лимит 5, старт с 0, пятый → ANSWERS_OUT,
+ *            0 : 0, «Попытки кончились» есть в исправлении; без пакости
+ *            лимита нет и «Мимо» ничего не меняет (JUDGE-12)
+ *   JUDGE-14 HARDCORE + THREE_GUESSES: старт с 2, третий → ANSWERS_OUT
+ *   INV-10   ANSWER_CALL в HARDCORE и THREE_GUESSES в NORMAL → PRANK_NOT_IN_MODE
  */
 
 import { GameConfig } from './config';
@@ -103,6 +120,19 @@ const PRANK_TIERS: { [Id in PrankId]: PrankTier } = {
   ONE_WORD_HINTS: 3,
   SILENT_START: 3,
   TWO_LETTERS: 3,
+  // Своя «тройка» режима (правила 1.27) — см. PRANK_ONLY_IN_MODE.
+  ANSWER_CALL: 3,
+  THREE_GUESSES: 3,
+};
+
+/**
+ * §9, правила 1.27: карты, которые бывают только в одном режиме. «Ответ по
+ * слову» приносит в обычный режим механику хардкора, а «Три попытки» отнимают
+ * попытки, которые есть только в хардкоре, — в чужом режиме обе бессмысленны.
+ */
+const PRANK_ONLY_IN_MODE: { [Id in PrankId]?: GameMode } = {
+  ANSWER_CALL: 'NORMAL',
+  THREE_GUESSES: 'HARDCORE',
 };
 
 /** Ключи PRANK_TIERS — это ровно PrankId, отсюда приведение типа. */
@@ -116,7 +146,23 @@ export const prankPrice = (prank: Prank): number => prank.tier;
 
 export const prankById = (id: PrankId): Prank => ({ id, tier: PRANK_TIERS[id] });
 
-/** Полный каталог из одиннадцати карт (§9). */
+/**
+ * §9, правила 1.27: может ли карта попасть в витрину партии этого режима —
+ * категория не старше `maxPrankTier`, и карта не принадлежит другому режиму.
+ */
+export const isPrankInMode = (id: PrankId, gameMode: GameMode): boolean => {
+  const onlyIn = PRANK_ONLY_IN_MODE[id];
+
+  if (PRANK_TIERS[id] > GameConfig.modes[gameMode].maxPrankTier) return false;
+
+  return onlyIn === undefined || onlyIn === gameMode;
+};
+
+/** §9: категории витрины режима — от дешёвой к дорогой. */
+export const prankTiersForMode = (gameMode: GameMode): readonly PrankTier[] =>
+  PRANK_TIERS_ORDER.filter((tier) => tier <= GameConfig.modes[gameMode].maxPrankTier);
+
+/** Полный каталог из тринадцати карт (§9). */
 export const PRANK_CATALOGUE: readonly Prank[] = ALL_PRANK_IDS.map(prankById);
 
 export const pranksByTier = (tier: PrankTier): readonly PrankId[] =>
@@ -158,29 +204,48 @@ export type PrankDraw = {
   deck: PrankDeck;
 };
 
+const ANY_PRANK = (): boolean => true;
+
+/** Первая подходящая карта и колода без неё; остальные остаются на своих местах. */
+const takeFirst = (
+  ids: readonly PrankId[],
+  isAllowed: (id: PrankId) => boolean,
+): { id: PrankId; rest: readonly PrankId[] } | null => {
+  const index = ids.findIndex(isAllowed);
+  const id = ids[index];
+
+  if (id === undefined) return null;
+
+  return { id, rest: [...ids.slice(0, index), ...ids.slice(index + 1)] };
+};
+
 /**
- * Тянет верхнюю карту. Если тянуть нечего — отработанные перетасовываются
- * и становятся новой колодой (§9, SHOP-07).
+ * Тянет верхнюю подходящую карту. Если подходящих в колоде нет — отработанные
+ * перетасовываются и ложатся под неё (§9, SHOP-07).
  *
- * null означает, что карт нет вообще: все они разошлись по витринам команд.
- * При трёх и более картах в категории и двух командах это невозможно, но тип
- * честнее скрытого предположения — вызывающий просто оставит прежнюю карту.
+ * Неподходящие — карты чужого режима (правила 1.27) — пропускаются и остаются
+ * в колоде на своих местах: режим меняется между партиями вечера, а колода одна.
+ *
+ * null означает, что подходящих карт нет вообще: все они разошлись по витринам
+ * команд. При трёх и более картах категории на режим и двух командах это
+ * невозможно, но тип честнее скрытого предположения.
  */
-export const drawPrank = (deck: PrankDeck, random: () => number): PrankDraw | null => {
-  const source = deck.draw.length > 0 ? deck.draw : shuffle(deck.discard, random);
-  const isReshuffled = deck.draw.length === 0;
+export const drawPrank = (
+  deck: PrankDeck,
+  random: () => number,
+  isAllowed: (id: PrankId) => boolean = ANY_PRANK,
+): PrankDraw | null => {
+  const fromDraw = takeFirst(deck.draw, isAllowed);
 
-  const [drawnId, ...rest] = source;
+  if (fromDraw !== null) {
+    return { prank: prankById(fromDraw.id), deck: { draw: fromDraw.rest, discard: deck.discard } };
+  }
 
-  if (drawnId === undefined) return null;
+  const fromReshuffled = takeFirst([...deck.draw, ...shuffle(deck.discard, random)], isAllowed);
 
-  return {
-    prank: prankById(drawnId),
-    deck: {
-      draw: rest,
-      discard: isReshuffled ? [] : deck.discard,
-    },
-  };
+  if (fromReshuffled === null) return null;
+
+  return { prank: prankById(fromReshuffled.id), deck: { draw: fromReshuffled.rest, discard: [] } };
 };
 
 /** §9: купленная карта уходит в отработанные и вернётся только после перетасовки. */
@@ -198,34 +263,52 @@ export type PrankOfferDraw = {
 };
 
 /**
- * Карта для слота. Если колода пуста и сбрасывать нечего, категория
- * собирается заново из каталога: в игре это недостижимо (все 11 карт всегда
- * лежат в колоде, в сбросе или в чьей-то витрине — см. returnPrankOfferToDecks),
- * но молча вернуть «нет карты» витрина не может, ей нужно ровно три.
+ * Карта для слота. Если подходящих карт нет ни в колоде, ни в сбросе,
+ * категория собирается заново из каталога: в игре это недостижимо (все 13 карт
+ * всегда лежат в колоде, в сбросе или в чьей-то витрине — см.
+ * returnPrankOfferToDecks), но молча вернуть «нет карты» слот не может.
  */
-const drawForSlot = (deck: PrankDeck, tier: PrankTier, random: () => number): PrankDraw => {
-  const drawn = drawPrank(deck, random);
+const drawForSlot = (
+  deck: PrankDeck,
+  tier: PrankTier,
+  gameMode: GameMode,
+  random: () => number,
+): PrankDraw => {
+  const isAllowed = (id: PrankId): boolean => isPrankInMode(id, gameMode);
+  const drawn = drawPrank(deck, random, isAllowed);
 
   if (drawn !== null) return drawn;
 
-  const [firstId, ...rest] = shuffle(pranksByTier(tier), random);
+  const rebuilt = drawPrank({ draw: pranksByTier(tier), discard: [] }, random, isAllowed);
 
-  if (firstId === undefined) throw new Error(`Каталог пакостей пуст: категория ${tier}`);
+  if (rebuilt === null) throw new Error(`Каталог пакостей пуст: категория ${tier}, ${gameMode}`);
 
-  return { prank: prankById(firstId), deck: { draw: rest, discard: [] } };
+  return rebuilt;
 };
 
-/** §9, SHOP-02: витрина — по одной случайной карте каждой категории. */
-export const createPrankOffer = (decks: PrankDecks, random: () => number): PrankOfferDraw => {
-  const first = drawForSlot(decks[1], 1, random);
-  const second = drawForSlot(decks[2], 2, random);
-  const third = drawForSlot(decks[3], 3, random);
+/**
+ * §9, SHOP-02/14/15: витрина — по одной случайной карте каждой категории
+ * режима. В EASY слота категории 3 нет, и её колода не тронута.
+ */
+export const createPrankOffer = (
+  decks: PrankDecks,
+  gameMode: GameMode,
+  random: () => number,
+): PrankOfferDraw => {
+  const first = drawForSlot(decks[1], 1, gameMode, random);
+  const second = drawForSlot(decks[2], 2, gameMode, random);
+  const third = prankTiersForMode(gameMode).includes(3)
+    ? drawForSlot(decks[3], 3, gameMode, random)
+    : null;
 
   return {
-    offer: { 1: first.prank, 2: second.prank, 3: third.prank },
-    decks: { 1: first.deck, 2: second.deck, 3: third.deck },
+    offer: { 1: first.prank, 2: second.prank, 3: third?.prank ?? null },
+    decks: { 1: first.deck, 2: second.deck, 3: third?.deck ?? decks[3] },
   };
 };
+
+/** Карта слота витрины или null, если такого слота в режиме нет (EASY, категория 3). */
+export const offerCard = (offer: PrankOffer, tier: PrankTier): Prank | null => offer[tier];
 
 /**
  * Возвращает карты витрины в отработанные — вызывается при закрытии партии.
@@ -240,7 +323,7 @@ export const createPrankOffer = (decks: PrankDecks, random: () => number): Prank
 export const returnPrankOfferToDecks = (offer: PrankOffer, decks: PrankDecks): PrankDecks => ({
   1: discardPrank(decks[1], offer[1].id),
   2: discardPrank(decks[2], offer[2].id),
-  3: discardPrank(decks[3], offer[3].id),
+  3: offer[3] === null ? decks[3] : discardPrank(decks[3], offer[3].id),
 });
 
 // ─── Покупки (§9 «Прочие покупки», §8, §12) ──────────────────────────────
@@ -256,7 +339,8 @@ export type PurchaseError =
   | 'LAST_BOMB'
   | 'NO_SUCH_BOMB'
   | 'LOCKED_UNTIL_ROUND'
-  | 'LETTERS_REQUIRED';
+  | 'LETTERS_REQUIRED'
+  | 'NOT_IN_MODE';
 
 /**
  * Результат покупки. Функции чистые, поэтому UI зовёт их и для того, чтобы
@@ -461,9 +545,11 @@ export const isShopCartEmpty = (cart: ShopCart): boolean =>
   cart.prank === null && cart.extraMines === 0;
 
 /** Сумма корзины в очках: пакость по цене категории плюс докупленные поля. */
-export const shopCartTotal = (cart: ShopCart, offer: PrankOffer): number =>
-  (cart.prank === null ? 0 : prankPrice(offer[cart.prank.tier])) +
-  cart.extraMines * GameConfig.extraMinePrice;
+export const shopCartTotal = (cart: ShopCart, offer: PrankOffer): number => {
+  const card = cart.prank === null ? null : offerCard(offer, cart.prank.tier);
+
+  return (card === null ? 0 : prankPrice(card)) + cart.extraMines * GameConfig.extraMinePrice;
+};
 
 /** Остаток после корзины — его и показывает баланс магазина (SHOP-04). */
 export const shopCartRemainder = (cart: ShopCart, context: ShopCartContext): number =>
@@ -483,8 +569,13 @@ export const canAddPrankToCart = (
   // потому что ни очки, ни пустая корзина её уже не вернут.
   if (context.usedTiers.includes(tier)) return 'PRANK_USED';
 
+  const card = offerCard(context.offer, tier);
+
+  // Правила 1.27: слота этой категории в режиме нет (EASY, категория 3).
+  if (card === null) return 'NOT_IN_MODE';
+
   return canBuyPrank({
-    prank: context.offer[tier],
+    prank: card,
     balance: shopCartRemainder(cart, context),
     round: context.round,
     gameMode: context.gameMode,
@@ -503,7 +594,9 @@ export const addPrankToCart = (
 
   if (blocked !== null) return { isAllowed: false, error: blocked };
 
-  if (letters.length !== requiredLetterCount(context.offer[tier].id)) {
+  const card = offerCard(context.offer, tier);
+
+  if (card === null || letters.length !== requiredLetterCount(card.id)) {
     return { isAllowed: false, error: 'LETTERS_REQUIRED' };
   }
 
@@ -566,8 +659,12 @@ export const checkoutShopCart = (
   if (cart.prank !== null) {
     if (context.usedTiers.includes(cart.prank.tier)) return refuse('PRANK_USED');
 
+    const card = offerCard(context.offer, cart.prank.tier);
+
+    if (card === null) return refuse('NOT_IN_MODE');
+
     const bought = buyPrank({
-      prank: context.offer[cart.prank.tier],
+      prank: card,
       letters: cart.prank.letters,
       balance,
       round: context.round,

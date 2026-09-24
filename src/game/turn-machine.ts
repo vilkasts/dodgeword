@@ -52,6 +52,7 @@ import { scoreBombHit, scoreTurnEnd } from './scoring';
 import type { TurnScore } from './scoring';
 import type { PurchaseError, SimplePurchase } from './shop';
 import type {
+  ActivePrank,
   FinishedTurn,
   GameMode,
   ResultCorrection,
@@ -186,11 +187,13 @@ export const revealTurn = (turn: TurnInState<GatedState>, now: number): Turn => 
  */
 export const turnDeadlineAt = (turn: Turn, gameMode: GameMode): number | null => {
   if (turn.state === 'MINE_SETUP') {
-    // §3.1: таймер мин есть только в HARDCORE.
-    if (!GameConfig.modes[gameMode].hasMineSetupTimer) return null;
+    // §3.1: таймер мин — в NORMAL и HARDCORE (правила 1.27), в EASY его нет.
+    const { mineSetupDurationSec } = GameConfig.modes[gameMode];
+
+    if (mineSetupDurationSec === null) return null;
     if (turn.revealedAt === null) return null;
 
-    return turn.revealedAt + GameConfig.mineSetupDurationSec * MS_IN_SECOND;
+    return turn.revealedAt + mineSetupDurationSec * MS_IN_SECOND;
   }
 
   if (turn.state === 'EXPLAINER_SETUP') {
@@ -355,16 +358,49 @@ const easyHitsScore = (hits: number, startBalance: number): TurnScore => ({
   miningDelta: hits * GameConfig.bombHitReward,
 });
 
+/**
+ * §2, §12 (правила 1.27): лимит неверных ответов — свойство хода, а не
+ * режима. Он есть в HARDCORE всегда, а в NORMAL — под пакостью «Ответ по
+ * слову». null — ход ответы не считает: ни слова «Ответ», ни кнопки «Мимо».
+ */
+export const answersLimit = (
+  activePrank: ActivePrank | null,
+  gameMode: GameMode,
+): number | null => {
+  const modeLimit = GameConfig.modes[gameMode].answersPerTurn;
+
+  if (modeLimit !== null) return modeLimit;
+  if (activePrank?.prank.id === 'ANSWER_CALL') return GameConfig.prankParams.answerCallAnswers;
+
+  return null;
+};
+
+/**
+ * JUDGE-14: под «Тремя попытками» ход стартует с уже сгоревшими попытками —
+ * судья видит пять лапок, из них две зачёркнуты — ещё до «Старта». Иначе с нуля.
+ */
+export const wrongAnswersAtStart = (
+  activePrank: ActivePrank | null,
+  gameMode: GameMode,
+): number => {
+  const limit = answersLimit(activePrank, gameMode);
+
+  if (limit === null || activePrank?.prank.id !== 'THREE_GUESSES') return 0;
+
+  return Math.max(0, limit - GameConfig.prankParams.threeGuessesLeft);
+};
+
 /** §6 экран 3: «Старт» — с этого момента идёт таймер темпа. */
 export const startTurn = (
   turn: TurnInState<'JUDGE_SETUP'>,
   now: number,
+  gameMode: GameMode,
 ): TurnInState<'RUNNING'> => ({
   ...turn,
   state: 'RUNNING',
   startedAt: now,
   hitBombWords: [],
-  wrongAnswers: 0,
+  wrongAnswers: wrongAnswersAtStart(turn.activePrank, gameMode),
 });
 
 /**
@@ -461,12 +497,11 @@ export const guessWord = (turn: TurnInState<'RUNNING'>, context: TurnContext): T
 /**
  * §6 экран 3, JUDGE-09/10 (правила 1.25): судья отметил неверный ответ —
  * догадку после слова «Ответ», не совпавшую со словом. Последний по счёту
- * (`answersPerTurn`) заканчивает ход исходом ANSWERS_OUT. В режимах без
- * ограничения ответов событие ничего не меняет: там нет ни слова «Ответ»,
- * ни кнопки.
+ * (`answersLimit`) заканчивает ход исходом ANSWERS_OUT. В ходу без лимита
+ * ответов событие ничего не меняет: там нет ни слова «Ответ», ни кнопки.
  */
 export const markWrongAnswer = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent => {
-  const limit = GameConfig.modes[context.gameMode].answersPerTurn;
+  const limit = answersLimit(turn.activePrank, context.gameMode);
 
   if (limit === null) return { turn, score: NO_SCORE };
 
@@ -517,10 +552,11 @@ export const correctionOutcomes = (
 ): readonly TurnOutcome[] => {
   const hasLiveMine = activeBombWords(turn.bombWords, turn.disarmedBombIndex).length > 0;
 
-  const { bombEndsTurn, answersPerTurn } = GameConfig.modes[gameMode];
+  const { bombEndsTurn } = GameConfig.modes[gameMode];
   const blast: readonly TurnOutcome[] = bombEndsTurn && hasLiveMine ? ['BOMB_HIT'] : [];
-  // SCORE-14: исход «попытки кончились» бывает только там, где ответы считают.
-  const answersOut: readonly TurnOutcome[] = answersPerTurn === null ? [] : ['ANSWERS_OUT'];
+  // SCORE-14: исход «попытки кончились» бывает только в ходу, где ответы считают.
+  const answersOut: readonly TurnOutcome[] =
+    answersLimit(turn.activePrank, gameMode) === null ? [] : ['ANSWERS_OUT'];
 
   return [...ENDINGS, ...blast, ...answersOut];
 };

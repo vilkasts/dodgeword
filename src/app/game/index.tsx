@@ -23,10 +23,12 @@ import {
   applyTurnResult,
   nextStage,
   activeBombWords,
+  answersLimit,
   roundUnlocks,
   teamDisplayName,
   turnContext,
   turnDeadlineAt,
+  wrongAnswersAtStart,
 } from '@/game';
 import type { Turn } from '@/game';
 import { silenceMusic } from '@/hooks/use-music';
@@ -261,7 +263,7 @@ const GameScreen = () => {
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           extraMines={turn.extraMines}
-          hasMineTimer={GameConfig.modes[session.gameMode].hasMineSetupTimer}
+          gameMode={session.gameMode}
           isRevealed={turn.revealedAt !== null}
           round={turn.round}
           targetWord={turn.targetWord}
@@ -324,18 +326,19 @@ const GameScreen = () => {
     // меняется только то, идёт ли отсчёт.
     const explaining = session.teams[turn.explainingTeam];
     const isRunning = turn.state === 'RUNNING';
-    // Правила 1.25: ответы считают только в HARDCORE, в остальных режимах ряда «Мимо» нет.
-    const { answersPerTurn } = GameConfig.modes[session.gameMode];
+    // Правила 1.25/1.27: ответы считают в HARDCORE и под «Ответом по слову» в
+    // NORMAL; в остальных ходах ряда «Мимо» нет. Под «Тремя попытками» две
+    // лапки зачёркнуты с первого кадра, ещё до «Старта» (JUDGE-14).
+    const answersPerTurn = answersLimit(turn.activePrank, session.gameMode);
+    const answersUsed = isRunning
+      ? turn.wrongAnswers
+      : wrongAnswersAtStart(turn.activePrank, session.gameMode);
 
     return (
       <>
         <JudgeStep
           activePrank={turn.activePrank}
-          answers={
-            answersPerTurn === null
-              ? null
-              : { used: isRunning ? turn.wrongAnswers : 0, total: answersPerTurn }
-          }
+          answers={answersPerTurn === null ? null : { used: answersUsed, total: answersPerTurn }}
           bombWords={turn.bombWords}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
           pausedAt={game.pausedAt}

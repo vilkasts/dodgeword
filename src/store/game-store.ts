@@ -795,7 +795,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       patchTurn((turn, session) => {
         if (turn.state !== 'JUDGE_SETUP') return null;
 
-        return { session, turn: startTurn(turn, now()) };
+        return { session, turn: startTurn(turn, now(), session.gameMode) };
       }),
 
     hitBomb: (bombWord) =>

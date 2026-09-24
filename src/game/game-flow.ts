@@ -43,9 +43,12 @@ import type { TurnContext } from './turn-machine';
 const TEAMS_PER_ROUND = 2;
 const FIRST_ROUND = 1;
 
-/** §5: норма мин раунда; за пределами таблицы берётся последняя строка. */
-export const minesForRound = (round: number): number => {
-  const { minesPerRound } = GameConfig;
+/**
+ * §5: норма мин раунда в режиме партии (в EASY меньше — правила 1.27); за
+ * пределами таблицы берётся последняя строка.
+ */
+export const minesForRound = (round: number, gameMode: GameMode): number => {
+  const { minesPerRound } = GameConfig.modes[gameMode];
   const index = Math.min(Math.max(round, FIRST_ROUND), minesPerRound.length) - 1;
 
   return minesPerRound[index] ?? minesPerRound[minesPerRound.length - 1] ?? 0;
@@ -53,13 +56,19 @@ export const minesForRound = (round: number): number => {
 
 export type BombWordCountInput = {
   round: number;
+  gameMode: GameMode;
   extraMines: number;
   isDisarmed: boolean;
 };
 
 /** §12, INV-03: норма раунда + докупленные − снятая разминированием. */
-export const bombWordCount = ({ round, extraMines, isDisarmed }: BombWordCountInput): number =>
-  minesForRound(round) + extraMines - (isDisarmed ? 1 : 0);
+export const bombWordCount = ({
+  round,
+  gameMode,
+  extraMines,
+  isDisarmed,
+}: BombWordCountInput): number =>
+  minesForRound(round, gameMode) + extraMines - (isDisarmed ? 1 : 0);
 
 /** §5: что открывается в этом раунде; null — ничего нового (раунд 1). */
 export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
@@ -114,8 +123,9 @@ const emptyTeamState = (prankOffer: TeamGameState['prankOffer']): TeamGameState 
 
 /**
  * §4 п.5: оба баланса ноль. Витрины обеих команд создаются сразу, хотя магазин
- * откроется только в 3-м раунде: тип витрины требует ровно три карты, и держать
- * её «пустой» до раунда 3 значило бы усложнить всё ради двух раундов.
+ * откроется только в 3-м раунде: тип витрины требует карту в каждом слоте
+ * режима, и держать её «пустой» до раунда 3 значило бы усложнить всё ради двух
+ * раундов. Раздача знает режим: карты чужого режима в витрину не идут (§9).
  */
 export const createGame = ({
   gameMode,
@@ -124,8 +134,8 @@ export const createGame = ({
   decks,
   random,
 }: CreateGameInput): CreatedGame => {
-  const first = createPrankOffer(decks, random);
-  const second = createPrankOffer(first.decks, random);
+  const first = createPrankOffer(decks, gameMode, random);
+  const second = createPrankOffer(first.decks, gameMode, random);
 
   return {
     game: {

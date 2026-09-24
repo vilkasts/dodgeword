@@ -161,7 +161,7 @@ const ModeScreen = () => {
               key={mode}
               // Числа режима — из правил, а не из строки: §16 обещает, что они поедут.
               note={t(`modes.${mode}.note`, {
-                seconds: GameConfig.mineSetupDurationSec,
+                seconds: GameConfig.modes[mode].mineSetupDurationSec ?? 0,
                 answers: GameConfig.modes[mode].answersPerTurn ?? 0,
               })}
               testID={`setup.mode-${mode.toLowerCase()}`}

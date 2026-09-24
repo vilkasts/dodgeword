@@ -13,13 +13,23 @@ import {
   teamDisplayName,
   validateBombWord,
 } from '@/game';
-import type { ActivePrank, Player, Team } from '@/game';
+import type { ActivePrank, GameMode, Player, Team } from '@/game';
 import { useMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
 /** Поле мины в шаге: ключ постоянный, место в списке — номер мины. */
 type MineDraft = { key: number; value: string; isBlurred: boolean };
+
+/**
+ * Предупреждение под шторкой по режиму: хардкор пугает, обычный просто
+ * говорит, сколько времени (MINE-02). В EASY таймера нет — ключ не нужен.
+ */
+const TIMER_NOTE_KEY = {
+  EASY: 'reveal.timerNoteNormal',
+  NORMAL: 'reveal.timerNoteNormal',
+  HARDCORE: 'reveal.timerNote',
+} as const satisfies Record<GameMode, string>;
 
 type MineSetupStepProps = {
   /** §6: телефон у минирующей команды — она минирует и судит. */
@@ -31,12 +41,16 @@ type MineSetupStepProps = {
   extraMines: number;
   activePrank: ActivePrank | null;
   isRevealed: boolean;
-  /** §6: момент истечения таймера мин; null — таймера нет (не HARDCORE или шторка закрыта). */
+  /** §6: момент истечения таймера мин; null — таймера нет (EASY или шторка закрыта). */
   deadlineAt: number | null;
   /** Отметка паузы партии: пока она есть, таймер стоит (правила 1.23). */
   pausedAt: number | null;
-  /** §3.1: держит ли этот режим таймер мин вообще — от этого зависит предупреждение под шторкой. */
-  hasMineTimer: boolean;
+  /**
+   * §3.1, §5: от режима зависят норма мин (в EASY меньше) и таймер мин —
+   * NORMAL 90 с, HARDCORE 45 с, EASY без него (правила 1.27); предупреждение
+   * под шторкой — только там, где таймер есть.
+   */
+  gameMode: GameMode;
   onReveal: () => void;
   /** MINE-03: время вышло — ход уходит дальше с тем, что успели ввести. */
   onExpire: () => void;
@@ -64,7 +78,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
   isRevealed,
   deadlineAt,
   pausedAt,
-  hasMineTimer,
+  gameMode,
   onReveal,
   onExpire,
   onChangeBombWords,
@@ -96,7 +110,8 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
   });
 
   // §12: норма раунда плюс докупленное; разминирование — забота объясняющего.
-  const fieldCount = bombWordCount({ round, extraMines, isDisarmed: false });
+  const fieldCount = bombWordCount({ round, gameMode, extraMines, isDisarmed: false });
+  const mineTimerSec = GameConfig.modes[gameMode].mineSetupDurationSec;
   /**
    * Поля с постоянными ключами: их переставляют пальцем (правила 1.22), и всё,
    * что привязано к полю, обязано ехать вместе с ним. `isBlurred` — поле уже
@@ -225,10 +240,12 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         roundLabel={t('roundLabel', { round })}
         secretLabel={t('reveal.secret')}
         revealTimerNote={
-          hasMineTimer ? t('reveal.timerNote', { seconds: GameConfig.mineSetupDurationSec }) : null
+          mineTimerSec === null ? null : t(TIMER_NOTE_KEY[gameMode], { seconds: mineTimerSec })
         }
         timer={
-          deadlineAt === null ? null : { remainingSec, totalSec: GameConfig.mineSetupDurationSec }
+          deadlineAt === null || mineTimerSec === null
+            ? null
+            : { remainingSec, totalSec: mineTimerSec }
         }
         targetWord={targetWord}
         teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, miningTeam) })}

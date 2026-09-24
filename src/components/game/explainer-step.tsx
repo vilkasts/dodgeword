@@ -126,7 +126,9 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
       ? t('disarm.notEnough', { price: disarmPrice })
       : selectedMineIndex === null
         ? t('disarm.pick')
-        : t('disarm.button', { number: selectedMineIndex + 1, price: disarmPrice });
+        : modeRule.disarmPrice === 0
+          ? t('disarm.buttonFree', { number: selectedMineIndex + 1 })
+          : t('disarm.button', { number: selectedMineIndex + 1, price: disarmPrice });
 
   const disarmContent: DisarmPanelContent =
     disarmedBombNumber !== null

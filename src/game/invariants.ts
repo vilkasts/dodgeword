@@ -8,7 +8,7 @@
  *
  * Часть инвариантов §12 здесь не проверяется, потому что нарушить их нельзя:
  * «таймер не идёт до раскрытия шторки» держит turnDeadlineAt (null при
- * revealedAt === null), «ровно три карты в витрине» — тип PrankOffer,
+ * revealedAt === null), «по одной карте на категорию» — тип PrankOffer,
  * «ход завершается одним событием» — состояние RESULT, из которого нет
  * переходов. Проверка того, что и так недостижимо, создаёт лишь видимость
  * покрытия.
@@ -17,7 +17,8 @@
 import { GameConfig } from './config';
 import { minesForRound } from './game-flow';
 import { normalizeWord } from './mines';
-import { activeBombWords } from './turn-machine';
+import { isPrankInMode, prankTiersForMode } from './shop';
+import { activeBombWords, answersLimit } from './turn-machine';
 import type { GameMode, Game, Turn } from './types';
 
 export type InvariantCode =
@@ -33,6 +34,7 @@ export type InvariantCode =
   | 'ANSWERS_OUT_WITHOUT_LIMIT'
   | 'UNKNOWN_DISARMED_BOMB'
   | 'WRONG_OFFER_TIER'
+  | 'PRANK_NOT_IN_MODE'
   | 'TOO_MANY_TURNS_IN_ROUND'
   | 'TEAM_PLAYED_TWICE';
 
@@ -66,6 +68,13 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     );
   }
 
+  // INV-10 (правила 1.27): пакость хода — из режима партии.
+  if (turn.activePrank !== null && !isPrankInMode(turn.activePrank.prank.id, gameMode)) {
+    violations.push(
+      violation('PRANK_NOT_IN_MODE', `Пакость ${turn.activePrank.prank.id} в режиме ${gameMode}`),
+    );
+  }
+
   if (turn.state === 'SHOP' || turn.state === 'HANDOVER_TO_EXPLAINER') return violations;
 
   const target = normalizeWord(turn.targetWord);
@@ -87,7 +96,7 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
 
   // INV-03: вписано не больше нормы раунда и докупленных; снятая мина остаётся
   // в списке (правила 1.18), поэтому живых на одну меньше — но не вписанных.
-  const maxBombWords = minesForRound(turn.round) + turn.extraMines;
+  const maxBombWords = minesForRound(turn.round, gameMode) + turn.extraMines;
 
   if (turn.bombWords.length > maxBombWords) {
     violations.push(
@@ -147,22 +156,22 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
     hits.add(hit);
   }
 
-  // §12, правила 1.25: неверных ответов не больше нормы режима, и только в
-  // режиме, где их считают; исход ANSWERS_OUT — только там же.
-  const answersLimit = GameConfig.modes[gameMode].answersPerTurn ?? 0;
+  // §12, правила 1.25/1.27: неверных ответов не больше лимита хода, и только в
+  // ходу, где их считают (HARDCORE или «Ответ по слову»); ANSWERS_OUT — там же.
+  const limit = answersLimit(turn.activePrank, gameMode) ?? 0;
 
-  if (turn.wrongAnswers < 0 || turn.wrongAnswers > answersLimit) {
+  if (turn.wrongAnswers < 0 || turn.wrongAnswers > limit) {
     violations.push(
       violation(
         'TOO_MANY_WRONG_ANSWERS',
-        `Неверных ответов: ${turn.wrongAnswers}, в режиме ${gameMode} можно ${answersLimit}`,
+        `Неверных ответов: ${turn.wrongAnswers}, в этом ходу ${gameMode} можно ${limit}`,
       ),
     );
   }
 
-  if (turn.state === 'RESULT' && turn.outcome === 'ANSWERS_OUT' && answersLimit === 0) {
+  if (turn.state === 'RESULT' && turn.outcome === 'ANSWERS_OUT' && limit === 0) {
     violations.push(
-      violation('ANSWERS_OUT_WITHOUT_LIMIT', `Исход «попытки кончились» в режиме ${gameMode}`),
+      violation('ANSWERS_OUT_WITHOUT_LIMIT', `Исход «попытки кончились» без лимита, ${gameMode}`),
     );
   }
 
@@ -203,13 +212,38 @@ export const checkGame = (game: Game): readonly InvariantViolation[] => {
       violations.push(violation('NEGATIVE_BALANCE', `Баланс команды ${team}: ${balance}`));
     }
 
-    // INV-08: в каждом слоте витрины карта своей категории (§9).
+    // INV-08: в каждом слоте витрины карта своей категории (§9), слоты — ровно
+    // категории режима, и карты — из режима партии (INV-10, правила 1.27).
+    const modeTiers = prankTiersForMode(game.gameMode);
+
     for (const tier of [1, 2, 3] as const) {
-      if (prankOffer[tier].tier !== tier) {
+      const card = prankOffer[tier];
+
+      if ((card === null) === modeTiers.includes(tier)) {
         violations.push(
           violation(
             'WRONG_OFFER_TIER',
-            `В слоте ${tier} команды ${team} карта категории ${prankOffer[tier].tier}`,
+            `Слот ${tier} команды ${team} не по режиму ${game.gameMode}`,
+          ),
+        );
+      }
+
+      if (card === null) continue;
+
+      if (card.tier !== tier) {
+        violations.push(
+          violation(
+            'WRONG_OFFER_TIER',
+            `В слоте ${tier} команды ${team} карта категории ${card.tier}`,
+          ),
+        );
+      }
+
+      if (!isPrankInMode(card.id, game.gameMode)) {
+        violations.push(
+          violation(
+            'PRANK_NOT_IN_MODE',
+            `В витрине ${team} карта ${card.id}, режим ${game.gameMode}`,
           ),
         );
       }
