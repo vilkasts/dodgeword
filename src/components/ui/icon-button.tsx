@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { HapticPressable } from '@/components/ui/haptic-pressable';
 
 type IconButtonProps = {
   /** Только для голосового доступа: на кнопке один значок без подписи. */
@@ -29,7 +30,7 @@ export const IconButton: FC<IconButtonProps> = ({
 }) => (
   <View className="relative h-11 w-11">
     <View className="pointer-events-none absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
-    <Pressable
+    <HapticPressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       className={`h-11 w-11 items-center justify-center rounded-btn-sm border-2 border-ink ${
@@ -39,6 +40,6 @@ export const IconButton: FC<IconButtonProps> = ({
       onPress={onPress}
     >
       {icon}
-    </Pressable>
+    </HapticPressable>
   </View>
 );

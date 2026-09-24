@@ -1,5 +1,5 @@
 import { type FC, useCallback, useEffect, useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   Easing,
   runOnJS,
@@ -9,6 +9,8 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+
+import { HapticPressable } from '@/components/ui/haptic-pressable';
 
 type CoinButtonProps = {
   label: string;
@@ -98,7 +100,7 @@ export const CoinButton: FC<CoinButtonProps> = ({
   return (
     <Animated.View className="relative h-14" style={coinStyle}>
       <View className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 rounded-btn bg-ink" />
-      <Pressable
+      <HapticPressable
         accessibilityRole="button"
         accessibilityState={{ busy: isDisabled }}
         className="h-14 items-center justify-center rounded-btn border-2 border-ink bg-honey px-4"
@@ -117,7 +119,7 @@ export const CoinButton: FC<CoinButtonProps> = ({
         >
           {label}
         </Animated.Text>
-      </Pressable>
+      </HapticPressable>
     </Animated.View>
   );
 };

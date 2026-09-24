@@ -51,6 +51,8 @@ export const AnswerTracker: FC<AnswerTrackerProps> = ({
     <View className="flex-row items-center gap-3">
       <View className="flex-1">
         <Button
+          // Свой отклик — двойная «ошибка» (judge-step): общий толчок кнопки лишний.
+          hasHaptic={false}
           icon={<CloseIcon size={MISS_ICON_SIZE} />}
           label={missLabel}
           testID="judge.btn-wrong-answer"

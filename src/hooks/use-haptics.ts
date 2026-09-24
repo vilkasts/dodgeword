@@ -36,6 +36,12 @@ type Haptic = {
   miss: () => void;
   /** Подрыв мины у судьи: три затухающих толчка в такт взрыву плашки. */
   blast: () => void;
+  /**
+   * Нажатие любой кнопки (`HapticPressable`): самый лёгкий удар — палец
+   * чувствует, что кнопка сработала, но это не событие игры. «Выбор» (`tick`)
+   * на части Android-телефонов не ощущается вовсе, поэтому удар, а не он.
+   */
+  press: () => void;
 };
 
 /**
@@ -74,5 +80,10 @@ export const useHaptics = (): Haptic => {
     }
   }, []);
 
-  return useMemo(() => ({ clash, tap, tick, miss, blast }), [clash, tap, tick, miss, blast]);
+  const press = useCallback(() => impact(Haptics.ImpactFeedbackStyle.Light), []);
+
+  return useMemo(
+    () => ({ clash, tap, tick, miss, blast, press }),
+    [clash, tap, tick, miss, blast, press],
+  );
 };

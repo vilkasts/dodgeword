@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { HapticPressable } from '@/components/ui/haptic-pressable';
 
 type ButtonVariant = 'primary' | 'success' | 'secondary' | 'danger' | 'ghost';
 
@@ -11,6 +12,8 @@ type ButtonProps = {
   testID: string;
   variant?: ButtonVariant;
   isDisabled?: boolean;
+  /** false — у нажатия свой отклик (`HapticPressable`), общий толчок его смазал бы. */
+  hasHaptic?: boolean;
 };
 
 const geometryByVariant: Record<ButtonVariant, string> = {
@@ -49,6 +52,7 @@ export const Button: FC<ButtonProps> = ({
   testID,
   variant = 'primary',
   isDisabled = false,
+  hasHaptic = true,
 }) => {
   // Ghost по борду Style — плоский, без тени; недоступная кнопка тоже её теряет.
   const hasShadow = !isDisabled && variant !== 'ghost';
@@ -58,10 +62,11 @@ export const Button: FC<ButtonProps> = ({
       {hasShadow && (
         <View className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 rounded-btn bg-ink" />
       )}
-      <Pressable
+      <HapticPressable
         accessibilityRole="button"
         className={`items-center justify-center border-2 px-4 ${geometryByVariant[variant]} ${isDisabled ? DISABLED_FILL : fillByVariant[variant]}`}
         disabled={isDisabled}
+        hasHaptic={hasHaptic}
         testID={testID}
         onPress={onPress}
       >
@@ -73,7 +78,7 @@ export const Button: FC<ButtonProps> = ({
             {label}
           </Text>
         </View>
-      </Pressable>
+      </HapticPressable>
     </View>
   );
 };
