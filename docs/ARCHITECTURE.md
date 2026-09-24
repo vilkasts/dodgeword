@@ -142,8 +142,10 @@ dodgeword/
     ├── components/
     │   ├── ui/               #   примитивы: screen, button, card, chip, input, stepper, dropdown,
     │   │                     #   timer-bar, stamp-frame, back-button, animal-icon + иконки-SVG
-    │   │                     #   (arrow-left, bomb, cat, check, chevron, close, dice, drag-handle, lock,
-    │   │                     #   mine, sword, undo); round-step-button — круглые «−»/«+»;
+    │   │                     #   (arrow-left, bomb, cat, check, chevron, close, drag-handle, lock,
+    │   │                     #   mine, reload, sword, undo); round-step-button — круглые «−»/«+»;
+    │   │                     #   haptic-pressable — Pressable с лёгким толчком: только для действий
+    │   │                     #   (Button, IconButton, монета), не для выбора (CLAUDE.md);
     │   │                     #   reorderable-list — перестановка пальцем (игроки и мины)
     │   │                     #   окна: modal-card + confirm-dialog + addon-offer (§14.1 —
     │   │                     #   предложение одно на всё приложение, зовут два экрана)
@@ -163,9 +165,12 @@ dodgeword/
     │   ├── main/             #   карточки главного экрана
     │   ├── settings/         #   карточка наборов слов на экране настроек
     │   └── setup/            #   экраны подготовки: барабан имён, печать, слой мечей,
-    │                         #   карточка игрока, карточка режима, кнопка-монета
+    │                         #   карточка игрока, карточка режима, кнопка-монета;
+    │                         #   ленты-спутники барабанов (5.2.5): animal-reel (звери), reel-name-plate
+    │                         #   (наклейка с названием), reel-cell (гаснущая ячейка), use-reel-strip;
+    │                         #   reel-timing — одна кривая на барабаны, ленты и щелчки вибрации
     ├── hooks/                # use-app-fonts (шрифты + сплэш), use-timer (§6, от timestamp),
-    │                         # use-haptics (единственная точка тактильного отклика),
+    │                         # use-haptics (единственная точка тактильного отклика: press, tap, tick, clash, miss, blast),
     │                         # use-team-names (язык i18next → язык данных: §4, §3.1)
     └── i18n/                 # index.ts + locales/{ru,en}.json — все тексты интерфейса
 ```
