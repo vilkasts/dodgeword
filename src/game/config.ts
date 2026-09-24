@@ -48,6 +48,11 @@ export type GameModeRule = {
   disarmPrice: number;
   /** §6 экран 3: неверных ответов на ход; null — без ограничения и без слова «Ответ». */
   answersPerTurn: number | null;
+  /**
+   * §5, правила 1.26: режим представляется одним окном перед первым ходом, а
+   * баннеры «Новое в этом раунде» показывает только перед финалом.
+   */
+  hasModeIntro: boolean;
 };
 
 export type GameConfigShape = {
@@ -150,6 +155,7 @@ export const GameConfig: GameConfigShape = {
       unlocksAtRound: STEPWISE_UNLOCKS,
       disarmPrice: 1,
       answersPerTurn: null,
+      hasModeIntro: false,
     },
     NORMAL: {
       hasMineSetupTimer: false,
@@ -157,6 +163,7 @@ export const GameConfig: GameConfigShape = {
       unlocksAtRound: STEPWISE_UNLOCKS,
       disarmPrice: 1,
       answersPerTurn: null,
+      hasModeIntro: false,
     },
     HARDCORE: {
       hasMineSetupTimer: true,
@@ -164,6 +171,7 @@ export const GameConfig: GameConfigShape = {
       unlocksAtRound: { tempo: 1, shop: 2, disarm: 2 },
       disarmPrice: 2,
       answersPerTurn: 5,
+      hasModeIntro: true,
     },
   },
 

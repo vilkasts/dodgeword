@@ -9,6 +9,11 @@ type Haptic = {
   clash: () => void;
   /** Одиночный щелчок: монета легла, кубик встал. */
   tap: () => void;
+  /**
+   * «Мимо» у судьи (правила 1.26): системная «ошибка», двойной толчок. Иначе
+   * нажатие было не заметить — менялся только маркер, а судья смотрит в комнату.
+   */
+  miss: () => void;
 };
 
 /**
@@ -32,5 +37,9 @@ export const useHaptics = (): Haptic => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
   }, []);
 
-  return useMemo(() => ({ clash, tap }), [clash, tap]);
+  const miss = useCallback(() => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+  }, []);
+
+  return useMemo(() => ({ clash, tap, miss }), [clash, tap, miss]);
 };

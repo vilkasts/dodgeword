@@ -109,6 +109,13 @@
         "title": "Rematch final",
         "note": "Last round: the word is worth double, the trailing team gets a rematch word and decides who explains first."
       }
+    },
+    "hardcoreIntro": {
+      "title": "Hardcore: no warm-up",
+      "tempo": "Tempo can be chosen from the first round.",
+      "shop": "The shop and disarming open in the second round. A disarm costs {{price}}.",
+      "answer": "Only what is said after the word \"Answer\" counts: \"Answer: house\". The judge ignores the rest.",
+      "attempts": "Attempts per turn: {{count}} — the paws next to \"Miss\". Not a cat's nine lives, but still. A burnt one is crossed out, no undo."
     }
   },
   "shop": {
@@ -306,6 +313,10 @@
       "note": "If the word was said in the very last second, it counts.",
       "confirm": "Yes, they did",
       "decline": "No, time ran out"
+    },
+    "answers": {
+      "miss": "Miss",
+      "left": "Answers left: {{left}} of {{total}}"
     }
   },
   "result": {

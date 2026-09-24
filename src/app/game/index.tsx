@@ -10,6 +10,7 @@ import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
 import { PauseStep } from '@/components/game/pause-step';
 import { QuitGameDialog } from '@/components/game/quit-game-dialog';
 import { ResultStep } from '@/components/game/result-step';
+import { ModeIntro } from '@/components/game/mode-intro';
 import { RoundBanner } from '@/components/game/round-banner';
 import { ShopStep } from '@/components/game/shop-step';
 import { MineSetupStep } from '@/components/game/mine-setup-step';
@@ -49,6 +50,7 @@ const isHandover = (state: Turn['state']): boolean =>
 
 const GameScreen = () => {
   const { t: tRound } = useTranslation('round');
+  const { t: tShop } = useTranslation('shop');
   const { t: tCommon } = useTranslation('common');
   const { t: tQuit } = useTranslation('quit');
   const router = useRouter();
@@ -62,6 +64,7 @@ const GameScreen = () => {
   const disarm = useGameStore((state) => state.disarm);
   const beginTurn = useGameStore((state) => state.beginTurn);
   const guessed = useGameStore((state) => state.guessed);
+  const wrongAnswer = useGameStore((state) => state.wrongAnswer);
   const hitBomb = useGameStore((state) => state.hitBomb);
   const timedOut = useGameStore((state) => state.timedOut);
   const nextTurn = useGameStore((state) => state.nextTurn);
@@ -169,12 +172,21 @@ const GameScreen = () => {
 
   const game = session?.game ?? null;
   const turn = game?.currentTurn ?? null;
-  // §5, ROUND-01/05: подсказка — перед первым ходом раунда, где что-то открылось.
-  // Мост до 6.18.4: баннер пока показывает одну новинку, а у HARDCORE во 2-м
-  // раунде их две — магазин и разминирование.
+  // §5, ROUND-01: подсказка — перед первым ходом раунда, где что-то открылось.
+  // Новинок в раунде бывает не больше одной: у HARDCORE, где магазин и
+  // разминирование открываются вместе, баннеров до финала нет (правила 1.26).
   const unlock = game === null ? null : (roundUnlocks(game.round, game.gameMode)[0] ?? null);
   const isBannerShown =
     game !== null && unlock !== null && isFirstTurnOfRound(game) && readBannerRound !== game.round;
+  // ROUND-06: HARDCORE рассказывает о себе одним окном перед первым ходом партии.
+  const modeRule = game === null ? null : GameConfig.modes[game.gameMode];
+  const isIntroShown =
+    game !== null &&
+    modeRule !== null &&
+    modeRule.hasModeIntro &&
+    game.round === 1 &&
+    isFirstTurnOfRound(game) &&
+    readBannerRound !== game.round;
 
   const quitLayer = (
     <>
@@ -197,8 +209,28 @@ const GameScreen = () => {
     </>
   );
 
+  const introLayer =
+    isIntroShown && game !== null && modeRule !== null && modeRule.answersPerTurn !== null ? (
+      <ModeIntro
+        answersPerTurn={modeRule.answersPerTurn}
+        closeLabel={tRound('start')}
+        points={[
+          tRound('hardcoreIntro.tempo'),
+          tRound('hardcoreIntro.shop', {
+            price: tShop('points', { count: modeRule.disarmPrice }),
+          }),
+          tRound('hardcoreIntro.answer'),
+          tRound('hardcoreIntro.attempts', { count: modeRule.answersPerTurn }),
+        ]}
+        startLabel={tRound('start')}
+        title={tRound('hardcoreIntro.title')}
+        onStart={() => setReadBannerRound(game.round)}
+      />
+    ) : null;
+
   const bannerLayer =
-    isBannerShown && game !== null && unlock !== null ? (
+    introLayer ??
+    (isBannerShown && game !== null && unlock !== null ? (
       <RoundBanner
         roundLabel={tRound('label', { round: game.round })}
         startLabel={tRound('start')}
@@ -208,7 +240,7 @@ const GameScreen = () => {
         unlockTitle={tRound(`unlock.${unlock}.title`)}
         onStart={() => setReadBannerRound(game.round)}
       />
-    ) : null;
+    ) : null);
 
   // PAUSE-01: партия на паузе открывается не ходом, а экраном паузы — часы
   // пойдут по его кнопке, которую нажмёт тот, чей экран дальше.
@@ -292,11 +324,18 @@ const GameScreen = () => {
     // меняется только то, идёт ли отсчёт.
     const explaining = session.teams[turn.explainingTeam];
     const isRunning = turn.state === 'RUNNING';
+    // Правила 1.25: ответы считают только в HARDCORE, в остальных режимах ряда «Мимо» нет.
+    const { answersPerTurn } = GameConfig.modes[session.gameMode];
 
     return (
       <>
         <JudgeStep
           activePrank={turn.activePrank}
+          answers={
+            answersPerTurn === null
+              ? null
+              : { used: isRunning ? turn.wrongAnswers : 0, total: answersPerTurn }
+          }
           bombWords={turn.bombWords}
           deadlineAt={turnDeadlineAt(turn, session.gameMode)}
           pausedAt={game.pausedAt}
@@ -314,6 +353,7 @@ const GameScreen = () => {
           onQuit={askQuit}
           onStart={beginTurn}
           onTimedOut={timedOut}
+          onWrongAnswer={wrongAnswer}
         />
         {bannerLayer}
         {quitLayer}

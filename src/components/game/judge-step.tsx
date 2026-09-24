@@ -8,6 +8,7 @@ import { JudgeScreen } from '@/components/game/judge-screen';
 import type { JudgeBombWord } from '@/components/game/judge-screen';
 import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
 import type { ActivePrank, Player, Team, Tempo } from '@/game';
+import { useHaptics } from '@/hooks/use-haptics';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
@@ -38,6 +39,12 @@ type JudgeStepProps = {
   onHitBomb: (bombWord: string) => void;
   /** JUDGE-06: судья подтвердил, что время вышло без отгадки. */
   onTimedOut: () => void;
+  /**
+   * HARDCORE (правила 1.25): отмечено неверных ответов и сколько их на ход;
+   * null — в режиме ответы не считают.
+   */
+  answers: { used: number; total: number } | null;
+  onWrongAnswer: () => void;
   onQuit: () => void;
 };
 
@@ -66,12 +73,22 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   onHitBomb,
   onTimedOut,
   onQuit,
+  answers,
+  onWrongAnswer,
 }) => {
   const { t } = useTranslation('judge');
   const { t: tShop } = useTranslation('shop');
   const { t: tExplainer } = useTranslation('explainer');
   const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
+  const haptics = useHaptics();
+
+  // Правила 1.26: «Мимо» отзывается в руку — иначе нажатие не заметить,
+  // меняется только маркер, а судья в этот момент смотрит в комнату.
+  const onMiss = (): void => {
+    haptics.miss();
+    onWrongAnswer();
+  };
 
   // Ноль таймера больше не закрывает ход сам (правила 1.16): он задаёт вопрос,
   // и молчание означает TIMEOUT — то же, что было раньше.
@@ -147,6 +164,19 @@ export const JudgeStep: FC<JudgeStepProps> = ({
       wordLabel={t('wordLabel')}
       // «Угадали!» без переспроса (правила 1.18): кнопку жмут, когда в
       // комнате уже кричат, и окно в этот момент читалось как тормоз.
+      answers={
+        answers === null
+          ? null
+          : {
+              ...answers,
+              missLabel: t('answers.miss'),
+              leftLabel: t('answers.left', {
+                left: answers.total - answers.used,
+                total: answers.total,
+              }),
+              onMiss: onMiss,
+            }
+      }
       onGuessed={onGuessed}
       onHitBomb={onBombPress}
       onQuit={onQuit}

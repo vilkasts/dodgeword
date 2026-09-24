@@ -27,7 +27,6 @@ import {
   movePlayer as movePlayerInList,
   guessWord,
   markWrongAnswer,
-  undoWrongAnswer as undoWrongAnswerInTurn,
   hitBombWord,
   nextStage,
   pickTurnWord,
@@ -293,8 +292,6 @@ export type GameStore = {
   guessed: () => void;
   /** §6 экран 3, JUDGE-09/10: неверный ответ после «Ответ»; последний заканчивает ход. */
   wrongAnswer: () => void;
-  /** JUDGE-11: отмена последней отметки неверного ответа. */
-  undoWrongAnswer: () => void;
   timedOut: () => void;
   /**
    * §6 экран 4, правила 1.24: судьи исправили итог — ход пересчитан по §8 и
@@ -813,8 +810,6 @@ export const useGameStore = create<GameStore>((set, get) => {
       patchRunningTurn(
         (turn, session, game) => markWrongAnswer(turn, turnContext(game, turn)).turn,
       ),
-
-    undoWrongAnswer: () => patchRunningTurn((turn) => undoWrongAnswerInTurn(turn)),
 
     timedOut: () =>
       patchRunningTurn((turn, session, game) => timeoutTurn(turn, turnContext(game, turn)).turn),

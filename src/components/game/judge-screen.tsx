@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { CloseButton } from '@/components/ui/close-button';
+import { AnswerTracker } from '@/components/game/answer-tracker';
 import { MinePlate } from '@/components/ui/mine-plate';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -46,11 +47,24 @@ type JudgeScreenProps = {
   startLabel: string;
   guessedLabel: string;
   timer: { remainingSec: number; totalSec: number };
+  /**
+   * HARDCORE (правила 1.25): попытки и подписи ряда «Мимо»; null — в режиме
+   * ответы не считают, и ряда нет вовсе (JUDGE-12).
+   */
+  answers: JudgeAnswers | null;
   onStart: () => void;
   onGuessed: () => void;
   /** Касание мины (§6 экран 3): в EASY это сразу подрыв, в остальных — вопрос. */
   onHitBomb: (bombWord: string) => void;
   onQuit: () => void;
+};
+
+export type JudgeAnswers = {
+  used: number;
+  total: number;
+  missLabel: string;
+  leftLabel: string;
+  onMiss: () => void;
 };
 
 /** Плитка мины 36 — ниже минимальных 44; зону касания добирает вылет. */
@@ -106,6 +120,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
   onGuessed,
   onHitBomb,
   onQuit,
+  answers,
 }) => {
   return (
     <Screen isScrollable testID="judge">
@@ -212,6 +227,9 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
         )}
 
         <View className="flex-1" />
+
+        {/* До старта отвечать не на что, поэтому ряд появляется со «Стартом». */}
+        {isRunning && answers !== null && <AnswerTracker {...answers} />}
 
         {isRunning ? (
           <Button

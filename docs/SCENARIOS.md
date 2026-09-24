@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.25) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.26) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -149,12 +149,18 @@
 
 - **Дано:** начинается раунд N (2–5).
 - **Ожидается:** перед первым ходом раунда — баннер с мудрым котом в очках и с книжкой (`round.banner-new-rules-cat`): р2 «Выбор темпа», р3 «Магазин», р4 «Разминирование», р5 «Финал „Реванш“». В раунде 1 баннера нет.
-- **И в `HARDCORE`** (правила 1.25): баннер перед р1 «Выбор темпа», перед р2 «Магазин и разминирование (2 очка)», перед р5 «Финал „Реванш“»; перед р3 и р4 баннера нет — нового в них нет.
+- **И в `HARDCORE`** (правила 1.26): баннеров раундов нет, кроме р5 «Финал „Реванш“»; вместо них перед первым ходом партии — окно-знакомство с режимом (ROUND-06).
 
 ### ROUND-05. `HARDCORE`: всё открыто раньше (правила 1.25)
 
 - **Дано:** режим `HARDCORE`.
 - **Ожидается:** р1 — у объясняющего есть выбор темпа, магазина и разминирования нет; р2 — минирующая команда попадает в магазин, у объясняющего есть блок разминирования с ценой 2; мины по той же норме (ROUND-02). В `EASY`/`NORMAL` — прежнее раскрытие (ROUND-01).
+
+### ROUND-06. `HARDCORE`: окно-знакомство с режимом (правила 1.26)
+
+- **Дано:** новая партия в `HARDCORE`, первый ход раунда 1.
+- **Ожидается:** до заслонки — окно (`round.hardcore-intro`): темп доступен с первого раунда, магазин и разминирование (за 2 очка) — со второго; отгадывают через «Ответ»; пять попыток хода — маркеры у кнопки «Мимо». Кнопка «Поехали» (`round.hardcore-intro-start`) закрывает окно; в этой партии оно больше не появляется, баннеров перед р1–р4 нет. Перед р5 — обычный баннер финала (ROUND-01).
+- **И в `EASY`/`NORMAL`:** окна нет, баннеры по раундам как прежде.
 
 ### ROUND-02. Норма мин по раундам
 
@@ -435,9 +441,9 @@
 
 ### JUDGE-09. `HARDCORE`: ответ по слову (правила 1.25)
 
-- **Дано:** `HARDCORE`, ход идёт; под «Угадали!» — отдельно и другим цветом — кнопка неверного ответа (`judge.btn-wrong-answer`), рядом счётчик «попыток: 5» (`judge.answers-left`).
+- **Дано:** `HARDCORE`, ход идёт; под «Угадали!» — отдельно и другим цветом — кнопка неверного ответа (`judge.btn-wrong-answer`), справа от неё пять маркеров попыток (`judge.answers-left`).
 - **Шаги:** команда выкрикивает «здание», «многоэтажка» — судья ничего не жмёт; звучит «Ответ: изба» — судья жмёт кнопку неверного ответа.
-- **Ожидается:** счётчик «попыток: 4», ход идёт. Звучит «Ответ: дом» (слово «дом») — «Угадали!» → итоги `GUESSED` как обычно (SCORE-01).
+- **Ожидается:** телефон вибрирует, один маркер гаснет — осталось четыре; ход идёт. Звучит «Ответ: дом» (слово «дом») — «Угадали!» → итоги `GUESSED` как обычно (SCORE-01).
 - **И без ключа:** «дом!» без «Ответ» — судья не жмёт ничего; команда повторяет «Ответ: дом».
 
 ### JUDGE-10. `HARDCORE`: попытки кончились
@@ -446,7 +452,9 @@
 - **Шаги:** пятый «Ответ: …» мимо — судья жмёт кнопку неверного ответа.
 - **Ожидается:** ход заканчивается сразу, итоги `ANSWERS_OUT` (SCORE-13).
 
-### JUDGE-11. `HARDCORE`: отмена отметки
+### JUDGE-11. Снят (правила 1.26)
+
+Отмену отметки «Мимо» убрали: случайный «Мимо» стоит попытки. Номер не переиспользуется. Прежний текст:
 
 - **Дано:** `HARDCORE`, отмечено 2 неверных ответа, судья промахнулся пальцем и отметил третий.
 - **Шаги:** «Отменить» у счётчика (`judge.btn-wrong-answer-undo`).
@@ -911,14 +919,14 @@
 | Название команды | `team-name.btn-back`, `team-name.team-title`, `team-name.wheel-adj`, `team-name.wheel-noun`, `team-name.btn-spin`, `team-name.result`, `team-name.animal`, `team-name.btn-next`, `team-name.overlay-ready`, `team-name.overlay-versus`, `team-name.overlay-versus-title`, `team-name.overlay-versus-animal-first`, `team-name.overlay-versus-animal-second`, `team-name.overlay-versus-back`                                                                                                                                            |
 | Игроки           | `players.btn-back`, `players.team-title`, `players.list`, `players.count-minus`, `players.count-plus`, `players.card-<i>`, `players.name-<i>`, `players.name-<i>-input`, `players.reset-<i>`, `players.handle-<i>`, `players.btn-next`                                                                                                                                                                                                                                                                                                  |
 | Режим и старт    | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted`, `setup.pack-exhausted-reset`, `setup.pack-exhausted-unlock`                                                                      |
-| Баннер раунда    | `round.banner-new-rules`, `round.banner-new-rules-cat`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Баннер раунда    | `round.banner-new-rules`, `round.banner-new-rules-cat`, `round.hardcore-intro`, `round.hardcore-intro-start`                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Магазин          | `shop.btn-quit`, `shop.title`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-<n>-plus`, `shop.card-<n>-minus`, `shop.card-<n>-note`, `shop.extra-mine`, `shop.extra-mine-note`, `shop.extra-mine-status`, `shop.extra-mine-plus`, `shop.extra-mine-minus`, `shop.btn-next`, `shop.empty-dialog`, `shop.empty-dialog-confirm`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                                                                      |
 | Мины             | `mine-setup.btn-quit`, `mine-setup.title`, `mine-setup.reveal-timer-note`, `mine-setup.reveal-card`, `mine-setup.counter`, `mine-setup.reveal`, `mine-setup.word`, `mine-setup.word-card`, `mine-setup.input-<i>`, `mine-setup.input-<i>-armed`, `mine-setup.handle-<i>`, `mine-setup.timer`, `mine-setup.prank-chip`, `mine-setup.empty-dialog`, `mine-setup.btn-music`, `mine-setup.btn-next`                                                                                                                                         |
 | Выход из партии  | `game.edge-back`, `quit-dialog`, `quit-dialog-later`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Пауза            | `pause`, `pause.title`, `pause.card`, `pause.turn`, `pause.btn-resume`, `pause.btn-back`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Заслонка         | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Объясняющий      | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.mine-count`, `explainer.prank`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.disarm-mine-<n>`, `explainer.disarm-empty`, `explainer.disarm-last`, `explainer.disarm-done`, `explainer.btn-ready`                                                                                                                                                                                         |
-| Судья            | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.prank`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.timeout-dialog`, `judge.btn-wrong-answer`, `judge.btn-wrong-answer-undo`, `judge.answers-left`                                                                                                                                                                                                                                     |
+| Судья            | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.prank`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.timeout-dialog`, `judge.btn-wrong-answer`, `judge.answers-left`                                                                                                                                                                                                                                                                    |
 | Итог хода        | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-mining`, `result.btn-next`, `result.btn-correct`, `result.corrected-tag`, `result.correct-dialog`, `result.correct-outcome-guessed`, `result.correct-outcome-timeout`, `result.correct-outcome-bomb-hit`, `result.correct-outcome-answers-out`, `result.correct-mine-<n>`, `result.correct-preview`, `result.correct-apply`, `game.pack-exhausted`, `game.pack-exhausted-reset`, `game.pack-exhausted-unlock` |
 | Финал            | `final.score`, `final.btn-pick-<team>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Блиц             | `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.timer`, `blitz.score`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

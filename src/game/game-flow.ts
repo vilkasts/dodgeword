@@ -66,11 +66,14 @@ export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
 
 /**
  * §5, ROUND-01/05: что нового в этом раунде — для подсказки «Новое в этом
- * раунде». Список, а не одно значение: в HARDCORE магазин и разминирование
- * открываются вместе, во 2-м раунде (правила 1.25). Пустой — нового нет.
+ * раунде». Список, а не одно значение: открываться в одном раунде может не
+ * один слой. Пустой — баннера нет (в HARDCORE — до финала, правила 1.26).
  */
 export const roundUnlocks = (round: number, gameMode: GameMode): readonly RoundUnlock[] => {
   if (round === GameConfig.roundsTotal) return ['FINAL'];
+  // Правила 1.26: HARDCORE рассказывает о себе одним окном перед первым
+  // ходом, баннеры раундов у него — только финал.
+  if (GameConfig.modes[gameMode].hasModeIntro) return [];
 
   const { tempo, shop, disarm } = GameConfig.modes[gameMode].unlocksAtRound;
   const opened: readonly [RoundUnlock, number][] = [

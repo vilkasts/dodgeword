@@ -37,7 +37,7 @@
  *              минами; пакость в р2 HARDCORE можно, в NORMAL — закрыто
  *   EXPL-10    HARDCORE р1 — закрыто; р2 баланс 1 — не хватает; баланс 3 →
  *              цена 2, остаток 1; NORMAL р4 — цена 1, р2 — закрыто
- *   JUDGE-09…12  четыре неверных — ход идёт; отмена 4 → 3, при 0 — 0; пятый →
+ *   JUDGE-09…12  четыре неверных — ход идёт (отмена была до правил 1.26); пятый →
  *              ANSWERS_OUT 0 : 0, инварианты молчат; в NORMAL событие — пустое
  *   SCORE-13   Киты 4, Совы 2 → 4 : 2, слово в проваленных
  *   SCORE-14   в окне HARDCORE четыре исхода, NORMAL — три; ANSWERS_OUT →
@@ -476,14 +476,6 @@ export const markWrongAnswer = (turn: TurnInState<'RUNNING'>, context: TurnConte
 
   return { turn: marked, score: NO_SCORE };
 };
-
-/**
- * JUDGE-11: отмена последней отметки — промах пальцем исправляется после, а
- * не вопросом до. Последняя, закончившая ход, отменяется уже исправлением
- * итога (SCORE-14): ход к этому моменту не RUNNING.
- */
-export const undoWrongAnswer = (turn: TurnInState<'RUNNING'>): TurnInState<'RUNNING'> =>
-  turn.wrongAnswers === 0 ? turn : { ...turn, wrongAnswers: turn.wrongAnswers - 1 };
 
 /** §6 экран 3: «Время вышло» — ручная фиксация досрочно. */
 export const timeoutTurn = (turn: TurnInState<'RUNNING'>, context: TurnContext): TurnEvent =>
