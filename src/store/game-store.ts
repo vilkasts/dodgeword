@@ -27,14 +27,13 @@ import {
   movePlayer as movePlayerInList,
   guessWord,
   hitBombWord,
-  isFinalRound,
+  nextStage,
   pickTurnWord,
   playerDisplayName,
   planNextTurn,
   renamePlayer as renamePlayerInList,
   resetPlayerName as resetPlayerNameInList,
   pauseGame,
-  resolveGame,
   resumeGame,
   revealTurn,
   revengeWordFor,
@@ -377,32 +376,29 @@ export const useGameStore = create<GameStore>((set, get) => {
    */
   const continueAfter = async (session: Session, game: Game): Promise<NextStep> => {
     const { commit } = get();
+    // Та же развилка, по которой экран итогов подписал кнопку (6.7.1).
+    const stage = nextStage(game, session.teams);
 
-    if (game.round > GameConfig.roundsTotal) {
-      const result = resolveGame(game);
+    if (stage.kind === 'BLITZ') {
+      commit({ ...session, game: { ...game, stage: 'BLITZ' } });
 
-      if (result === null) {
-        commit({ ...session, game: { ...game, stage: 'BLITZ' } });
+      return 'BLITZ';
+    }
 
-        return 'BLITZ';
-      }
-
-      commit(applyGameToSession(session, finishGame(game, result)));
+    if (stage.kind === 'FINISHED') {
+      commit(applyGameToSession(session, finishGame(game, stage.result)));
 
       return 'FINISHED';
     }
 
-    if (isFinalRound(game.round) && game.finalFirstTeam === null) {
+    if (stage.kind === 'FINAL_CHOICE') {
       set({ finalChooserTeam: finalChooser(game, random) });
       commit({ ...session, game: { ...game, stage: 'FINAL' } });
 
       return 'FINAL_CHOICE';
     }
 
-    const plan = planNextTurn(game, session.teams);
-
-    if (plan === null) return 'PACK_EXHAUSTED';
-
+    const { plan } = stage;
     const revengeWord = revengeFor(game, plan);
     const targetWord = await takeWord(
       session.wordPackId,

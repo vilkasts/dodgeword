@@ -10,6 +10,14 @@
  * р1 → null, р2 → TEMPO, р3 → SHOP, р4 → DISARM, р5 → FINAL; первым ходом
  * раунда считается момент, пока в rounds[N].turns пусто (в том числе когда
  * записи о раунде ещё нет).
+ *
+ * `nextStage` сверен скриптом на партии целиком (6.7.1.1, 2026-09-24):
+ *   ROUND-03/04  р1 FIRST№1 → SECOND№1 → р2 FIRST№2 → SECOND№2 → … → р4 SECOND№2
+ *   FINAL-01     после последнего хода р4 — FINAL_CHOICE; выбрана SECOND →
+ *                р5 SECOND№1 → FIRST№1
+ *   FINAL-07     финал 4+3 : 4+0 → FINISHED, победа FIRST
+ *   BLITZ-01     финал 4+2 : 4+2 → BLITZ
+ *   SETUP-04     первый ход партии — команда монетки
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
@@ -373,6 +381,39 @@ export const resolveGame = (game: Game): GameResult | null => {
 
   // §11: больше двух серий не бывает — дальше объявляется ничья.
   return game.blitzRounds.length >= GameConfig.blitzMaxSeries ? 'DRAW' : null;
+};
+
+/** Что идёт после хода: следующий ход, выбор порядка финала, блиц или конец партии. */
+export type NextStage =
+  | { kind: 'NEXT_TURN'; plan: NextTurnPlan }
+  | { kind: 'FINAL_CHOICE' }
+  | { kind: 'BLITZ' }
+  | { kind: 'FINISHED'; result: GameResult };
+
+/**
+ * §5, §10 п.1, §11: что после этого хода — по партии, к которой итог хода
+ * **уже применён** (`applyTurnResult`). Одна развилка на store (`continueAfter`)
+ * и на экран итогов, который подписывает кнопку заранее: экран обязан считать
+ * от того же входа, что и store (ARCHITECTURE §9.3), иначе раунд выглядит на
+ * ход короче и кнопка называет команду, которая только что объясняла.
+ */
+export const nextStage = (game: Game, teams: ByTeam<Team>): NextStage => {
+  if (game.round > GameConfig.roundsTotal) {
+    const result = resolveGame(game);
+
+    return result === null ? { kind: 'BLITZ' } : { kind: 'FINISHED', result };
+  }
+
+  // Финал открывается выбором порядка (§10 п.1) — до него плана хода нет.
+  if (isFinalRound(game.round) && game.finalFirstTeam === null) return { kind: 'FINAL_CHOICE' };
+
+  const plan = planNextTurn(game, teams);
+
+  // Внутри сыгранного раунда `applyTurnResult` уже перевёл партию дальше,
+  // поэтому план есть всегда; пустой — нарушение правил, а не развилка.
+  if (plan === null) throw new Error('nextStage: раунд сыгран, но номер раунда не сдвинут');
+
+  return { kind: 'NEXT_TURN', plan };
 };
 
 export const finishGame = (game: Game, result: GameResult): Game => ({

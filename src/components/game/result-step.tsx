@@ -28,12 +28,22 @@ type ResultStepProps = {
   /** Балансы на начало хода: к ним «Дальше» прибавит начисления. */
   explainingBalance: number;
   miningBalance: number;
-  /** Название команды, объясняющей в следующем ходу; null — ход был последним. */
-  nextTeamName: string | null;
+  /** Что после этого хода (`nextStage`): от него подпись кнопки «Дальше». */
+  next: ResultNext;
   onNext: () => void;
   /** Правила 1.24: исправить итог; null — исправлено, иначе причина отказа. */
   onCorrect: (correction: ResultCorrection) => CorrectionError | null;
 };
+
+/** Куда ведёт «Дальше»: следующий ход называет команду, остальное — этап партии. */
+export type ResultNext =
+  { kind: 'NEXT_TURN'; teamName: string } | { kind: 'FINAL_CHOICE' | 'BLITZ' | 'FINISHED' };
+
+const NEXT_STAGE_KEY = {
+  FINAL_CHOICE: 'nextFinal',
+  BLITZ: 'nextBlitz',
+  FINISHED: 'nextFinished',
+} as const;
 
 /**
  * Состояние `RESULT` автомата §15 (§6 экран 4, SCORE-01…12).
@@ -51,7 +61,7 @@ export const ResultStep: FC<ResultStepProps> = ({
   explainer,
   explainingBalance,
   miningBalance,
-  nextTeamName,
+  next,
   onNext,
   onCorrect,
 }) => {
@@ -105,7 +115,11 @@ export const ResultStep: FC<ResultStepProps> = ({
         correctLabel={turn.isCorrected ? t('correct.linkAgain') : t('correct.link')}
         correctedTag={turn.isCorrected ? t('correct.tag') : null}
         headline={copy.headline}
-        nextLabel={nextTeamName === null ? t('nextFinal') : t('next', { team: nextTeamName })}
+        nextLabel={
+          next.kind === 'NEXT_TURN'
+            ? t('next', { team: next.teamName })
+            : t(NEXT_STAGE_KEY[next.kind])
+        }
         rows={rows}
         tone={copy.tone}
         verdict={copy.verdict}

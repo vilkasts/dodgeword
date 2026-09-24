@@ -19,7 +19,8 @@ import { Screen } from '@/components/ui/screen';
 import {
   GameConfig,
   isFirstTurnOfRound,
-  planNextTurn,
+  applyTurnResult,
+  nextStage,
   activeBombWords,
   roundUnlock,
   teamDisplayName,
@@ -322,7 +323,11 @@ const GameScreen = () => {
     // Все три исхода рисует один экран: у исхода свой тон, кот и тексты,
     // но это данные, а не второй экран.
     const explaining = session.teams[turn.explainingTeam];
-    const plan = planNextTurn(game, session.teams);
+    // Кнопка называет то, что сделает store по нажатию: та же `nextStage` от
+    // партии с уже применённым итогом (6.7.1). Считать от партии без него —
+    // значит видеть раунд на ход короче и называть команду, что только сходила.
+    // Исправленный итог (1.24) меняет и подпись: ничья в финале может стать победой.
+    const stage = nextStage(applyTurnResult(game, turn), session.teams);
 
     return (
       <>
@@ -331,8 +336,13 @@ const GameScreen = () => {
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingBalance={game.teamStates[turn.explainingTeam].balance}
           explainingTeam={explaining}
-          nextTeamName={
-            plan === null ? null : teamDisplayName(teamNames, session.teams[plan.explainingTeam])
+          next={
+            stage.kind === 'NEXT_TURN'
+              ? {
+                  kind: 'NEXT_TURN',
+                  teamName: teamDisplayName(teamNames, session.teams[stage.plan.explainingTeam]),
+                }
+              : { kind: stage.kind }
           }
           miningBalance={game.teamStates[turn.miningTeam].balance}
           miningTeam={session.teams[turn.miningTeam]}

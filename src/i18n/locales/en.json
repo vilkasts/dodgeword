@@ -313,6 +313,8 @@
     "deltaZero": "±0",
     "next": "Next — {{team}} explain",
     "nextFinal": "Next — the final",
+    "nextBlitz": "Next — blitz",
+    "nextFinished": "Next — game results",
     "bombHit": {
       "headline": "BOOM!",
       "verdict": "{{player}} said «{{word}}». Who would have thought.",

@@ -313,6 +313,8 @@
     "deltaZero": "±0",
     "next": "Дальше — объясняют {{team}}",
     "nextFinal": "Дальше — финал",
+    "nextBlitz": "Дальше — блиц",
+    "nextFinished": "Дальше — итоги партии",
     "bombHit": {
       "headline": "БАБАХ!",
       "verdict": "{{player}} сказал «{{word}}». Ну кто бы сомневался.",
