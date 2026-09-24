@@ -1,12 +1,13 @@
 import { type FC, useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, {
-  Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+
+import { REEL_EASING, wrapIndex } from './reel-timing';
 
 type NameReelProps = {
   items: readonly string[];
@@ -27,12 +28,8 @@ const VISIBLE_ROWS = 3;
 /** Значения по умолчанию; экран задаёт свои, чтобы барабаны вставали не разом. */
 const DEFAULT_SPIN_STEPS = 14;
 const DEFAULT_DURATION_MS = 1200;
-/** Мягкий выход без длинного хвоста: лента именно доезжает, а не дёргается. */
-const SPIN_EASING = Easing.bezier(0.15, 0.6, 0.15, 1);
 /** Токен, с которого барабан начинает жизнь: всё, что больше, — прокрутка. */
 const FIRST_SHOW_TOKEN = 0;
-
-const wrap = (index: number, length: number): number => ((index % length) + length) % length;
 
 /**
  * Лента слов барабана: одна строка над центром, центр, и запас снизу на всю
@@ -44,7 +41,7 @@ const buildStrip = (
   travelRows: number,
 ): readonly string[] =>
   Array.from({ length: travelRows + VISIBLE_ROWS }, (_, row) => {
-    const index = wrap(centerIndex - travelRows + row - 1, items.length);
+    const index = wrapIndex(centerIndex - travelRows + row - 1, items.length);
 
     return items[index] ?? '';
   });
@@ -111,7 +108,7 @@ export const NameReel: FC<NameReelProps> = ({
     travel.value = 0;
     travel.value = withTiming(
       spinSteps * ROW_HEIGHT,
-      { duration: durationMs, easing: SPIN_EASING },
+      { duration: durationMs, easing: REEL_EASING },
       (isFinished) => {
         'worklet';
 

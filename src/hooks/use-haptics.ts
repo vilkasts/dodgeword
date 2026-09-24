@@ -10,6 +10,11 @@ type Haptic = {
   /** Одиночный щелчок: монета легла, кубик встал. */
   tap: () => void;
   /**
+   * Лёгкий щелчок барабана: системный «выбор», как у колёс выбора даты.
+   * Частый — поэтому самый слабый из толчков.
+   */
+  tick: () => void;
+  /**
    * «Мимо» у судьи (правила 1.26): системная «ошибка», двойной толчок. Иначе
    * нажатие было не заметить — менялся только маркер, а судья смотрит в комнату.
    */
@@ -37,9 +42,13 @@ export const useHaptics = (): Haptic => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
   }, []);
 
+  const tick = useCallback(() => {
+    void Haptics.selectionAsync().catch(() => undefined);
+  }, []);
+
   const miss = useCallback(() => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
   }, []);
 
-  return useMemo(() => ({ clash, tap, miss }), [clash, tap, miss]);
+  return useMemo(() => ({ clash, tap, tick, miss }), [clash, tap, tick, miss]);
 };

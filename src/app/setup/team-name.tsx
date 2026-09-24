@@ -2,12 +2,12 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { AnimalReel } from '@/components/setup/animal-reel';
 import { ApprovedStamp } from '@/components/setup/approved-stamp';
 import { NameReel } from '@/components/setup/name-reel';
+import { ReelNamePlate } from '@/components/setup/reel-name-plate';
 import { VersusOverlay } from '@/components/setup/versus-overlay';
-import { AnimalIcon } from '@/components/ui/animal-icon';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,17 +29,14 @@ const TEAM_ORDER: readonly TeamId[] = ['FIRST', 'SECOND'];
 const FIRST_TEAM_ORDER = 0;
 /** Первая прокрутка стартует сразу: ноль означал бы показ без анимации. */
 const FIRST_SPIN_TOKEN = 1;
-/** Пробел держит высоту наклейки, пока названия ещё нет. */
-const NAME_PLACEHOLDER = ' ';
 
 // Барабаны идут в разном темпе и встают не разом — так это выглядит живее,
 // чем два синхронных колеса. Правый крутится дольше и проматывает больше слов.
 const ADJECTIVE_SPIN = { steps: 12, durationMs: 1050 };
 const NOUN_SPIN = { steps: 17, durationMs: 1500 };
-/** Совпадает с классом `h-27 w-27` слота под зверя (tailwind.config.js). */
+/** Совпадает с классом `h-27 w-27` слота `AnimalReel` (tailwind.config.js). */
 const ANIMAL_SIZE = 108;
 const SPIN_ICON_SIZE = 22;
-const ANIMAL_FADE_MS = 260;
 
 /** Барабанам нужны позиции слов — ищутся по идентификаторам, не по тексту. */
 const wordIndexes = (identity: TeamIdentity): { adjective: number; noun: number } => ({
@@ -49,15 +46,11 @@ const wordIndexes = (identity: TeamIdentity): { adjective: number; noun: number 
 
 const EMPTY_IDENTITY: TeamIdentity = { adjectiveId: '', nounId: '' };
 
-/** Команда по её порядку на шаге — из store, а не из замыкания экрана. */
-const teamIdentityAt = (order: number): TeamIdentity =>
-  useGameStore.getState().setup?.teams[TEAM_ORDER[order] ?? 'FIRST'] ?? EMPTY_IDENTITY;
-
 const TeamNameScreen = () => {
   const { t } = useTranslation('team-name');
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
-  const { tap } = useHaptics();
+  const { tap, tick } = useHaptics();
   const teamNames = useTeamNameLists();
   const reelTexts = useTeamNameTexts();
 
@@ -76,47 +69,46 @@ const TeamNameScreen = () => {
   const team = TEAM_ORDER[teamOrder] ?? 'FIRST';
   const identity = setup?.teams[team] ?? EMPTY_IDENTITY;
 
-  /**
-   * Название показывается только после остановки барабанов: пока они крутятся,
-   * наклейка с готовым названием выдавала бы результат заранее.
-   */
-  const [settledIdentity, setSettledIdentity] = useState(EMPTY_IDENTITY);
   const [isSpinning, setIsSpinning] = useState(true);
   // Счётчик доехавших барабанов — в ref: он не влияет на разметку.
   const spinningReels = useRef(REELS_TOTAL);
+  /**
+   * Вибрация — только у прокрутки по кнопке: первая запускается сама при
+   * входе на шаг, и толчки там читались бы как вибрация «ни с чего».
+   */
+  const isManualSpin = useRef(false);
 
-  const startSpin = useCallback(() => {
+  const startSpin = useCallback((isManual: boolean) => {
     spinningReels.current = REELS_TOTAL;
+    isManualSpin.current = isManual;
     setIsSpinning(true);
     setSpinToken((token) => token + 1);
   }, []);
+
+  /** Щелчок в такт барабану существительных — как трещотка колеса. */
+  const onNounStep = useCallback(() => {
+    if (isManualSpin.current) tick();
+  }, [tick]);
 
   const onReelSettled = useCallback(() => {
     spinningReels.current -= 1;
 
     if (spinningReels.current > 0) return;
 
-    // Название берётся из store, а не из замыкания: к моменту остановки
-    // команда могла смениться, и актуально только состояние черновика.
-    setSettledIdentity(useGameStore.getState().setup?.teams[team] ?? EMPTY_IDENTITY);
-    setIsSpinning(false);
-  }, [team]);
+    // Барабан встал — толчок сильнее щелчков, как стопор колеса.
+    if (isManualSpin.current) tap();
 
-  /**
-   * Толчок только по кнопке: первая прокрутка запускается сама при входе на
-   * шаг, и хаптика там читалась бы как вибрация «ни с чего».
-   */
+    setIsSpinning(false);
+  }, [tap]);
+
   const onSpin = useCallback(() => {
     tap();
     respinTeamName(team);
-    startSpin();
+    startSpin(true);
   }, [respinTeamName, startSpin, tap, team]);
 
   /** Переход к уже выбранному названию: барабаны встают на него без прокрутки. */
-  const showTeam = useCallback((order: number) => {
-    setTeamOrder(order);
-    setSettledIdentity(teamIdentityAt(order));
-  }, []);
+  const showTeam = useCallback((order: number) => setTeamOrder(order), []);
 
   // Штамп «ПРИНЯТО» — обеим командам; после второй следом идёт экран мечей.
   const [isReadyShown, setIsReadyShown] = useState(false);
@@ -141,7 +133,7 @@ const TeamNameScreen = () => {
     if (next > spunOrder) {
       setSpunOrder(next);
       setTeamOrder(next);
-      startSpin();
+      startSpin(false);
 
       return;
     }
@@ -193,7 +185,6 @@ const TeamNameScreen = () => {
   if (setup === null) return null;
 
   const indexes = wordIndexes(identity);
-  const settledName = teamDisplayName(teamNames, settledIdentity);
 
   return (
     <>
@@ -257,37 +248,27 @@ const TeamNameScreen = () => {
               setFreeArea({ top: y + SCREEN_PADDING, height });
             }}
           >
-            <View className="h-27 w-27">
-              {!isSpinning && (
-                <Animated.View
-                  entering={FadeIn.duration(ANIMAL_FADE_MS)}
-                  key={settledIdentity.nounId}
-                >
-                  <AnimalIcon
-                    animalId={settledIdentity.nounId}
-                    size={ANIMAL_SIZE}
-                    testID="team-name.animal"
-                  />
-                </Animated.View>
-              )}
-            </View>
+            <AnimalReel
+              animalIds={TEAM_NOUN_IDS}
+              durationMs={NOUN_SPIN.durationMs}
+              size={ANIMAL_SIZE}
+              spinSteps={NOUN_SPIN.steps}
+              spinToken={spinToken}
+              targetIndex={indexes.noun}
+              testID="team-name.animal"
+            />
 
-            {/* Наклейки команд кренятся в разные стороны — как и на слое мечей.
-              Крен задаётся ключом, а не сменой класса: NativeWind не переживает
-              смену класса-трансформации у живого элемента (nativewind#1536). */}
-            <View
-              className={
-                teamOrder === FIRST_TEAM_ORDER ? 'relative -rotate-1' : 'relative rotate-1'
-              }
-              key={teamOrder === FIRST_TEAM_ORDER ? 'tilt-left' : 'tilt-right'}
-            >
-              <View className="absolute inset-0 translate-x-0.75 translate-y-0.75 rounded-btn-sm bg-ink" />
-              <View className="min-w-plate items-center rounded-btn-sm border-2 border-ink bg-honey px-6 py-3">
-                <Text className="font-display text-display-sm text-ink" testID="team-name.result">
-                  {settledName === '' ? NAME_PLACEHOLDER : settledName}
-                </Text>
-              </View>
-            </View>
+            <ReelNamePlate
+              adjectiveIndex={indexes.adjective}
+              adjectiveSpin={ADJECTIVE_SPIN}
+              isTiltedLeft={teamOrder === FIRST_TEAM_ORDER}
+              lists={teamNames}
+              nounIndex={indexes.noun}
+              nounSpin={NOUN_SPIN}
+              spinToken={spinToken}
+              testID="team-name.result"
+              onNounStep={onNounStep}
+            />
           </View>
 
           <Pressable
