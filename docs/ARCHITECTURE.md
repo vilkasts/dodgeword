@@ -118,6 +118,7 @@ dodgeword/
     │   ├── types.ts          #   Game, Turn, Team, Player, TurnState… (§2)
     │   ├── config.ts         #   GameConfig: все числа правил (§3)
     │   ├── content-locks.ts  #   что закрыто до покупки и какие сложности разрешены (§14.1)
+    │   ├── evening-titles.ts #   звания вечера (§14, правила 1.33): копилка по сыгранным партиям и расчёт
     │   ├── final.ts          #   чем «Финал» отличается от раундов (§10): isFinalRound, «без жестов»,
     │   │                     #   колода подвохов финала (вечерняя), «Мин +2», «Темп вслепую»
     │   ├── game-flow.ts      #   партия: раунды, финал, блиц (§5, §10, §11)
@@ -165,6 +166,8 @@ dodgeword/
     │   │                     #   пауза (правила 1.23): pause-step/pause-screen, окно выхода quit-game-dialog
     │   │                     #   вход в финал (правила 1.30): final-entry-step/final-entry-screen — счёт,
     │   │                     #   правила раунда и подвох на одном экране, «Поехали»
+    │   │                     #   конец партии: game-end-step/game-end-screen, versus-score-card,
+    │   │                     #   evening-titles-card (звания вечера; строки собирает use-evening-title-rows)
     │   │                     #   итоги: turn-result-screen + score-row (одна строка счёта на экран и превью),
     │   │                     #   исправление итога (правила 1.24): result-correction-layer (выбор, превью) →
     │   │                     #   result-correction-dialog (тупое окно) + correction-option, correction-mine

@@ -17,6 +17,8 @@ type GameEndScreenProps = {
   score: { firstName: string; secondName: string; value: string };
   /** Счёт вечера — карточка главного экрана, та же. */
   eveningScore: ReactNode;
+  /** Звания вечера (EVENING-03); null — ни одно не присуждено. */
+  titles: ReactNode;
   nextGameLabel: string;
   homeLabel: string;
   onNextGame: () => void;
@@ -28,7 +30,7 @@ const CAT_SIZE = 140;
 
 /**
  * Конец партии (§14, FINAL-07, BLITZ-06): кто победил или «Победила дружба»,
- * счёт партии и вечера, «Ещё партию» в том же вечере или на главный — вечер
+ * счёт партии и вечера, звания вечера (EVENING-03), «Ещё партию» в том же вечере или на главный — вечер
  * при этом сохранён, счёт виден там (LAUNCH-02). Кот с колпаком — праздник
  * он приберегал для победы в партии (DESIGN.md).
  */
@@ -38,6 +40,7 @@ export const GameEndScreen: FC<GameEndScreenProps> = ({
   note,
   score,
   eveningScore,
+  titles,
   nextGameLabel,
   homeLabel,
   onNextGame,
@@ -65,6 +68,8 @@ export const GameEndScreen: FC<GameEndScreenProps> = ({
       />
 
       {eveningScore}
+
+      {titles}
 
       <View className="flex-1" />
 

@@ -384,6 +384,30 @@ export type Session = {
   prankDecks: PrankDecks;
   /** §10 п.6: колода подвохов финала — тоже вечерняя. */
   finalTwistDeck: FinalTwistDeck;
+  /** §14 (правила 1.33): копилка званий вечера. */
+  eveningStats: EveningStats;
   /** Текущая или последняя партия — источник «Продолжить» (§14). */
   game: Game | null;
+};
+
+/** Объясняющий вечера: команда + постоянный номер игрока (§4 п.2). */
+export type PlayerRef = { team: TeamId; player: number };
+
+/** Счётчики одного объясняющего за вечер: «Ходячая мина» и «Спринтер». */
+export type ExplainerStats = PlayerRef & {
+  /** Сработавшие мины на его ходах. */
+  blasts: number;
+  /** Очки за отгаданные слова на FAST и LIGHTNING, с финальным множителем. */
+  sprintPoints: number;
+};
+
+/**
+ * §14, правила 1.33: из чего считаются звания — только сыгранные до конца
+ * партии, без блица. Копится при конце партии (`applyGameToSession`), сами
+ * звания вычисляются (`eveningTitles`), а не хранятся.
+ */
+export type EveningStats = {
+  /** «Сапёр»: мины, вписанные командой (снятые тоже), и сработавшие из них. */
+  mines: ByTeam<{ placed: number; hit: number }>;
+  explainers: readonly ExplainerStats[];
 };

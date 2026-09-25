@@ -1,10 +1,12 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { EveningTitlesCard } from '@/components/game/evening-titles-card';
 import { GameEndScreen } from '@/components/game/game-end-screen';
 import { EveningScoreCard } from '@/components/main/evening-score-card';
 import { teamDisplayName } from '@/game';
 import type { Game, GameResult, Session } from '@/game';
+import { useEveningTitleRows } from '@/hooks/use-evening-title-rows';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type GameEndStepProps = {
@@ -15,7 +17,7 @@ type GameEndStepProps = {
   onHome: () => void;
 };
 
-/** Конец партии (§14): собирает подписи — кто победил, счёт партии и вечера. */
+/** Конец партии (§14): собирает подписи — кто победил, счёт партии и вечера, звания. */
 export const GameEndStep: FC<GameEndStepProps> = ({
   session,
   game,
@@ -31,6 +33,8 @@ export const GameEndStep: FC<GameEndStepProps> = ({
   const first = teamDisplayName(teamNames, session.teams.FIRST);
   const second = teamDisplayName(teamNames, session.teams.SECOND);
   const isFriendship = result === 'FRIENDSHIP_WIN';
+  const titleRows = useEveningTitleRows(session);
+
   // Имя — подлежащее: «Грозные Киты победили!», без склонения (§4).
   const headline = isFriendship
     ? t('friendship')
@@ -54,6 +58,11 @@ export const GameEndStep: FC<GameEndStepProps> = ({
         />
       }
       headline={headline}
+      titles={
+        titleRows.length === 0 ? null : (
+          <EveningTitlesCard label={t('titles.label')} rows={titleRows} testID="game-end.titles" />
+        )
+      }
       homeLabel={t('home')}
       label={t('label')}
       nextGameLabel={t('nextGame')}

@@ -51,13 +51,7 @@
       "close": "Leave it as is"
     },
     "demo": {
-      "mines": [
-        "mew",
-        "fur",
-        "claws",
-        "tail",
-        "whisker"
-      ],
+      "mines": ["mew", "fur", "claws", "tail", "whisker"],
       "badge": "Dodged it!"
     }
   },
@@ -542,6 +536,14 @@
     "afterBlitz": "The blitz decided it — the real final.",
     "afterFinal": "The final decided it.",
     "nextGame": "One more game!",
-    "home": "Home"
+    "home": "Home",
+    "titles": {
+      "label": "TITLES OF THE EVENING",
+      "team": "«{{team}}»",
+      "joiner": ", ",
+      "sapper": { "name": "Sapper", "reason": " — the most accurate mines" },
+      "walkingMine": { "name": "Walking Mine", "reason": " — the most blasts" },
+      "sprinter": { "name": "Sprinter", "reason": " — the most points at Brisk and Lightning" }
+    }
   }
 }

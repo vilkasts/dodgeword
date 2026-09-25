@@ -19,7 +19,7 @@ import type { FinalTwistId, Game, GameMode, Session, TeamId, WordDifficulty } fr
  * 1.23): отметки сдвинутся при возобновлении, и ночь не съест таймер.
  */
 
-const SESSION_VERSION = 18;
+const SESSION_VERSION = 19;
 
 /** Единственный слот витрины, который бывает пустым: «троек» нет в EASY (§9). */
 const OPTIONAL_OFFER_TIER = 3;
@@ -120,6 +120,34 @@ const isFinalTwistDeck = (value: unknown): boolean => {
   );
 };
 
+const isCount = (value: unknown): boolean => typeof value === 'number' && value >= 0;
+
+/** Правила 1.33: копилка званий вечера. */
+const isEveningStats = (value: unknown): boolean => {
+  const stats = asFields(value);
+
+  return (
+    stats !== null &&
+    isByTeam(stats.mines, (mines) => {
+      const fields = asFields(mines);
+
+      return fields !== null && isCount(fields.placed) && isCount(fields.hit);
+    }) &&
+    Array.isArray(stats.explainers) &&
+    stats.explainers.every((entry) => {
+      const fields = asFields(entry);
+
+      return (
+        fields !== null &&
+        TEAM_IDS.includes(fields.team as TeamId) &&
+        typeof fields.player === 'number' &&
+        isCount(fields.blasts) &&
+        isCount(fields.sprintPoints)
+      );
+    })
+  );
+};
+
 const isGame = (value: unknown): boolean => {
   const game = asFields(value);
 
@@ -162,6 +190,7 @@ const isSession = (value: unknown): value is Session => {
     isByTeam(session.wins, (wins) => typeof wins === 'number') &&
     isPrankDecks(session.prankDecks) &&
     isFinalTwistDeck(session.finalTwistDeck) &&
+    isEveningStats(session.eveningStats) &&
     (session.game === null || isGame(session.game))
   );
 };

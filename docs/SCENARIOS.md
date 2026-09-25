@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.32) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.33) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -862,10 +862,12 @@
 - **Шаги:** нажать «Сбросить счёт» под карточкой счёта → подтвердить в модалке (`main.reset-score-dialog`).
 - **Ожидается:** имена игроков, названия команд и счёт вечера сброшены; **использованные слова сохранены** (WORDS-01); главный экран как LAUNCH-01.
 
-### EVENING-03. Звания вечера (желательно, §14)
+### EVENING-03. Звания вечера (§14, правила 1.33)
 
-- **Дано:** конец вечера; за вечер: у Лены сработало больше всего её мин, у Димы больше всех подрывов, Аня набрала больше всех очков на FAST/LIGHTNING.
-- **Ожидается:** экран званий: Лена — «Сапёр», Дима — «Ходячая мина», Аня — «Спринтер». Данные считаются только из текущего вечера.
+- **Дано:** сыграны две партии вечера. «Хитрые Совы» вписали 20 мин, сработало 5 (25 %); «Грозные Киты» вписали 18, сработало 3 (≈ 17 %). На ходах Димы (Киты) сработало 3 мины — больше всех. Аня (Киты) отгадала на «Молнии» и «Быстром» слова на 8 очков — больше всех.
+- **Ожидается:** на экране итога (`game-end.titles`): «Сапёр» — «Хитрые Совы», «Ходячая мина» — Дима, «Спринтер» — Аня. Данные — только сыгранные до конца партии текущего вечера, без блица.
+- **И ноль:** в вечере без единого подрыва «Сапёра» и «Ходячей мины» нет; без очков на быстрых темпах нет «Спринтера».
+- **И равенство:** у двух игроков по 3 подрыва — «Ходячая мина» у обоих.
 
 ### EVENING-04. Авто-сброс вечера ⚠
 
@@ -999,6 +1001,6 @@
 | Итог хода        | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-mining`, `result.btn-next`, `result.btn-correct`, `result.corrected-tag`, `result.correct-dialog`, `result.correct-outcome-guessed`, `result.correct-outcome-timeout`, `result.correct-outcome-bomb-hit`, `result.correct-outcome-answers-out`, `result.correct-mine-<n>`, `result.correct-preview`, `result.correct-apply`, `game.pack-exhausted`, `game.pack-exhausted-reset`, `game.pack-exhausted-unlock` |
 | Финал            | `final`, `final.animal-first`, `final.animal-second`, `final.score`, `final.twist`, `final.btn-start`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Блиц             | `blitz`, `blitz.title`, `blitz.subtitle`, `blitz.score`, `blitz.explains`, `blitz.btn-start`, `blitz.btn-quit`, `blitz-turn`, `blitz.turn-title`, `blitz.timer`, `blitz.counter`, `blitz.word-card`, `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.over`, `blitz.btn-next` |
-| Конец партии     | `game-end`, `game-end.headline`, `game-end.score`, `game-end.evening-score`, `game-end.btn-next-game`, `game-end.btn-home` |
+| Конец партии     | `game-end`, `game-end.headline`, `game-end.score`, `game-end.evening-score`, `game-end.titles` (строки `game-end.titles-sapper`, `-walking-mine`, `-sprinter` — только присуждённые), `game-end.btn-next-game`, `game-end.btn-home` |
 | Настройки        | `settings.title`, `settings.btn-back`, `settings.btn-about`, `settings.language`, `settings.language-value`, `settings.language-ru`, `settings.language-en`, `settings.packs-card`, `settings.pack-<id>`, `settings.btn-reset-pack-<id>`, `settings.reset-pack-dialog`, `settings.addon-offer`, `settings.btn-how-to-play`                                                                                                                                                                                                              |
 | О приложении     | `about.title`, `about.btn-back`, `about.authors-card`, `about.music-card`, `about.fonts-card`, `about.credit-<id>`                                                                                                                                                                                                                                                                                                                                                                                                                      |

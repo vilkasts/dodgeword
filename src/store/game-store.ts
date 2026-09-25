@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import {
   CLASSIC_PACK_ID,
+  EMPTY_EVENING_STATS,
   GameConfig,
   TEAM_ADJECTIVE_IDS,
   TEAM_NOUN_IDS,
@@ -690,6 +691,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         wins: { FIRST: 0, SECOND: 0 },
         prankDecks: decks,
         finalTwistDeck: createFinalTwistDeck(random),
+        eveningStats: EMPTY_EVENING_STATS,
         game: started,
       });
 

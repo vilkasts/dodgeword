@@ -42,6 +42,7 @@
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
+import { addGameToStats } from './evening-titles';
 import { discardFinalTwist, drawFinalTwist, isFinalRound, twistExtraMines } from './final';
 import { createPrankOffer, returnPrankOfferToDecks } from './shop';
 import type {
@@ -589,6 +590,7 @@ export const applyGameToSession = (session: Session, game: Game): Session => {
     ...decks,
     game,
     wins: winsAfter(session.wins, game.result),
+    eveningStats: addGameToStats(session.eveningStats, game),
   };
 };
 

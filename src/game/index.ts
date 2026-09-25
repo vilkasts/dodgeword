@@ -8,6 +8,7 @@
 
 export * from './config';
 export * from './content-locks';
+export * from './evening-titles';
 export * from './final';
 export * from './types';
 
