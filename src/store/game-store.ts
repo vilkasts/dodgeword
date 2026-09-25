@@ -12,6 +12,7 @@ import {
   applyTurnResult,
   assertNoViolations,
   checkoutShopCart,
+  coinFlip,
   correctTurnResult,
   checkSession,
   collectBombWords,
@@ -100,8 +101,6 @@ export type { AppLanguage };
 /** Инъекция недетерминизма в правила игры. */
 export const random = (): number => Math.random();
 export const now = (): number => Date.now();
-
-const COIN_HEADS = 0.5;
 
 /** До первого сообщения от слоя приложения — язык-запасной, как и у i18n. */
 const FALLBACK_PACK_LANGUAGE: PackLanguage = 'en';
@@ -581,7 +580,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     flipCoin: () =>
       patchSetup((draft) => ({
         ...draft,
-        firstTeam: random() < COIN_HEADS ? 'FIRST' : 'SECOND',
+        firstTeam: coinFlip(random),
       })),
 
     resetCoin: () => patchSetup((draft) => ({ ...draft, firstTeam: null })),
@@ -592,7 +591,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (setup === null) return 'PACK_EXHAUSTED';
 
       // Монетку могли не бросить — правила требуют определённости (§4 п.4).
-      const firstTeam = setup.firstTeam ?? (random() < COIN_HEADS ? 'FIRST' : 'SECOND');
+      const firstTeam = setup.firstTeam ?? coinFlip(random);
       const teams: ByTeam<Session['teams']['FIRST']> = {
         FIRST: { id: 'FIRST', ...setup.teams.FIRST },
         SECOND: { id: 'SECOND', ...setup.teams.SECOND },

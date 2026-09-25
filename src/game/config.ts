@@ -84,6 +84,7 @@ export type GameConfigShape = {
   blitzWordsMax: number;
   blitzWordPoints: number;
   blitzMaxSeries: number;
+  blitzMaxGap: number;
   minBombWordLength: number;
   maxBombWordLength: number;
   extraMinePrice: number;
@@ -147,6 +148,12 @@ export const GameConfig: GameConfigShape = {
   blitzWordPoints: 1,
   /** §11: после двух ничейных серий партия объявляется ничьей. */
   blitzMaxSeries: 2,
+  /**
+   * §11 (правила 1.28): блиц — если после финала разрыв не больше этого (0 — ничья).
+   * Половина блица: отстающим надо обойти на 6 слов из 10 — трудно, но реально.
+   * ⚠ проверить (§16 вопрос 26).
+   */
+  blitzMaxGap: 5,
   /** §6 экран 1: ограничение длины мины. */
   minBombWordLength: 2,
   maxBombWordLength: 30,

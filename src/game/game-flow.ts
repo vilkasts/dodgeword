@@ -18,6 +18,16 @@
  *   FINAL-07     финал 4+3 : 4+0 → FINISHED, победа FIRST
  *   BLITZ-01     финал 4+2 : 4+2 → BLITZ
  *   SETUP-04     первый ход партии — команда монетки
+ *
+ * Блиц при близком счёте (правила 1.28) сверен скриптом (7.0.2.4, 2026-09-25);
+ * Киты — FIRST, Совы — SECOND, счёт «Киты : Совы»:
+ *   BLITZ-08     21 : 5, 16 : 10, 14 : 20 → сразу конец, победа лидера
+ *   BLITZ-07     20 : 15 → блиц, первыми Киты; 1 и 7 → 21 : 22, победа Сов
+ *   BLITZ-05     12 : 12 → блиц (первые — монеткой); 6 и 4 → 18 : 16, Киты
+ *   BLITZ-06     17 : 15, блиц 3 и 5 → 20 : 20 → вторая серия (монетка);
+ *                2 и 2 → FRIENDSHIP_WIN, счёт вечера 2 : 1 → 3 : 2
+ *   FINAL-07     18 : 11 → победа Китов, +1 только им
+ *   §12          третья серия и блиц при разрыве 6 — нарушения
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
@@ -44,6 +54,15 @@ import type { TurnContext } from './turn-machine';
 
 const TEAMS_PER_ROUND = 2;
 const FIRST_ROUND = 1;
+/** Орёл и решка равновероятны: random() в [0, 1). */
+const COIN_HALF = 0.5;
+
+/**
+ * Монетка (§4 п.4, §10 п.1, §11): одна на все жребии партии — кто ходит
+ * первым, кто выбирает порядок финала при полном равенстве, кто открывает блиц.
+ */
+export const coinFlip = (random: () => number): TeamId =>
+  random() < COIN_HALF ? 'FIRST' : 'SECOND';
 
 /**
  * §5: норма мин раунда в режиме партии (в EASY меньше — правила 1.27); за
@@ -306,7 +325,7 @@ export const finalChooser = (game: Game, random: () => number): TeamId => {
     return first.bombHitsSuffered < second.bombHitsSuffered ? 'FIRST' : 'SECOND';
   }
 
-  return random() < 0.5 ? 'FIRST' : 'SECOND';
+  return coinFlip(random);
 };
 
 /**
@@ -361,38 +380,77 @@ export const isBlitzTurnOver = (turn: BlitzTurn, now: number): boolean => {
   return isTimeUp || turn.shownWords.length >= GameConfig.blitzWordsMax;
 };
 
-/** §11, BLITZ-05: победитель серии блица; null — снова поровну. */
-export const blitzRoundWinner = (round: BlitzRound): TeamId | null => {
-  const first = round.turns.find((turn) => turn.team === 'FIRST');
-  const second = round.turns.find((turn) => turn.team === 'SECOND');
-
-  if (first === undefined || second === undefined) return null;
-
-  const firstScore = blitzScore(first);
-  const secondScore = blitzScore(second);
-
-  if (firstScore === secondScore) return null;
-
-  return firstScore > secondScore ? 'FIRST' : 'SECOND';
-};
-
-/**
- * §11, §12: итог партии. null означает «нужна ещё серия блица»:
- * балансы равны, а сыгранные серии победителя не выявили.
- */
-export const resolveGame = (game: Game): GameResult | null => {
+/** Лидер по балансу партии; null — поровну. */
+const leaderOf = (game: Game): TeamId | null => {
   const first = game.teamStates.FIRST.balance;
   const second = game.teamStates.SECOND.balance;
 
-  if (first !== second) return first > second ? 'FIRST' : 'SECOND';
+  if (first === second) return null;
 
-  const lastRound = game.blitzRounds[game.blitzRounds.length - 1];
-  const winner = lastRound === undefined ? null : blitzRoundWinner(lastRound);
+  return first > second ? 'FIRST' : 'SECOND';
+};
 
-  if (winner !== null) return winner;
+/** Серия блица сыграна, когда в ней по ходу у обеих команд (§11). */
+const isBlitzRoundComplete = (round: BlitzRound): boolean => round.turns.length >= TEAMS_PER_ROUND;
 
-  // §11: больше двух серий не бывает — дальше объявляется ничья.
-  return game.blitzRounds.length >= GameConfig.blitzMaxSeries ? 'DRAW' : null;
+/**
+ * §11 (правила 1.28): законченный блиц-ход — в текущую серию, а его очки — сразу
+ * в баланс партии, как у обычного хода `applyTurnResult`. Поэтому баланс всегда
+ * и есть счёт партии, и серия «сыграна», как только в ней два хода: отдельного
+ * события «закрыть серию», которое можно пропустить, нет.
+ */
+export const applyBlitzTurn = (game: Game, turn: BlitzTurn): Game => {
+  const last = game.blitzRounds[game.blitzRounds.length - 1];
+  const isNewRound = last === undefined || isBlitzRoundComplete(last);
+  const blitzRounds = isNewRound
+    ? [...game.blitzRounds, { number: game.blitzRounds.length + 1, turns: [turn] }]
+    : game.blitzRounds.map((round) =>
+        round === last ? { ...round, turns: [...round.turns, turn] } : round,
+      );
+  const state = game.teamStates[turn.team];
+
+  return {
+    ...game,
+    blitzRounds,
+    teamStates: {
+      ...game.teamStates,
+      [turn.team]: { ...state, balance: state.balance + blitzScore(turn) },
+    },
+  };
+};
+
+/**
+ * §11, BLITZ-01/07: первыми объясняют лидеры — отстающие видят, сколько надо
+ * набрать. Поровну (ничья после финала или вторая серия) — монетка.
+ */
+export const blitzFirstTeam = (game: Game, random: () => number): TeamId =>
+  leaderOf(game) ?? coinFlip(random);
+
+/**
+ * §11, §12 (правила 1.28): итог партии после финала. null — нужен блиц: первая
+ * серия, если разрыв не больше `blitzMaxGap`; следующая, если после серии
+ * поровну; или текущая ещё не сыграна. Очки блица уже в балансах
+ * (`applyBlitzTurn`), поэтому победителя решает счёт партии, а не счёт серии.
+ */
+export const resolveGame = (game: Game): GameResult | null => {
+  const series = game.blitzRounds;
+  const last = series[series.length - 1];
+
+  if (last !== undefined && !isBlitzRoundComplete(last)) return null;
+
+  const leader = leaderOf(game);
+
+  if (last === undefined) {
+    const gap = Math.abs(game.teamStates.FIRST.balance - game.teamStates.SECOND.balance);
+
+    // BLITZ-08: разрыв больше порога — шанса нет, блиц был бы формальностью.
+    return gap > GameConfig.blitzMaxGap ? leader : null;
+  }
+
+  if (leader !== null) return leader;
+
+  // §11: больше двух серий не бывает — дальше «Победила дружба» (BLITZ-06).
+  return series.length >= GameConfig.blitzMaxSeries ? 'FRIENDSHIP_WIN' : null;
 };
 
 /** Что идёт после хода: следующий ход, выбор порядка финала, блиц или конец партии. */
@@ -441,15 +499,25 @@ export const finishGame = (game: Game, result: GameResult): Game => ({
  */
 export const applyGameToSession = (session: Session, game: Game): Session => {
   const decks = returnGameCards(session, game);
-  // Ничья и недоигранная партия счёт вечера не двигают (§11).
-  const winner = game.result === 'FIRST' || game.result === 'SECOND' ? game.result : null;
 
   return {
     ...session,
     ...decks,
     game,
-    wins: winner === null ? session.wins : { ...session.wins, [winner]: session.wins[winner] + 1 },
+    wins: winsAfter(session.wins, game.result),
   };
+};
+
+/**
+ * §14 (правила 1.28): победа — +1 победителю; «Победила дружба» — +1 обеим,
+ * ничья зовёт сыграть ещё, а не гасит вечер (EVENING, BLITZ-06). Недоигранная
+ * партия счёт не двигает.
+ */
+const winsAfter = (wins: ByTeam<number>, result: GameResult | null): ByTeam<number> => {
+  if (result === null) return wins;
+  if (result === 'FRIENDSHIP_WIN') return { FIRST: wins.FIRST + 1, SECOND: wins.SECOND + 1 };
+
+  return { ...wins, [result]: wins[result] + 1 };
 };
 
 /**

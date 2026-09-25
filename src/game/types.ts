@@ -320,8 +320,11 @@ export type BlitzRound = {
 /** §15: состояния партии. */
 export type GameStage = 'SETUP' | 'ROUND' | 'FINAL' | 'BLITZ' | 'FINISHED';
 
-/** Итог партии; 'DRAW' — ничья после двух серий блица (§11). */
-export type GameResult = TeamId | 'DRAW';
+/**
+ * Итог партии; `FRIENDSHIP_WIN` — «Победила дружба»: ничья после двух серий
+ * блица, обеим командам +1 в счёт вечера (§11, §14, правила 1.28).
+ */
+export type GameResult = TeamId | 'FRIENDSHIP_WIN';
 
 export type Game = {
   gameMode: GameMode;

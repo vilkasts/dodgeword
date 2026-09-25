@@ -16,7 +16,7 @@
 
 import { GameConfig } from './config';
 import { FINAL_TWISTS, isPrankBuiltIntoRound } from './final';
-import { minesForRound } from './game-flow';
+import { blitzScore, minesForRound } from './game-flow';
 import { normalizeWord } from './mines';
 import { isPrankInMode, prankTiersForMode } from './shop';
 import { activeBombWords, answersLimit } from './turn-machine';
@@ -41,7 +41,9 @@ export type InvariantCode =
   | 'TEAM_PLAYED_TWICE'
   | 'FINAL_TWIST_OUT_OF_FINAL'
   | 'FINAL_TWIST_MISSING'
-  | 'FINAL_TWISTS_UNACCOUNTED';
+  | 'FINAL_TWISTS_UNACCOUNTED'
+  | 'BLITZ_WITHOUT_CLOSE_SCORE'
+  | 'TOO_MANY_BLITZ_ROUNDS';
 
 export type InvariantViolation = {
   code: InvariantCode;
@@ -285,6 +287,31 @@ export const checkGame = (game: Game): readonly InvariantViolation[] => {
         violation('TEAM_PLAYED_TWICE', `В раунде ${round.number} дважды объясняла одна команда`),
       );
     }
+  }
+
+  // §12 (правила 1.28): блиц бывает ровно тогда, когда после финала разрыв не
+  // больше blitzMaxGap. Очки блица уже в балансах (applyBlitzTurn) — разрыв
+  // «после финала» восстанавливается вычитанием их обратно.
+  if (game.blitzRounds.length > 0) {
+    const blitzPoints = { FIRST: 0, SECOND: 0 };
+
+    for (const round of game.blitzRounds) {
+      for (const turn of round.turns) blitzPoints[turn.team] += blitzScore(turn);
+    }
+
+    const gap = Math.abs(
+      game.teamStates.FIRST.balance -
+        blitzPoints.FIRST -
+        (game.teamStates.SECOND.balance - blitzPoints.SECOND),
+    );
+
+    if (gap > GameConfig.blitzMaxGap) {
+      violations.push(violation('BLITZ_WITHOUT_CLOSE_SCORE', `Блиц при разрыве ${gap}`));
+    }
+  }
+
+  if (game.blitzRounds.length > GameConfig.blitzMaxSeries) {
+    violations.push(violation('TOO_MANY_BLITZ_ROUNDS', `Серий блица: ${game.blitzRounds.length}`));
   }
 
   // INV-11: до финала подвоха нет, в финале — ровно один (§10 п.6).
