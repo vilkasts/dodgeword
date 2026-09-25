@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Магазин финала</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',sans-serif;background:#FFF6E4;color:#35281D}
+a{color:#35281D;text-decoration:none}a:hover{color:#1F1710}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF6E4; display: flex; flex-direction: column; padding: 24px; gap: 12px;">
+  <div style="display: flex; align-items: flex-start; gap: 12px;">
+    <div style="position: relative; flex-shrink: 0; width: 44px; height: 44px;"><div style="position: absolute; inset: 0; transform: translate(3px, 3px); border-radius: 16px; background: #35281D;"></div><button aria-label="Завершить партию" style="position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #35281D; border-radius: 16px; padding: 0;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5 L17.5 17.5"></path><path d="M17.5 6.5 L6.5 17.5"></path></svg></button></div>
+    <div style="display: flex; flex-direction: column; gap: 4px; flex-grow: 1;">
+      <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">РАУНД 5</div>
+      <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 28px; line-height: 34px;">Магазин пакостей</div>
+      <div style="font-size: 16px; font-weight: 600; color: #6F5B4A;">закупаются Хитрые Совы</div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0;" aria-label="Очки: 0">
+      <div style="position: relative; width: 56px; height: 56px; transform: rotate(-6deg);"><div style="position: absolute; inset: 0; transform: translate(3px, 3px); border-radius: 999px; background: #35281D;"></div><div style="position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; box-sizing: border-box; background: #FFC532; border: 2px solid #35281D; border-radius: 999px;"><div style="position: absolute; inset: 4px; border: 1.5px solid #35281D; border-radius: 999px;"></div><div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 20px;">0</div></div></div>
+      <div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #6F5B4A;">очки</div>
+    </div>
+  </div>
+  <div style="font-size: 13px; font-weight: 600; color: #6F5B4A;">Одна пакость за ход. Нажми на карту — перевернётся. Платите на выходе, а до тех пор передумывайте сколько угодно.</div>
+  <div style="position: relative;"><div style="position: absolute; inset: 0; transform: translate(3px, 3px); border-radius: 20px; background: #35281D;"></div><div style="position: relative; display: flex; align-items: center; gap: 12px; height: 96px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 20px; padding: 0 14px;">
+        <div style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; flex-shrink: 0; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 12px;"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" stroke="#B49A7F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="11" r="5"></circle><path d="M24 16 V31"></path><path d="M24 31 L17 42"></path><path d="M24 31 L31 42"></path><path d="M24 20 C16 22, 16 28, 22 30"></path><path d="M24 20 C32 22, 32 28, 26 30"></path></svg></div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; flex-basis: 0;">
+          <div style="font-size: 16px; font-weight: 800; color: #B49A7F;">Руки за спиной</div>
+          <div style="font-size: 13px; font-weight: 600; color: #B49A7F;">в финале и так без рук</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;">
+          <div style="align-self: flex-end; padding: 2px 10px; background: #FFF6E4; border: 1.5px solid #B49A7F; border-radius: 999px; font-size: 13px; font-weight: 800; color: #B49A7F;">1 очко</div>
+          <div style="display: flex; gap: 8px;"><button aria-label="Убрать «Руки за спиной» из корзины" disabled style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B49A7F" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path></svg></button><button aria-label="Положить «Руки за спиной» в корзину" disabled style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B49A7F" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path><path d="M12 5 V19"></path></svg></button></div>
+        </div>
+      </div></div>
+  <div style="position: relative;"><div style="position: absolute; inset: 0; transform: translate(3px, 3px); border-radius: 20px; background: #35281D;"></div><div style="position: relative; display: flex; align-items: center; gap: 12px; height: 96px; box-sizing: border-box; background: #FFF1D0; border: 2px solid #35281D; border-radius: 20px; padding: 0 14px;">
+        <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; flex-basis: 0;">
+          <div style="font-size: 15px; font-weight: 600; line-height: 20px; color: #35281D;">Ни глаголов, ни прилагательных. Одни голые существительные.</div>
+          
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;">
+          <div style="align-self: flex-end; padding: 2px 10px; background: #FFE8C2; border: 1.5px solid #35281D; border-radius: 999px; font-size: 13px; font-weight: 800; color: #35281D;">2 очка</div>
+          <div style="display: flex; gap: 8px;"><button aria-label="Убрать «Только существительные» из корзины" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #35281D; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#35281D" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path></svg></button><button aria-label="Положить «Только существительные» в корзину" disabled style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B49A7F" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path><path d="M12 5 V19"></path></svg></button></div>
+        </div>
+      </div></div>
+  <div style="position: relative;"><div style="position: absolute; inset: 0; transform: translate(3px, 3px); border-radius: 20px; background: #35281D;"></div><div style="position: relative; display: flex; align-items: center; gap: 12px; height: 96px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 20px; padding: 0 14px;">
+        <div style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; flex-shrink: 0; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 12px;"><svg width="32" height="32" viewBox="0 0 48 48" fill="none" stroke="#B49A7F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="34" height="23" rx="8"></rect><path d="M15 32 L12 40 L22 32"></path><circle cx="15" cy="17" r="1.2" fill="#B49A7F"></circle><circle cx="15" cy="24" r="1.2" fill="#B49A7F"></circle><path d="M21 20.5 H34"></path></svg></div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; flex-basis: 0;">
+          <div style="font-size: 16px; font-weight: 800; color: #B49A7F;">Ответ по слову</div>
+          <div style="font-size: 13px; font-weight: 600; color: #B49A7F;">Уже выбрана другая пакость</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;">
+          <div style="align-self: flex-end; padding: 2px 10px; background: #FFF6E4; border: 1.5px solid #B49A7F; border-radius: 999px; font-size: 13px; font-weight: 800; color: #B49A7F;">3 очка</div>
+          <div style="display: flex; gap: 8px;"><button aria-label="Убрать «Ответ по слову» из корзины" disabled style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B49A7F" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path></svg></button><button aria-label="Положить «По одному слову» в корзину" disabled style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B49A7F" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path><path d="M12 5 V19"></path></svg></button></div>
+        </div>
+      </div></div>
+  <div style="position: relative;"><div style="position: absolute; inset: 0; transform: translate(3px, 3px); border-radius: 20px; background: #35281D;"></div><div style="position: relative; display: flex; align-items: center; gap: 12px; height: 96px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 20px; padding: 0 14px;">
+        <div style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; flex-shrink: 0; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 12px;"><svg width="32" height="32" viewBox="0 0 56 56" fill="#FFF6E4" stroke="#B49A7F" stroke-linejoin="round" aria-hidden="true"><path d="M25.60 14.00 L24.60 3.00 L31.40 3.00 L30.40 14.00 Z" stroke-width="2"></path><path d="M36.20 16.40 L43.27 7.92 L48.08 12.73 L39.60 19.80 Z" stroke-width="2"></path><path d="M42.00 25.60 L53.00 24.60 L53.00 31.40 L42.00 30.40 Z" stroke-width="2"></path><path d="M39.60 36.20 L48.08 43.27 L43.27 48.08 L36.20 39.60 Z" stroke-width="2"></path><path d="M30.40 42.00 L31.40 53.00 L24.60 53.00 L25.60 42.00 Z" stroke-width="2"></path><path d="M19.80 39.60 L12.73 48.08 L7.92 43.27 L16.40 36.20 Z" stroke-width="2"></path><path d="M14.00 30.40 L3.00 31.40 L3.00 24.60 L14.00 25.60 Z" stroke-width="2"></path><path d="M16.40 19.80 L7.92 12.73 L12.73 7.92 L19.80 16.40 Z" stroke-width="2"></path><circle cx="28" cy="28" r="17" stroke-width="2.5"></circle></svg></div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; flex-basis: 0;">
+          <div style="font-size: 16px; font-weight: 800; color: #B49A7F;">Ещё мина</div>
+          <div style="font-size: 13px; font-weight: 600; color: #C9432F;">Не хватает очков</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;">
+          <div style="align-self: flex-end; padding: 2px 10px; background: #FFF6E4; border: 1.5px solid #B49A7F; border-radius: 999px; font-size: 13px; font-weight: 800; color: #B49A7F;">1 очко</div>
+          <div style="display: flex; gap: 8px;"><button aria-label="Убрать «Ещё мина» из корзины" disabled style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B49A7F" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path></svg></button><button aria-label="Положить «Ещё мина» в корзину" disabled style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; background: #FFF6E4; border: 2px solid #B49A7F; border-radius: 999px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B49A7F" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12 H19"></path><path d="M12 5 V19"></path></svg></button></div>
+        </div>
+      </div></div>
+  <div style="font-size: 13px; font-weight: 600; color: #6F5B4A;">Не купите — карты подождут следующего раунда. Купленная останется на прилавке серой: второй раз ту же цену за партию не взять.</div>
+  <div style="flex-grow: 1;"></div>
+  <div style="position: relative;"><div style="position: absolute; inset: 0; transform: translate(4px, 4px); border-radius: 20px; background: #35281D;"></div><a href="ExplainerFinal.dc.html" style="position: relative; display: flex; align-items: center; justify-content: center; height: 56px; box-sizing: border-box; background: #FFC532; border: 2px solid #35281D; border-radius: 20px; font-size: 17px; font-weight: 800;">Дальше — к минам</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
