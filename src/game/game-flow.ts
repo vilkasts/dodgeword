@@ -29,6 +29,16 @@
  *                2 и 2 → FRIENDSHIP_WIN, счёт вечера 2 : 1 → 3 : 2
  *   FINAL-07     18 : 11 → победа Китов, +1 только им
  *   §12          третья серия и блиц при разрыве 6 — нарушения
+ *
+ * Ход блица по сериям (7.2.1, 2026-09-25) — openBlitzSeries → prepareBlitzTurn →
+ * beginBlitzTurn → resolveBlitzWord → finishBlitzTurn, счёт «Киты : Совы»:
+ *   BLITZ-07     20 : 15 — открывают Киты без монетки, ход ждёт «Начали»,
+ *                объясняет следующий по очереди; 1 и 7 → 21 : 22, Совы
+ *   BLITZ-05/06  12 : 12 — монетка; 17 : 15 → 20 : 20 → вторая серия с новой
+ *                монеткой → снова поровну — FRIENDSHIP_WIN
+ *   BLITZ-03/04  10-е слово на экране — ход не кончен, угадано — 10 очков и
+ *                конец; пропущенное сгорает; повторное «Начали» не перезапускает
+ *   §12          пауза сдвигает идущий ход; после серии открывающий забыт
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
@@ -180,6 +190,8 @@ export const createGame = ({
       rounds: [],
       finalTwist: null,
       blitzRounds: [],
+      blitzLead: null,
+      currentBlitzTurn: null,
       result: null,
       pausedAt: null,
     },
@@ -311,28 +323,46 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
 
 // ─── Блиц и итог партии (§11, §14) ───────────────────────────────────────
 
-/** §11: блиц-ход начинается, когда объясняющий нажал «Начали». */
-export const startBlitzTurn = (team: TeamId, explainer: number, now: number): BlitzTurn => ({
+/** §11: ход блица команды — ждёт «Начали», таймера и слова ещё нет. */
+export const createBlitzTurn = (team: TeamId, explainer: number): BlitzTurn => ({
   team,
   explainer,
-  startedAt: now,
+  startedAt: null,
+  currentWord: null,
   shownWords: [],
   guessedWords: [],
 });
 
-/** §11: следующее слово. Пропущенное сгорает — оно остаётся в показанных. */
-export const showBlitzWord = (turn: BlitzTurn, word: string): BlitzTurn => ({
-  ...turn,
-  shownWords: [...turn.shownWords, word],
-});
+/** §11: «Начали» — пошёл таймер, на экране первое слово. Повторное касание ничего не меняет. */
+export const beginBlitzTurn = (turn: BlitzTurn, now: number, firstWord: string): BlitzTurn =>
+  turn.startedAt !== null ? turn : { ...turn, startedAt: now, currentWord: firstWord };
 
-/** §11: «Угадали» — засчитывается текущее (последнее показанное) слово. */
-export const guessBlitzWord = (turn: BlitzTurn): BlitzTurn => {
-  const current = turn.shownWords[turn.shownWords.length - 1];
+/** §11, BLITZ-04: решаемое сейчас слово — последнее в лимите хода. */
+export const isLastBlitzWord = (turn: BlitzTurn): boolean =>
+  turn.shownWords.length + 1 >= GameConfig.blitzWordsMax;
 
-  if (current === undefined || turn.guessedWords.includes(current)) return turn;
+/**
+ * §11, BLITZ-03: слово на экране решено — «Угадали» (+очко) или «Пропустить»
+ * (сгорает и не возвращается). На экран — следующее; после последнего в
+ * лимите — ничего, ход кончен (`isBlitzTurnOver`).
+ */
+export const resolveBlitzWord = (
+  turn: BlitzTurn,
+  isGuessed: boolean,
+  nextWord: string | null,
+): BlitzTurn => {
+  const word = turn.currentWord;
 
-  return { ...turn, guessedWords: [...turn.guessedWords, current] };
+  if (word === null) return turn;
+
+  const shownWords = [...turn.shownWords, word];
+
+  return {
+    ...turn,
+    shownWords,
+    guessedWords: isGuessed ? [...turn.guessedWords, word] : turn.guessedWords,
+    currentWord: shownWords.length >= GameConfig.blitzWordsMax ? null : nextWord,
+  };
 };
 
 /** §11, BLITZ-03: по blitzWordPoints за угаданное слово. */
@@ -343,7 +373,10 @@ export const blitzScore = (turn: BlitzTurn): number =>
 export const blitzDeadlineAt = (turn: BlitzTurn): number | null =>
   turn.startedAt === null ? null : turn.startedAt + GameConfig.blitzDurationSec * MS_IN_SECOND;
 
-/** §11, BLITZ-04: ход кончается по таймеру или после последнего слова лимита. */
+/**
+ * §11, BLITZ-04: ход кончается по таймеру или когда решено `blitzWordsMax`
+ * слов. Решено, а не показано: 10-е слово на экране ещё можно угадать.
+ */
 export const isBlitzTurnOver = (turn: BlitzTurn, now: number): boolean => {
   const deadlineAt = blitzDeadlineAt(turn);
   const isTimeUp = deadlineAt !== null && now >= deadlineAt;
@@ -396,6 +429,63 @@ export const applyBlitzTurn = (game: Game, turn: BlitzTurn): Game => {
  */
 export const blitzFirstTeam = (game: Game, random: () => number): TeamId =>
   leaderOf(game) ?? coinFlip(random);
+
+/** §11: серия, в которой ещё не сыграли обе команды; null — такой нет. */
+const openBlitzRound = (game: Game): BlitzRound | null => {
+  const last = game.blitzRounds[game.blitzRounds.length - 1];
+
+  return last !== undefined && !isBlitzRoundComplete(last) ? last : null;
+};
+
+/**
+ * §11, BLITZ-01/06/07: открыть серию — кто открывает, тянется один раз и
+ * хранится в партии. Уже открытую не трогает: перезапуск монетку не бросает.
+ */
+export const openBlitzSeries = (game: Game, random: () => number): Game =>
+  game.blitzLead !== null ? game : { ...game, blitzLead: blitzFirstTeam(game, random) };
+
+/**
+ * §11: ход следующей команды серии — первой открывающие, второй соперники;
+ * объясняет следующий игрок по очереди (`explainerQueue`). Ход уже идёт или
+ * серия не открыта — партия не меняется.
+ */
+export const prepareBlitzTurn = (game: Game, teams: ByTeam<Team>): Game => {
+  if (game.currentBlitzTurn !== null || game.blitzLead === null) return game;
+
+  const played = openBlitzRound(game)?.turns.length ?? 0;
+  const team = played === 0 ? game.blitzLead : otherTeam(game.blitzLead);
+
+  return {
+    ...game,
+    currentBlitzTurn: createBlitzTurn(team, explainerFor(teams[team], game.teamStates[team])),
+  };
+};
+
+/**
+ * §11: ход кончен — в серию и в баланс (`applyBlitzTurn`), очередь
+ * объясняющих команды сдвигается. Серия сыграна — открывающий забывается:
+ * следующую серию (если поровну) откроет новая монетка.
+ */
+export const finishBlitzTurn = (game: Game): Game => {
+  const turn = game.currentBlitzTurn;
+
+  if (turn === null) return game;
+
+  const applied = applyBlitzTurn(
+    { ...game, currentBlitzTurn: null },
+    { ...turn, currentWord: null },
+  );
+  const state = applied.teamStates[turn.team];
+
+  return {
+    ...applied,
+    blitzLead: openBlitzRound(applied) === null ? null : applied.blitzLead,
+    teamStates: {
+      ...applied.teamStates,
+      [turn.team]: { ...state, nextExplainerIndex: state.nextExplainerIndex + 1 },
+    },
+  };
+};
 
 /**
  * §11, §12 (правила 1.28): итог партии после финала. null — нужен блиц: первая

@@ -104,5 +104,10 @@ export const resumeGame = (game: Game, now: number): Game => {
     pausedAt: null,
     currentTurn: game.currentTurn === null ? null : shiftTurn(game.currentTurn, pauseMs),
     blitzRounds: shiftBlitzRounds(game.blitzRounds, pauseMs),
+    // Идущий ход блица тоже: его таймер стоит на паузе, как у всех (§12).
+    currentBlitzTurn:
+      game.currentBlitzTurn === null || game.currentBlitzTurn.startedAt === null
+        ? game.currentBlitzTurn
+        : { ...game.currentBlitzTurn, startedAt: game.currentBlitzTurn.startedAt + pauseMs },
   };
 };

@@ -44,7 +44,9 @@ export type InvariantCode =
   | 'FINAL_TWISTS_UNACCOUNTED'
   | 'DISARMED_UNDER_TWIST'
   | 'BLITZ_WITHOUT_CLOSE_SCORE'
-  | 'TOO_MANY_BLITZ_ROUNDS';
+  | 'TOO_MANY_BLITZ_ROUNDS'
+  | 'BLITZ_WORDS_OVER_LIMIT'
+  | 'BLITZ_GUESS_NOT_SHOWN';
 
 export type InvariantViolation = {
   code: InvariantCode;
@@ -327,6 +329,29 @@ export const checkGame = (game: Game): readonly InvariantViolation[] => {
 
   if (game.blitzRounds.length > GameConfig.blitzMaxSeries) {
     violations.push(violation('TOO_MANY_BLITZ_ROUNDS', `Серий блица: ${game.blitzRounds.length}`));
+  }
+
+  // §11: в ходу блица решено не больше лимита, угаданные — из решённых.
+  const blitzTurns = [
+    ...game.blitzRounds.flatMap((round) => round.turns),
+    ...(game.currentBlitzTurn === null ? [] : [game.currentBlitzTurn]),
+  ];
+
+  for (const turn of blitzTurns) {
+    if (turn.shownWords.length > GameConfig.blitzWordsMax) {
+      violations.push(
+        violation(
+          'BLITZ_WORDS_OVER_LIMIT',
+          `Блиц-ход ${turn.team}: слов ${turn.shownWords.length}`,
+        ),
+      );
+    }
+
+    if (turn.guessedWords.some((word) => !turn.shownWords.includes(word))) {
+      violations.push(
+        violation('BLITZ_GUESS_NOT_SHOWN', `Блиц-ход ${turn.team}: угадано не показанное`),
+      );
+    }
   }
 
   // INV-11: до финала подвоха нет, в финале — ровно один (§10 п.6).
