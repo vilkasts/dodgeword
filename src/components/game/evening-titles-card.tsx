@@ -1,13 +1,29 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { BombIcon } from '@/components/ui/bomb-icon';
 import { Card } from '@/components/ui/card';
-import type { EveningTitleRow } from '@/hooks/use-evening-title-rows';
+import { LightningIcon } from '@/components/ui/lightning-icon';
+import { MineIcon } from '@/components/ui/mine-icon';
+import { SVG_COLORS } from '@/components/ui/svg-colors';
+import type { EveningTitleId, EveningTitleRow } from '@/hooks/use-evening-title-rows';
 
 type EveningTitlesCardProps = {
   label: string;
   rows: readonly EveningTitleRow[];
   testID: string;
+};
+
+const ICON_SIZE = 32;
+
+/**
+ * Значок звания: «Сапёр» — мина (его мины срабатывали), «Ходячая мина» —
+ * томатная бомба (подрывы), «Спринтер» — молния (быстрые темпы).
+ */
+const ICON_BY_TITLE: Record<EveningTitleId, ReactNode> = {
+  sapper: <MineIcon fill={SVG_COLORS.blast} size={ICON_SIZE} stroke={SVG_COLORS.ink} />,
+  'walking-mine': <BombIcon size={ICON_SIZE} />,
+  sprinter: <LightningIcon size={ICON_SIZE} />,
 };
 
 /**
@@ -19,12 +35,15 @@ export const EveningTitlesCard: FC<EveningTitlesCardProps> = ({ label, rows, tes
     <View className="gap-3">
       <Text className="font-body-extrabold text-label text-cocoa">{label}</Text>
       {rows.map((row) => (
-        <View key={row.id} className="gap-0.5" testID={`${testID}-${row.id}`}>
-          <Text className="font-body-extrabold text-base text-ink">
-            {row.name}
-            <Text className="font-body text-cocoa">{row.reason}</Text>
-          </Text>
-          <Text className="font-display text-display-sm text-ink">{row.holders}</Text>
+        <View key={row.id} className="flex-row items-center gap-3" testID={`${testID}-${row.id}`}>
+          <View className="w-10 items-center">{ICON_BY_TITLE[row.id]}</View>
+          <View className="flex-1 gap-0.5">
+            <Text className="font-body-extrabold text-base text-ink">
+              {row.name}
+              <Text className="font-body text-cocoa">{row.reason}</Text>
+            </Text>
+            <Text className="font-display text-display-sm text-ink">{row.holders}</Text>
+          </View>
         </View>
       ))}
     </View>

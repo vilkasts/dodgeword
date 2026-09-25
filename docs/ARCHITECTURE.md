@@ -146,7 +146,7 @@ dodgeword/
     ├── components/
     │   ├── ui/               #   примитивы: screen, button, card, chip, input, stepper, dropdown,
     │   │                     #   timer-bar, stamp-frame, back-button, animal-icon + иконки-SVG
-    │   │                     #   (arrow-left, bomb, cat, check, chevron, close, drag-handle, lock,
+    │   │                     #   (arrow-left, bomb, cat, check, chevron, close, drag-handle, lightning, lock,
     │   │                     #   mine, reload, sword, undo); crossed-swords — неподвижная пара мечей;
     │   │                     #   round-step-button — круглые «−»/«+»;
     │   │                     #   haptic-pressable — Pressable с лёгким толчком: только для действий

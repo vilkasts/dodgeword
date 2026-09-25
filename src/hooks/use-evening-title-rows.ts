@@ -4,9 +4,11 @@ import { eveningTitles, playerDisplayName, teamDisplayName } from '@/game';
 import type { PlayerRef, Session, TeamId } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
+/** Стабильная часть testID и ключ значка звания. */
+export type EveningTitleId = 'sapper' | 'walking-mine' | 'sprinter';
+
 export type EveningTitleRow = {
-  /** Стабильная часть testID: `sapper`, `walking-mine`, `sprinter`. */
-  id: string;
+  id: EveningTitleId;
   name: string;
   /** С разделителем в начале: « — самые точные мины» — его решает язык. */
   reason: string;
