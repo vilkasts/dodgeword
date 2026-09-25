@@ -13,7 +13,7 @@ import { TimerBar } from '@/components/ui/timer-bar';
 export type BlitzTurnOver = { title: string; score: string; nextLabel: string };
 
 type BlitzTurnScreenProps = {
-  /** «НАСТОЯЩИЙ ФИНАЛ». */
+  /** «ПОСЛЕДНИЙ ШАНС» (правила 1.34). */
   label: string;
   /** «Объясняет Кит 2» — заголовок хода. */
   title: string;
