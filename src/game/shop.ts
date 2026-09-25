@@ -90,6 +90,7 @@
 
 import { GameConfig } from './config';
 import { isPrankBuiltIntoRound } from './final';
+import { shuffle } from './shuffle';
 import type {
   ActivePrank,
   GameMode,
@@ -168,24 +169,6 @@ export const PRANK_CATALOGUE: readonly Prank[] = ALL_PRANK_IDS.map(prankById);
 
 export const pranksByTier = (tier: PrankTier): readonly PrankId[] =>
   ALL_PRANK_IDS.filter((id) => PRANK_TIERS[id] === tier);
-
-/** Тасование Фишера — Йетса на инъецированном random. */
-const shuffle = <T>(items: readonly T[], random: () => number): readonly T[] => {
-  const shuffled = [...items];
-
-  for (let i = shuffled.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    const a = shuffled[i];
-    const b = shuffled[j];
-    // Защита от noUncheckedIndexedAccess: индексы заведомо в границах.
-    if (a !== undefined && b !== undefined) {
-      shuffled[i] = b;
-      shuffled[j] = a;
-    }
-  }
-
-  return shuffled;
-};
 
 export const createPrankDeck = (tier: PrankTier, random: () => number): PrankDeck => ({
   draw: shuffle(pranksByTier(tier), random),

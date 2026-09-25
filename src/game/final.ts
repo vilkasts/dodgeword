@@ -4,13 +4,82 @@
  * Отдельный модуль, потому что о финале спрашивают и магазин, и подсчёт, и
  * ход партии, а `game-flow.ts` сам зависит от магазина — вопрос «финал ли это»
  * оттуда замкнул бы импорты в круг.
+ *
+ * Подвох финала сверен скриптом (7.0.2.3, 2026-09-25) — чистый слой с сидом и
+ * store на настоящем json-store под dev-инвариантами:
+ *   FINAL-08  три партии вечера: BLIND_TEMPO, MORE_MINES, затем колода
+ *             перетасована; повторный вход в финал второй карты не тянет
+ *   FINAL-08  «Мин +2»: 9 полей (EASY 7), в р4 не действует, докупка сверх —
+ *             до maxExtraMines; «Темп вслепую» норму не трогает
+ *   FINAL-08  «Темп вслепую»: до раскрытия выбор принят, после — отказ, не
+ *             выбранный фиксируется NORMAL при переходе к судье
+ *   INV-11    после финала, брошенной партии и «Новой игры» все карты учтены;
+ *             потерянный подвох, подвох в р3 и финал без подвоха — нарушения
+ *   снимок    версия 13, колода подвохов читается, партия store — без нарушений
  */
 
 import { GameConfig } from './config';
-import type { PrankId } from './types';
+import { shuffle } from './shuffle';
+import type { FinalTwistDeck, FinalTwistId, PrankId } from './types';
 
 /** §10: последний раунд партии — «Финал». */
 export const isFinalRound = (round: number): boolean => round === GameConfig.roundsTotal;
+
+// ─── Подвох финала (§10 п.6) ─────────────────────────────────────────────
+
+/** Стартовый набор подвохов, §10 таблица; пополняется в плане 7.0.4. */
+export const FINAL_TWISTS: readonly FinalTwistId[] = ['MORE_MINES', 'BLIND_TEMPO'];
+
+export const createFinalTwistDeck = (random: () => number): FinalTwistDeck => ({
+  draw: shuffle(FINAL_TWISTS, random),
+  discard: [],
+});
+
+export type FinalTwistDraw = {
+  twist: FinalTwistId;
+  /** Колода без вытянутой карты и, если понадобилось, с перетасованным отбоем. */
+  deck: FinalTwistDeck;
+};
+
+/**
+ * §10 п.6, FINAL-08: верхняя карта колоды. Кончилась — отбой перетасовывается
+ * и становится колодой, как у пакостей (§9). Пусто и там, и там — значит, все
+ * карты у партий, чего при одной партии за раз не бывает; тогда колода
+ * собирается из набора заново, а не падает посреди вечера.
+ */
+export const drawFinalTwist = (deck: FinalTwistDeck, random: () => number): FinalTwistDraw => {
+  const pile = deck.draw.length > 0 ? deck.draw : shuffle(deck.discard, random);
+  const source = pile.length > 0 ? pile : shuffle(FINAL_TWISTS, random);
+  const [twist, ...rest] = source;
+
+  if (twist === undefined) throw new Error('Набор подвохов финала пуст');
+
+  return { twist, deck: { draw: rest, discard: deck.draw.length > 0 ? deck.discard : [] } };
+};
+
+/** §10 п.6: сыгранный подвох уходит в отбой и вернётся после перетасовки. */
+export const discardFinalTwist = (deck: FinalTwistDeck, twist: FinalTwistId): FinalTwistDeck => ({
+  draw: deck.draw,
+  discard: [...deck.discard, twist],
+});
+
+/**
+ * §10 п.6, «Мин +2»: сколько полей подвох добавляет к норме раунда — только в
+ * финале и только под этим подвохом. Не покупка: maxExtraMines не трогает.
+ */
+export const twistExtraMines = (round: number, finalTwist: FinalTwistId | null): number =>
+  isFinalRound(round) && finalTwist === 'MORE_MINES' ? GameConfig.finalTwistMines : 0;
+
+/**
+ * §10 п.6, «Темп вслепую»: темп выбирают до того, как увидели слово, — с
+ * первым раскрытием слова (`revealedAt`) выбор запирается; не выбранный
+ * остаётся обычным, потому что ход и так начинается с NORMAL.
+ */
+export const isTempoLockedByTwist = (
+  round: number,
+  finalTwist: FinalTwistId | null,
+  revealedAt: number | null,
+): boolean => isFinalRound(round) && finalTwist === 'BLIND_TEMPO' && revealedAt !== null;
 
 /**
  * §10 п.5: «без жестов» в финале — правило раунда, поэтому пакость, которая

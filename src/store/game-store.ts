@@ -7,13 +7,15 @@ import {
   TEAM_NOUN_IDS,
   advanceIfExpired,
   advanceTurn,
+  abandonGame,
   applyGameToSession,
   applyTurnResult,
   assertNoViolations,
   checkoutShopCart,
   correctTurnResult,
-  checkGame,
+  checkSession,
   collectBombWords,
+  createFinalTwistDeck,
   createPrankDecks,
   createGame,
   createTurn,
@@ -29,6 +31,7 @@ import {
   markWrongAnswer,
   hitBombWord,
   nextStage,
+  openFinal,
   pickWord,
   playerDisplayName,
   planNextTurn,
@@ -125,9 +128,10 @@ const persist = (session: Session | null): void => {
 
 /** §12: в dev нарушение инварианта должно падать громко и сразу. */
 const assertRulesHold = (session: Session): void => {
-  if (!__DEV__ || session.game === null) return;
+  if (!__DEV__) return;
 
-  assertNoViolations(checkGame(session.game));
+  // Вечер целиком: партия и учёт карт подвохов (INV-11) — они живут в вечере.
+  assertNoViolations(checkSession(session));
 };
 
 // ─── Подготовка партии (§4) ──────────────────────────────────────────────
@@ -393,7 +397,8 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     if (stage.kind === 'FINAL_CHOICE') {
       set({ finalChooserTeam: finalChooser(game, random) });
-      commit({ ...session, game: { ...game, stage: 'FINAL' } });
+      // §10 п.6: вход в финал тянет подвох из колоды вечера (FINAL-08).
+      commit(openFinal(session, game, random));
 
       return 'FINAL_CHOICE';
     }
@@ -457,7 +462,8 @@ export const useGameStore = create<GameStore>((set, get) => {
 
       if (session === null) return;
 
-      commit({ ...session, game: null });
+      // Карты брошенной партии возвращаются в колоды вечера (INV-11).
+      commit(abandonGame(session));
     },
 
     refreshUsedWordCounts: async () => {
@@ -616,6 +622,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         difficulty: setup.difficulty,
         wins: { FIRST: 0, SECOND: 0 },
         prankDecks: decks,
+        finalTwistDeck: createFinalTwistDeck(random),
         game: {
           ...game,
           currentTurn: createTurn({
@@ -751,7 +758,10 @@ export const useGameStore = create<GameStore>((set, get) => {
       patchTurn((turn, session) => {
         if (turn.state !== 'EXPLAINER_SETUP') return null;
 
-        return { session, turn: selectTempoInTurn(turn, tempo, session.gameMode) };
+        // «Темп вслепую» (§10 п.6) запирает выбор после раскрытия слова.
+        const finalTwist = session.game?.finalTwist ?? null;
+
+        return { session, turn: selectTempoInTurn(turn, tempo, session.gameMode, finalTwist) };
       }),
 
     disarm: (index) => {

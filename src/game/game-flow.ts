@@ -21,12 +21,13 @@
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
-import { isFinalRound } from './final';
+import { discardFinalTwist, drawFinalTwist, isFinalRound, twistExtraMines } from './final';
 import { createPrankOffer, returnPrankOfferToDecks } from './shop';
 import type {
   BlitzRound,
   BlitzTurn,
   ByTeam,
+  FinalTwistId,
   PrankDecks,
   FinishedTurn,
   Game,
@@ -48,16 +49,24 @@ const FIRST_ROUND = 1;
  * §5: норма мин раунда в режиме партии (в EASY меньше — правила 1.27); за
  * пределами таблицы берётся последняя строка.
  */
-export const minesForRound = (round: number, gameMode: GameMode): number => {
+export const minesForRound = (
+  round: number,
+  gameMode: GameMode,
+  finalTwist: FinalTwistId | null,
+): number => {
   const { minesPerRound } = GameConfig.modes[gameMode];
   const index = Math.min(Math.max(round, FIRST_ROUND), minesPerRound.length) - 1;
+  const norm = minesPerRound[index] ?? minesPerRound[minesPerRound.length - 1] ?? 0;
 
-  return minesPerRound[index] ?? minesPerRound[minesPerRound.length - 1] ?? 0;
+  // §10 п.6: «Мин +2» — часть нормы финала, а не докупка.
+  return norm + twistExtraMines(round, finalTwist);
 };
 
 export type BombWordCountInput = {
   round: number;
   gameMode: GameMode;
+  /** §10 п.6: подвох партии; «Мин +2» меняет норму финала. */
+  finalTwist: FinalTwistId | null;
   extraMines: number;
   isDisarmed: boolean;
 };
@@ -66,10 +75,11 @@ export type BombWordCountInput = {
 export const bombWordCount = ({
   round,
   gameMode,
+  finalTwist,
   extraMines,
   isDisarmed,
 }: BombWordCountInput): number =>
-  minesForRound(round, gameMode) + extraMines - (isDisarmed ? 1 : 0);
+  minesForRound(round, gameMode, finalTwist) + extraMines - (isDisarmed ? 1 : 0);
 
 /** §5: что открывается в этом раунде; null — ничего нового (раунд 1). */
 export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
@@ -148,6 +158,7 @@ export const createGame = ({
       currentTurn: null,
       rounds: [],
       finalFirstTeam: null,
+      finalTwist: null,
       blitzRounds: [],
       result: null,
       pausedAt: null,
@@ -429,15 +440,60 @@ export const finishGame = (game: Game, result: GameResult): Game => ({
  * несколько партий категории опустеют (см. returnPrankOfferToDecks).
  */
 export const applyGameToSession = (session: Session, game: Game): Session => {
-  const withFirst = returnPrankOfferToDecks(game.teamStates.FIRST.prankOffer, session.prankDecks);
-  const prankDecks = returnPrankOfferToDecks(game.teamStates.SECOND.prankOffer, withFirst);
+  const decks = returnGameCards(session, game);
   // Ничья и недоигранная партия счёт вечера не двигают (§11).
   const winner = game.result === 'FIRST' || game.result === 'SECOND' ? game.result : null;
 
   return {
     ...session,
-    prankDecks,
+    ...decks,
     game,
     wins: winner === null ? session.wins : { ...session.wins, [winner]: session.wins[winner] + 1 },
   };
+};
+
+/**
+ * §9, §10 п.6: карты партии возвращаются в колоды вечера — витрины обеих команд
+ * и подвох финала. Без этого за несколько партий колоды опустели бы (INV-11).
+ */
+const returnGameCards = (
+  session: Session,
+  game: Game,
+): Pick<Session, 'prankDecks' | 'finalTwistDeck'> => {
+  const withFirst = returnPrankOfferToDecks(game.teamStates.FIRST.prankOffer, session.prankDecks);
+
+  return {
+    prankDecks: returnPrankOfferToDecks(game.teamStates.SECOND.prankOffer, withFirst),
+    finalTwistDeck:
+      game.finalTwist === null
+        ? session.finalTwistDeck
+        : discardFinalTwist(session.finalTwistDeck, game.finalTwist),
+  };
+};
+
+/**
+ * «Завершить партию» (правила 1.23): брошенная партия тоже отдаёт карты, иначе
+ * вытянутый подвох и витрины пропали бы из вечера до его конца (INV-11).
+ * Законченная свои карты уже вернула (`applyGameToSession`) — второй возврат
+ * положил бы их в отбой дважды.
+ */
+export const abandonGame = (session: Session): Session => {
+  const { game } = session;
+
+  if (game === null) return session;
+  if (game.stage === 'FINISHED') return { ...session, game: null };
+
+  return { ...session, ...returnGameCards(session, game), game: null };
+};
+
+/**
+ * §10 п.6, FINAL-08: вход в финал — стадия FINAL и подвох из колоды вечера.
+ * Один на партию: повторный вход (перезапуск на выборе порядка) карту не тянет.
+ */
+export const openFinal = (session: Session, game: Game, random: () => number): Session => {
+  if (game.finalTwist !== null) return { ...session, game: { ...game, stage: 'FINAL' } };
+
+  const { twist, deck } = drawFinalTwist(session.finalTwistDeck, random);
+
+  return { ...session, finalTwistDeck: deck, game: { ...game, stage: 'FINAL', finalTwist: twist } };
 };

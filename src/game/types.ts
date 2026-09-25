@@ -133,6 +133,20 @@ export type PrankDeck = {
 
 export type PrankDecks = { [Tier in PrankTier]: PrankDeck };
 
+// ─── Подвох финала (§10 п.6, правила 1.28) ───────────────────────────────
+
+/** Жёсткое общее усложнение 5-го раунда; набор будет пополняться (план 7.0.4). */
+export type FinalTwistId = 'MORE_MINES' | 'BLIND_TEMPO';
+
+/**
+ * §10 п.6: колода подвохов — как у пакостей: вытянутая карта уходит в отбой и
+ * не показывается, пока колода не кончится. Живёт вечер (`Session`).
+ */
+export type FinalTwistDeck = {
+  draw: readonly FinalTwistId[];
+  discard: readonly FinalTwistId[];
+};
+
 // ─── Наборы слов ─────────────────────────────────────────────────────────
 
 /** Язык набора; совпадает с локалями интерфейса, но это данные игры (§14). */
@@ -322,6 +336,11 @@ export type Game = {
   rounds: readonly Round[];
   /** §10 п.1: кто объясняет первым в финале — выбирает отстающая команда. */
   finalFirstTeam: TeamId | null;
+  /**
+   * §10 п.6: подвох финала — один на партию, тянется при входе в финал и
+   * действует на оба финальных хода; null — до финала (INV-11).
+   */
+  finalTwist: FinalTwistId | null;
   /** §11: не больше двух серий. */
   blitzRounds: readonly BlitzRound[];
   result: GameResult | null;
@@ -349,6 +368,8 @@ export type Session = {
   wins: ByTeam<number>;
   /** §9: колоды пакостей живут в рамках вечера. */
   prankDecks: PrankDecks;
+  /** §10 п.6: колода подвохов финала — тоже вечерняя. */
+  finalTwistDeck: FinalTwistDeck;
   /** Текущая или последняя партия — источник «Продолжить» (§14). */
   game: Game | null;
 };

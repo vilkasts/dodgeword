@@ -1,7 +1,8 @@
 import { loadJson, removeJson, saveJson } from './json-store';
 import { StorageKeys } from './keys';
 
-import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
+import { FINAL_TWISTS } from '@/game';
+import type { FinalTwistId, Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
 
 /**
  * Снимок вечера (§14): имена, счёт побед, колоды пакостей и текущая партия —
@@ -18,7 +19,7 @@ import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
  * 1.23): отметки сдвинутся при возобновлении, и ночь не съест таймер.
  */
 
-const SESSION_VERSION = 12;
+const SESSION_VERSION = 13;
 
 /** Единственный слот витрины, который бывает пустым: «троек» нет в EASY (§9). */
 const OPTIONAL_OFFER_TIER = 3;
@@ -104,6 +105,21 @@ const isPrankDecks = (value: unknown): boolean => {
   });
 };
 
+/** §10 п.6: подвох — только из набора; чужое значение значит повреждённый снимок. */
+const isFinalTwist = (value: unknown): boolean => FINAL_TWISTS.includes(value as FinalTwistId);
+
+const isFinalTwistDeck = (value: unknown): boolean => {
+  const deck = asFields(value);
+
+  return (
+    deck !== null &&
+    Array.isArray(deck.draw) &&
+    deck.draw.every(isFinalTwist) &&
+    Array.isArray(deck.discard) &&
+    deck.discard.every(isFinalTwist)
+  );
+};
+
 const isGame = (value: unknown): boolean => {
   const game = asFields(value);
 
@@ -121,6 +137,7 @@ const isGame = (value: unknown): boolean => {
     Array.isArray(game.rounds) &&
     Array.isArray(game.blitzRounds) &&
     (game.pausedAt === null || typeof game.pausedAt === 'number') &&
+    (game.finalTwist === null || isFinalTwist(game.finalTwist)) &&
     (game.currentTurn === null || (turn !== null && typeof turn.state === 'string'))
   );
 };
@@ -138,6 +155,7 @@ const isSession = (value: unknown): value is Session => {
       WORD_DIFFICULTIES.includes(session.difficulty as WordDifficulty)) &&
     isByTeam(session.wins, (wins) => typeof wins === 'number') &&
     isPrankDecks(session.prankDecks) &&
+    isFinalTwistDeck(session.finalTwistDeck) &&
     (session.game === null || isGame(session.game))
   );
 };

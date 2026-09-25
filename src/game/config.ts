@@ -79,6 +79,7 @@ export type GameConfigShape = {
   easyBombPenaltyPoints: number;
   finalWordMultiplier: number;
   finalBombMultiplier: number;
+  finalTwistMines: number;
   blitzDurationSec: number;
   blitzWordsMax: number;
   blitzWordPoints: number;
@@ -135,6 +136,11 @@ export const GameConfig: GameConfigShape = {
    * ⚠ проверить.
    */
   finalBombMultiplier: 2,
+  /**
+   * §10 п.6: подвох «Мин +2» — полей сверх нормы финала обеим командам. Это не
+   * покупка и в maxExtraMines не входит.
+   */
+  finalTwistMines: 2,
   /** §11: блиц. */
   blitzDurationSec: TURN_DURATION_SEC,
   blitzWordsMax: 10,

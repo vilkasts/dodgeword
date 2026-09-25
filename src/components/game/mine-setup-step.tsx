@@ -13,7 +13,7 @@ import {
   teamDisplayName,
   validateBombWord,
 } from '@/game';
-import type { ActivePrank, GameMode, Player, Team } from '@/game';
+import type { ActivePrank, FinalTwistId, GameMode, Player, Team } from '@/game';
 import { useMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
@@ -39,6 +39,8 @@ type MineSetupStepProps = {
   round: number;
   targetWord: string;
   extraMines: number;
+  /** §10 п.6: подвох партии — «Мин +2» добавляет поля к норме финала. */
+  finalTwist: FinalTwistId | null;
   activePrank: ActivePrank | null;
   isRevealed: boolean;
   /** §6: момент истечения таймера мин; null — таймера нет (EASY или шторка закрыта). */
@@ -74,6 +76,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
   round,
   targetWord,
   extraMines,
+  finalTwist,
   activePrank,
   isRevealed,
   deadlineAt,
@@ -110,7 +113,13 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
   });
 
   // §12: норма раунда плюс докупленное; разминирование — забота объясняющего.
-  const fieldCount = bombWordCount({ round, gameMode, extraMines, isDisarmed: false });
+  const fieldCount = bombWordCount({
+    round,
+    gameMode,
+    finalTwist,
+    extraMines,
+    isDisarmed: false,
+  });
   const mineTimerSec = GameConfig.modes[gameMode].mineSetupDurationSec;
   /**
    * Поля с постоянными ключами: их переставляют пальцем (правила 1.22), и всё,

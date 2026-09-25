@@ -47,12 +47,14 @@
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
+import { isTempoLockedByTwist } from './final';
 import { buyDisarm } from './shop';
 import { bombHitPoints, scoreBombHit, scoreTurnEnd } from './scoring';
 import type { TurnScore } from './scoring';
 import type { PurchaseError, SimplePurchase } from './shop';
 import type {
   ActivePrank,
+  FinalTwistId,
   FinishedTurn,
   GameMode,
   ResultCorrection,
@@ -240,13 +242,17 @@ export const canChooseTempo = (round: number, gameMode: GameMode): boolean =>
 /**
  * §6: выбор темпа объясняющим. В раунде 1 выбора нет, поэтому попытка
  * его сделать ход не меняет — правило держится здесь, а не в экране.
+ * Так же под «Темпом вслепую» (§10 п.6, FINAL-08): после раскрытия слова темп
+ * заперт, и выбранный до него — выбранный или обычный — остаётся.
  */
 export const selectTempo = (
   turn: TurnInState<'EXPLAINER_SETUP'>,
   tempo: Tempo,
   gameMode: GameMode,
+  finalTwist: FinalTwistId | null,
 ): TurnInState<'EXPLAINER_SETUP'> => {
   if (!canChooseTempo(turn.round, gameMode)) return turn;
+  if (isTempoLockedByTwist(turn.round, finalTwist, turn.revealedAt)) return turn;
 
   return { ...turn, tempo };
 };

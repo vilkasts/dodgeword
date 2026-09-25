@@ -263,6 +263,7 @@ const GameScreen = () => {
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           extraMines={turn.extraMines}
+          finalTwist={game.finalTwist}
           gameMode={session.gameMode}
           isRevealed={turn.revealedAt !== null}
           round={turn.round}

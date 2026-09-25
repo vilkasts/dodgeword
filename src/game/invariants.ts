@@ -15,12 +15,12 @@
  */
 
 import { GameConfig } from './config';
-import { isPrankBuiltIntoRound } from './final';
+import { FINAL_TWISTS, isPrankBuiltIntoRound } from './final';
 import { minesForRound } from './game-flow';
 import { normalizeWord } from './mines';
 import { isPrankInMode, prankTiersForMode } from './shop';
 import { activeBombWords, answersLimit } from './turn-machine';
-import type { GameMode, Game, Turn } from './types';
+import type { FinalTwistId, GameMode, Game, Session, Turn } from './types';
 
 export type InvariantCode =
   | 'NEGATIVE_BALANCE'
@@ -38,7 +38,10 @@ export type InvariantCode =
   | 'PRANK_NOT_IN_MODE'
   | 'PRANK_BUILT_INTO_ROUND'
   | 'TOO_MANY_TURNS_IN_ROUND'
-  | 'TEAM_PLAYED_TWICE';
+  | 'TEAM_PLAYED_TWICE'
+  | 'FINAL_TWIST_OUT_OF_FINAL'
+  | 'FINAL_TWIST_MISSING'
+  | 'FINAL_TWISTS_UNACCOUNTED';
 
 export type InvariantViolation = {
   code: InvariantCode;
@@ -48,7 +51,11 @@ export type InvariantViolation = {
 const violation = (code: InvariantCode, message: string): InvariantViolation => ({ code, message });
 
 /** §12: проверки одного хода. */
-export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantViolation[] => {
+export const checkTurn = (
+  turn: Turn,
+  gameMode: GameMode,
+  finalTwist: FinalTwistId | null,
+): readonly InvariantViolation[] => {
   const violations: InvariantViolation[] = [];
   // §5: раскрытие по раундам — свойство режима (правила 1.25).
   const unlocks = GameConfig.modes[gameMode].unlocksAtRound;
@@ -105,7 +112,8 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
 
   // INV-03: вписано не больше нормы раунда и докупленных; снятая мина остаётся
   // в списке (правила 1.18), поэтому живых на одну меньше — но не вписанных.
-  const maxBombWords = minesForRound(turn.round, gameMode) + turn.extraMines;
+  // «Мин +2» (§10 п.6) — часть нормы финала, её тоже не превысить.
+  const maxBombWords = minesForRound(turn.round, gameMode, finalTwist) + turn.extraMines;
 
   if (turn.bombWords.length > maxBombWords) {
     violations.push(
@@ -279,8 +287,45 @@ export const checkGame = (game: Game): readonly InvariantViolation[] => {
     }
   }
 
+  // INV-11: до финала подвоха нет, в финале — ровно один (§10 п.6).
+  // Раунд «меньше пятого», а не «не пятый»: после финального хода номер уже 6,
+  // а подвох законно остаётся у партии до экрана итога.
+  if (game.round < GameConfig.roundsTotal && game.finalTwist !== null) {
+    violations.push(
+      violation('FINAL_TWIST_OUT_OF_FINAL', `Подвох ${game.finalTwist} в раунде ${game.round}`),
+    );
+  }
+
+  if (game.stage === 'FINAL' && game.finalTwist === null) {
+    violations.push(violation('FINAL_TWIST_MISSING', 'Финал начат без подвоха'));
+  }
+
   if (game.currentTurn !== null) {
-    violations.push(...checkTurn(game.currentTurn, game.gameMode));
+    violations.push(...checkTurn(game.currentTurn, game.gameMode, game.finalTwist));
+  }
+
+  return violations;
+};
+
+/**
+ * INV-11: все карты подвохов вечера учтены — каждая ровно в одном месте:
+ * колода, отбой или идущая партия. У законченной партии подвох уже вернулся в
+ * отбой (`applyGameToSession`), хотя партия его ещё помнит для экрана итога,
+ * поэтому считается подвох только незаконченной.
+ */
+export const checkSession = (session: Session): readonly InvariantViolation[] => {
+  const { game, finalTwistDeck } = session;
+  const inGame = game !== null && game.stage !== 'FINISHED' && game.finalTwist !== null;
+  const held = [...finalTwistDeck.draw, ...finalTwistDeck.discard];
+  const all = inGame && game.finalTwist !== null ? [...held, game.finalTwist] : held;
+  const isExact =
+    all.length === FINAL_TWISTS.length && FINAL_TWISTS.every((twist) => all.includes(twist));
+  const violations: InvariantViolation[] = game === null ? [] : [...checkGame(game)];
+
+  if (!isExact) {
+    violations.push(
+      violation('FINAL_TWISTS_UNACCOUNTED', `Подвохи вечера: ${all.join(', ') || 'нет ни одного'}`),
+    );
   }
 
   return violations;
