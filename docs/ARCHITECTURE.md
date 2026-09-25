@@ -162,6 +162,8 @@ dodgeword/
     │   │                     #   магазин: shop-flip-card (одна карта на пакости и «Ещё мину»),
     │   │                     #   shop-wallet; prank-icon-shapes.ts — ГЕНЕРИРУЕТСЯ из борда PrankIcons
     │   │                     #   пауза (правила 1.23): pause-step/pause-screen, окно выхода quit-game-dialog
+    │   │                     #   вход в финал (правила 1.30): final-entry-step/final-entry-screen — счёт,
+    │   │                     #   правила раунда, подвох и выбор порядка на одном экране
     │   │                     #   итоги: turn-result-screen + score-row (одна строка счёта на экран и превью),
     │   │                     #   исправление итога (правила 1.24): result-correction-layer (выбор, превью) →
     │   │                     #   result-correction-dialog (тупое окно) + correction-option, correction-mine

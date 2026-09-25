@@ -22,7 +22,6 @@ import {
   createTurn,
   disarmBombWord,
   explainerFor,
-  finalChooser,
   finishGame,
   finishIfExpired,
   allowedDifficulties,
@@ -257,9 +256,6 @@ export type GameStore = {
   /** SETUP-01: создать вечер и партию с первым ходом. */
   startGame: () => Promise<StartGameResult>;
 
-  /** §10 п.1: кто выбирает порядок финала; null — выбор не нужен. */
-  finalChooserTeam: TeamId | null;
-
   /**
    * Правила 1.23: поставить партию на паузу — часы стоят. Повторная пауза
    * ничего не меняет, поэтому звать можно из любого места, где партию бросают.
@@ -395,8 +391,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     }
 
     if (stage.kind === 'FINAL_CHOICE') {
-      set({ finalChooserTeam: finalChooser(game, random) });
-      // §10 п.6: вход в финал тянет подвох из колоды вечера (FINAL-08).
+      // §10 п.1 и п.6: вход в финал — кто выбирает порядок и подвох (FINAL-01/08).
       commit(openFinal(session, game, random));
 
       return 'FINAL_CHOICE';
@@ -437,7 +432,6 @@ export const useGameStore = create<GameStore>((set, get) => {
     usedWordCounts: {},
     packLanguage: FALLBACK_PACK_LANGUAGE,
     setup: null,
-    finalChooserTeam: null,
 
     restore: async () => {
       const [restored, settings] = await Promise.all([loadSession(), loadSettings()]);

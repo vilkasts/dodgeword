@@ -19,7 +19,7 @@ import type { FinalTwistId, Game, GameMode, Session, TeamId, WordDifficulty } fr
  * 1.23): отметки сдвинутся при возобновлении, и ночь не съест таймер.
  */
 
-const SESSION_VERSION = 14;
+const SESSION_VERSION = 15;
 
 /** Единственный слот витрины, который бывает пустым: «троек» нет в EASY (§9). */
 const OPTIONAL_OFFER_TIER = 3;
@@ -138,6 +138,7 @@ const isGame = (value: unknown): boolean => {
     Array.isArray(game.blitzRounds) &&
     (game.pausedAt === null || typeof game.pausedAt === 'number') &&
     (game.finalTwist === null || isFinalTwist(game.finalTwist)) &&
+    (game.finalChooser === null || TEAM_IDS.includes(game.finalChooser as TeamId)) &&
     // Правила 1.28: ничья — FRIENDSHIP_WIN; прежний 'DRAW' — чужой снимок.
     (game.result === null ||
       game.result === 'FRIENDSHIP_WIN' ||

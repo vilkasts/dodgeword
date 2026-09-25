@@ -104,10 +104,6 @@
       "DISARM": {
         "title": "Disarming",
         "note": "The explainer picks which mine to remove — by its number, without seeing the word. The price is on the button."
-      },
-      "FINAL": {
-        "title": "The final",
-        "note": "The last and meanest round: no gestures, words and mines are worth double. The trailing team decides who explains first."
       }
     },
     "hardcoreIntro": {
@@ -388,7 +384,35 @@
       "close": "Leave as is"
     }
   },
-  "final": {},
+  "final": {
+    "title": "The Final",
+    "rules": {
+      "price": "Words and mines pay double: Lightning is worth {{lightning}}, a blast gives the miners {{bomb}}.",
+      "noHands": "No gestures: hands behind your back, words only. That is why “Hands behind your back” is not for sale.",
+      "mines": "{{count}} mines, the whole shop and disarming: go all in."
+    },
+    "twistLabel": "FINAL TWIST",
+    "twists": {
+      "MORE_MINES": {
+        "name": "Mines +{{count}}",
+        "description_one": "Both teams get {{count}} more mine field than usual. It is not a purchase: you can still buy extra on top.",
+        "description_few": "Both teams get {{count}} more mine fields than usual. It is not a purchase: you can still buy extra on top.",
+        "description_many": "Both teams get {{count}} more mine fields than usual. It is not a purchase: you can still buy extra on top.",
+        "description_other": "Both teams get {{count}} more mine fields than usual. It is not a purchase: you can still buy extra on top."
+      },
+      "BLIND_TEMPO": {
+        "name": "Blind tempo",
+        "description": "Pick the tempo before you see the word: the first look at the word locks it. No pick means “{{walk}}”."
+      }
+    },
+    "chooser": {
+      "BEHIND": "«{{team}}» are behind, so they decide who explains first.",
+      "FEWER_BOMB_HITS": "The score is tied, but «{{team}}» blew up less often, so they decide who explains first.",
+      "COIN": "Tied on everything: the coin gave the choice to team «{{team}}». Who explains first?"
+    },
+    "pickSelf": "We go first!",
+    "pickOther": "Let «{{team}}» go first"
+  },
   "blitz": {},
   "settings": {
     "label": "THE APP",

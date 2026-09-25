@@ -6,6 +6,7 @@ import { AppState, BackHandler, Text, View } from 'react-native';
 import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
 import { JudgeStep } from '@/components/game/judge-step';
+import { FinalEntryStep } from '@/components/game/final-entry-step';
 import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
 import { PauseStep } from '@/components/game/pause-step';
 import { QuitGameDialog } from '@/components/game/quit-game-dialog';
@@ -35,6 +36,7 @@ import { silenceMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useWordPacks } from '@/hooks/use-word-packs';
 import { useGameStore } from '@/store/game-store';
+import type { NextStep } from '@/store/game-store';
 
 /**
  * Хаб хода: единственный маршрут этапа 6. Экраны §15 — это состояния одного
@@ -70,6 +72,7 @@ const GameScreen = () => {
   const hitBomb = useGameStore((state) => state.hitBomb);
   const timedOut = useGameStore((state) => state.timedOut);
   const nextTurn = useGameStore((state) => state.nextTurn);
+  const chooseFinalOrder = useGameStore((state) => state.chooseFinalOrder);
   const correctResult = useGameStore((state) => state.correctResult);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
@@ -80,16 +83,20 @@ const GameScreen = () => {
   const isAddonUnlocked = useGameStore((state) => state.isAddonUnlocked);
   const wordPacks = useWordPacks();
 
-  // WORDS-04: слова кончились на переходе к следующему ходу. Store в этом
-  // случае ничего не записывает — ход стоит на итогах, и после сброса набора
-  // тот же переход просто повторяется, без двойного начисления.
-  const [isPackExhausted, setPackExhausted] = useState(false);
+  // WORDS-04: слова кончились на переходе к следующему ходу — с итогов или с
+  // выбора порядка финала. Store в этом случае ничего не записывает, поэтому
+  // хранится само прерванное действие: после сброса набора оно просто
+  // повторяется, без двойного начисления. null — окна нет.
+  const [retryAfterReset, setRetryAfterReset] = useState<(() => Promise<NextStep>) | null>(null);
 
-  const goNext = useCallback(async (): Promise<void> => {
-    const step = await nextTurn();
+  const runStep = useCallback(async (action: () => Promise<NextStep>): Promise<void> => {
+    const step = await action();
 
-    if (step === 'PACK_EXHAUSTED') setPackExhausted(true);
-  }, [nextTurn]);
+    // Функцию в состояние кладут обёрткой: иначе React вызвал бы её как «апдейтер».
+    if (step === 'PACK_EXHAUSTED') setRetryAfterReset(() => action);
+  }, []);
+
+  const goNext = useCallback(() => runStep(nextTurn), [runStep, nextTurn]);
 
   // Выход из партии — свойство маршрута, а не отдельного экрана хода: просят
   // о нём крестик, жест от края и аппаратная «назад», а окно одно на всех.
@@ -210,6 +217,22 @@ const GameScreen = () => {
       )}
     </>
   );
+
+  const packLayer =
+    retryAfterReset !== null && session !== null ? (
+      <PackExhaustedLayer
+        isAddonUnlocked={isAddonUnlocked}
+        packName={
+          wordPacks.find((pack) => pack.id === session.wordPackId)?.name ?? session.wordPackId
+        }
+        testID="game.pack-exhausted"
+        onClose={() => setRetryAfterReset(null)}
+        onReset={() => {
+          setRetryAfterReset(null);
+          void resetWordPack(session.wordPackId).then(() => runStep(retryAfterReset));
+        }}
+      />
+    ) : null;
 
   const introLayer =
     isIntroShown && game !== null && modeRule !== null && modeRule.answersPerTurn !== null ? (
@@ -397,20 +420,7 @@ const GameScreen = () => {
           onCorrect={correctResult}
           onNext={() => void goNext()}
         />
-        {isPackExhausted && (
-          <PackExhaustedLayer
-            isAddonUnlocked={isAddonUnlocked}
-            packName={
-              wordPacks.find((pack) => pack.id === session.wordPackId)?.name ?? session.wordPackId
-            }
-            testID="game.pack-exhausted"
-            onClose={() => setPackExhausted(false)}
-            onReset={() => {
-              setPackExhausted(false);
-              void resetWordPack(session.wordPackId).then(goNext);
-            }}
-          />
-        )}
+        {packLayer}
         {bannerLayer}
         {quitLayer}
       </>
@@ -452,7 +462,34 @@ const GameScreen = () => {
     );
   }
 
-  // Финал, блиц и конец партии — пункты 7.1–7.3 плана. Заглушка держит
+  // §10 п.1, правила 1.30: вход в финал — счёт, правила раунда, подвох и выбор
+  // порядка на одном экране; первый ход финала начинается сразу, без баннера.
+  if (
+    session !== null &&
+    game !== null &&
+    turn === null &&
+    game.stage === 'FINAL' &&
+    game.finalFirstTeam === null &&
+    game.finalChooser !== null &&
+    game.finalTwist !== null
+  ) {
+    return (
+      <>
+        <FinalEntryStep
+          chooser={game.finalChooser}
+          game={game}
+          session={session}
+          twist={game.finalTwist}
+          onPick={(team) => void runStep(() => chooseFinalOrder(team))}
+          onQuit={askQuit}
+        />
+        {packLayer}
+        {quitLayer}
+      </>
+    );
+  }
+
+  // Блиц и конец партии — пункты 7.2–7.3 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>

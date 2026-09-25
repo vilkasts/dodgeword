@@ -7,7 +7,7 @@
  * а не готовый Turn.
  *
  * Проверено одноразовым скриптом (ROUND-01): раскрытие правил по раундам —
- * р1 → null, р2 → TEMPO, р3 → SHOP, р4 → DISARM, р5 → FINAL; первым ходом
+ * р1 → null, р2 → TEMPO, р3 → SHOP, р4 → DISARM, р5 → ничего (правила 1.30); первым ходом
  * раунда считается момент, пока в rounds[N].turns пусто (в том числе когда
  * записи о раунде ещё нет).
  *
@@ -101,7 +101,7 @@ export const bombWordCount = ({
   minesForRound(round, gameMode, finalTwist) + extraMines - (isDisarmed ? 1 : 0);
 
 /** §5: что открывается в этом раунде; null — ничего нового (раунд 1). */
-export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
+export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM';
 
 /**
  * §5, ROUND-01/05: что нового в этом раунде — для подсказки «Новое в этом
@@ -109,9 +109,10 @@ export type RoundUnlock = 'TEMPO' | 'SHOP' | 'DISARM' | 'FINAL';
  * один слой. Пустой — баннера нет (в HARDCORE — до финала, правила 1.26).
  */
 export const roundUnlocks = (round: number, gameMode: GameMode): readonly RoundUnlock[] => {
-  if (round === GameConfig.roundsTotal) return ['FINAL'];
+  // Правила 1.30: финал открывается не баннером, а экраном входа (§10 п.1).
+  if (round === GameConfig.roundsTotal) return [];
   // Правила 1.26: HARDCORE рассказывает о себе одним окном перед первым
-  // ходом, баннеры раундов у него — только финал.
+  // ходом, баннеров раундов у него нет.
   if (GameConfig.modes[gameMode].hasModeIntro) return [];
 
   const { tempo, shop, disarm } = GameConfig.modes[gameMode].unlocksAtRound;
@@ -176,6 +177,7 @@ export const createGame = ({
       },
       currentTurn: null,
       rounds: [],
+      finalChooser: null,
       finalFirstTeam: null,
       finalTwist: null,
       blitzRounds: [],
@@ -555,13 +557,31 @@ export const abandonGame = (session: Session): Session => {
 };
 
 /**
- * §10 п.6, FINAL-08: вход в финал — стадия FINAL и подвох из колоды вечера.
- * Один на партию: повторный вход (перезапуск на выборе порядка) карту не тянет.
+ * §10 п.1 и п.6, FINAL-01/08: вход в финал — стадия FINAL, кто выбирает порядок
+ * и подвох из колоды вечера. Всё тянется один раз: повторный вход (перезапуск
+ * на экране выбора) ни карту, ни монетку не бросает заново.
  */
 export const openFinal = (session: Session, game: Game, random: () => number): Session => {
   if (game.finalTwist !== null) return { ...session, game: { ...game, stage: 'FINAL' } };
 
   const { twist, deck } = drawFinalTwist(session.finalTwistDeck, random);
 
-  return { ...session, finalTwistDeck: deck, game: { ...game, stage: 'FINAL', finalTwist: twist } };
+  return {
+    ...session,
+    finalTwistDeck: deck,
+    game: { ...game, stage: 'FINAL', finalTwist: twist, finalChooser: finalChooser(game, random) },
+  };
+};
+
+/** Почему порядок финала выбирает эта команда — экран говорит это вслух (§10 п.1). */
+export type FinalChooserReason = 'BEHIND' | 'FEWER_BOMB_HITS' | 'COIN';
+
+/** §10 п.1, FINAL-01/02: та же лестница, что у `finalChooser`, но ответ — причина. */
+export const finalChooserReason = (game: Game): FinalChooserReason => {
+  const { FIRST: first, SECOND: second } = game.teamStates;
+
+  if (first.balance !== second.balance) return 'BEHIND';
+  if (first.bombHitsSuffered !== second.bombHitsSuffered) return 'FEWER_BOMB_HITS';
+
+  return 'COIN';
 };

@@ -337,6 +337,12 @@ export type Game = {
   teamStates: ByTeam<TeamGameState>;
   currentTurn: Turn | null;
   rounds: readonly Round[];
+  /**
+   * §10 п.1: кто выбирает порядок финала — отстающие, при равенстве меньше
+   * подрывов, иначе монетка. Хранится в партии, а не в памяти экрана: после
+   * перезапуска на выборе монетка не должна бросаться заново.
+   */
+  finalChooser: TeamId | null;
   /** §10 п.1: кто объясняет первым в финале — выбирает отстающая команда. */
   finalFirstTeam: TeamId | null;
   /**
