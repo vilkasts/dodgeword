@@ -78,6 +78,7 @@ const GameScreen = () => {
   const startBlitzTurn = useGameStore((state) => state.startBlitzTurn);
   const resolveBlitzWord = useGameStore((state) => state.resolveBlitzWord);
   const finishBlitzTurn = useGameStore((state) => state.finishBlitzTurn);
+  const skipBlitz = useGameStore((state) => state.skipBlitz);
   const startNextGame = useGameStore((state) => state.startNextGame);
   const correctResult = useGameStore((state) => state.correctResult);
   const setBombWords = useGameStore((state) => state.setBombWords);
@@ -498,7 +499,7 @@ const GameScreen = () => {
     );
   }
 
-  // §11, правила 1.28: блиц — «Это был не финал!», потом слова по одному.
+  // §11, правила 1.34: блиц — «Ещё не всё потеряно!» (или отказ), потом слова по одному.
   if (
     session !== null &&
     game !== null &&
@@ -514,6 +515,7 @@ const GameScreen = () => {
           onNext={() => void runStep(finishBlitzTurn)}
           onQuit={askQuit}
           onResolve={(isGuessed) => void runStep(() => resolveBlitzWord(isGuessed))}
+          onSkipBlitz={() => void runStep(skipBlitz)}
           onStart={() => void runStep(startBlitzTurn)}
         />
         {packLayer}

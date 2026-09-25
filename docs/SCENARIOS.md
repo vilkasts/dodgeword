@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.33) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.34) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -735,17 +735,17 @@
 
 ---
 
-## 11. BLITZ — близкий счёт (§11, правила 1.28)
+## 11. BLITZ — близкий счёт (§11, правила 1.28, 1.34)
 
 ### BLITZ-01. Вход в блиц
 
 - **Дано:** после финала 12:12.
-- **Ожидается:** экран с заголовком «Это был не финал!» (`blitz.title`) и подзаголовком про настоящий финал по правилам блица и ничью на кону (`blitz.subtitle`); объясняет следующий игрок по очереди каждой команды; первая команда — случайно; телефон — у объясняющего.
+- **Ожидается:** ярлык «ПОСЛЕДНИЙ ШАНС», заголовок «Ещё не всё потеряно!» (`blitz.title`), подзаголовок про ничью (`blitz.subtitle`); счёт — карточка как на входе в финал (`blitz.score`); большая надпись «Блиц?» (`blitz.headline`) и правила блица строками (`blitz.rules`): 60 с, до 10 простых слов, +1 за слово, без мин; строка «Ход команды «…» · объясняет …» (`blitz.explains`); кнопки «закончить по счёту» (`blitz.btn-skip-blitz`) и старта (`blitz.btn-start`). Объясняет следующий игрок по очереди каждой команды; первая команда — случайно; телефон — у объясняющего.
 
 ### BLITZ-07. Блиц при разрыве до 5
 
 - **Дано:** после финала Совы 15, Киты 20 (разрыв 5 = `blitzMaxGap`).
-- **Ожидается:** тот же заголовок «Это был не финал!», в подзаголовке — «Разрыв всего 5»; первыми объясняют Киты (лидеры), потом Совы. Блиц Киты 1, Совы 7 → итог Совы **22**, Киты **21** — победа Сов; далее как FINAL-07.
+- **Ожидается:** тот же экран, в подзаголовке — «Команда «Грозные Киты» впереди… Команда «Хитрые Совы» ещё может отыграться»; первыми объясняют Киты (лидеры), потом Совы. Блиц Киты 1, Совы 7 → итог Совы **22**, Киты **21** — победа Сов; далее как FINAL-07.
 
 ### BLITZ-08. Разрыв больше 5 — блица нет
 
@@ -774,6 +774,14 @@
 
 - **Дано:** после финала Совы 15, Киты 17; блиц Киты 3, Совы 5 → 20 : 20.
 - **Ожидается:** вторая серия блица: разрыв 0, первая команда — случайно, объясняют следующие по очереди. Снова поровну → «**Победила дружба**» (`game-end.headline` — «Победила дружба!»): каждой команде +1 в счёт вечера (было 2 : 1 → стало 3 : 2); больше двух серий не бывает.
+
+### BLITZ-09. Закончить по счёту (правила 1.34)
+
+- **Дано:** после финала Совы 15, Киты 17 — экран перед первой серией.
+- **Шаги:** «закончить по счёту» (`blitz.btn-skip-blitz`) → подтверждение.
+- **Ожидается:** блица нет, партия кончена по счёту 15 : 17 — экран победы Китов (FINAL-07), им +1 в счёт вечера. Крестик в окне подтверждения — остаёмся на экране блица, ничего не меняется.
+- **И при ничьей:** 12 : 12 (или вторая серия после 20 : 20) → «Победила дружба», обеим +1 в счёт вечера (BLITZ-06).
+- **И посреди серии:** Киты уже сыграли свой блиц-ход, на экране — ход Сов: кнопки «закончить по счёту» нет.
 
 ---
 
@@ -1000,7 +1008,7 @@
 | Судья            | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.prank`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.timeout-dialog`, `judge.btn-wrong-answer`, `judge.answers-left`, `judge.final-chip` |
 | Итог хода        | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-mining`, `result.btn-next`, `result.btn-correct`, `result.corrected-tag`, `result.correct-dialog`, `result.correct-outcome-guessed`, `result.correct-outcome-timeout`, `result.correct-outcome-bomb-hit`, `result.correct-outcome-answers-out`, `result.correct-mine-<n>`, `result.correct-preview`, `result.correct-apply`, `game.pack-exhausted`, `game.pack-exhausted-reset`, `game.pack-exhausted-unlock` |
 | Финал            | `final`, `final.animal-first`, `final.animal-second`, `final.score`, `final.twist`, `final.btn-start`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Блиц             | `blitz`, `blitz.title`, `blitz.subtitle`, `blitz.score`, `blitz.explains`, `blitz.btn-start`, `blitz.btn-quit`, `blitz-turn`, `blitz.turn-title`, `blitz.timer`, `blitz.counter`, `blitz.word-card`, `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.over`, `blitz.btn-next` |
+| Блиц             | `blitz`, `blitz.title`, `blitz.subtitle`, `blitz.score`, `blitz.headline`, `blitz.rules`, `blitz.explains`, `blitz.btn-skip-blitz`, `blitz.btn-start`, `blitz.btn-quit`, `blitz-turn`, `blitz.turn-title`, `blitz.timer`, `blitz.counter`, `blitz.word-card`, `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.over`, `blitz.btn-next` |
 | Конец партии     | `game-end`, `game-end.headline`, `game-end.score`, `game-end.evening-score`, `game-end.titles` (строки `game-end.titles-sapper`, `-walking-mine`, `-sprinter` — только присуждённые), `game-end.btn-next-game`, `game-end.btn-home` |
 | Настройки        | `settings.title`, `settings.btn-back`, `settings.btn-about`, `settings.language`, `settings.language-value`, `settings.language-ru`, `settings.language-en`, `settings.packs-card`, `settings.pack-<id>`, `settings.btn-reset-pack-<id>`, `settings.reset-pack-dialog`, `settings.addon-offer`, `settings.btn-how-to-play`                                                                                                                                                                                                              |
 | О приложении     | `about.title`, `about.btn-back`, `about.authors-card`, `about.music-card`, `about.fonts-card`, `about.credit-<id>`                                                                                                                                                                                                                                                                                                                                                                                                                      |

@@ -10,6 +10,8 @@ import {
   advanceTurn,
   abandonGame,
   applyGameToSession,
+  canSkipBlitz,
+  skipBlitz,
   applyTurnResult,
   assertNoViolations,
   checkoutShopCart,
@@ -342,6 +344,8 @@ export type GameStore = {
    * итог партии. Кончился ли ход, решает экран (`isBlitzTurnOver`).
    */
   finishBlitzTurn: () => Promise<NextStep>;
+  /** Правила 1.34, BLITZ-09: закончить партию по счёту до первого хода серии. */
+  skipBlitz: () => Promise<NextStep>;
 };
 
 export const useGameStore = create<GameStore>((set, get) => {
@@ -995,6 +999,17 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
 
       return continueAfter(session, finished);
+    },
+
+    skipBlitz: async () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+
+      if (session === null || game === null || isBlitzBusy || !canSkipBlitz(game)) return 'SKIPPED';
+
+      commit(applyGameToSession(session, skipBlitz(game)));
+
+      return 'FINISHED';
     },
 
     startNextGame: async () => {

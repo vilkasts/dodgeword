@@ -439,7 +439,8 @@ const openBlitzRound = (game: Game): BlitzRound | null => {
 };
 
 /** §11: что на кону у серии блица — экран говорит это в подзаголовке. */
-export type BlitzStake = { kind: 'TIE' } | { kind: 'GAP'; gap: number } | { kind: 'SECOND_SERIES' };
+export type BlitzStake =
+  { kind: 'TIE' } | { kind: 'GAP'; gap: number; leader: TeamId } | { kind: 'SECOND_SERIES' };
 
 /**
  * §11, BLITZ-01/06/07: разрыв **до** серии — очки уже сыгранных её ходов
@@ -453,11 +454,13 @@ export const blitzStake = (game: Game): BlitzStake => {
 
   for (const turn of openBlitzRound(game)?.turns ?? []) played[turn.team] += blitzScore(turn);
 
-  const gap = Math.abs(
-    game.teamStates.FIRST.balance - played.FIRST - (game.teamStates.SECOND.balance - played.SECOND),
-  );
+  // Правила 1.34: подзаголовок называет, кто впереди и кто может отыграться.
+  const diff =
+    game.teamStates.FIRST.balance - played.FIRST - (game.teamStates.SECOND.balance - played.SECOND);
 
-  return gap === 0 ? { kind: 'TIE' } : { kind: 'GAP', gap };
+  if (diff === 0) return { kind: 'TIE' };
+
+  return { kind: 'GAP', gap: Math.abs(diff), leader: diff > 0 ? 'FIRST' : 'SECOND' };
 };
 
 /**
@@ -536,6 +539,34 @@ export const resolveGame = (game: Game): GameResult | null => {
   // §11: больше двух серий не бывает — дальше «Победила дружба» (BLITZ-06).
   return series.length >= GameConfig.blitzMaxSeries ? 'FRIENDSHIP_WIN' : null;
 };
+
+/**
+ * §11, правила 1.34, BLITZ-09: блиц можно не играть — только до первого хода
+ * серии. После него одна команда уже набрала очки, а другая нет: обрыв на
+ * половине был бы нечестным.
+ *
+ * Проверено одноразовым скриптом (2026-09-25): 15 : 17 до серии → можно, итог
+ * SECOND, `isBlitzSkipped`; 12 : 12 → FRIENDSHIP_WIN; посреди серии и после
+ * «Начали» → нельзя; вторая серия после 20 : 20 → можно, дружба; сыгранный
+ * блиц и разрыв > 5 → не отказ; не стадия BLITZ → нельзя.
+ */
+export const canSkipBlitz = (game: Game): boolean =>
+  game.stage === 'BLITZ' &&
+  openBlitzRound(game) === null &&
+  (game.currentBlitzTurn === null || game.currentBlitzTurn.startedAt === null);
+
+/** Правила 1.34: отказ от блица — побеждает лидер, поровну — «Победила дружба». */
+export const skipBlitzResult = (game: Game): GameResult => leaderOf(game) ?? 'FRIENDSHIP_WIN';
+
+export const skipBlitz = (game: Game): Game =>
+  finishGame({ ...game, currentBlitzTurn: null, blitzLead: null }, skipBlitzResult(game));
+
+/**
+ * Партия кончена отказом от блица: по правилам §11 она бы ещё шла. Выводится,
+ * а не хранится — экран итога спрашивает, чем кончилось.
+ */
+export const isBlitzSkipped = (game: Game): boolean =>
+  game.stage === 'FINISHED' && resolveGame(game) === null;
 
 /** Что идёт после хода: следующий ход, выбор порядка финала, блиц или конец партии. */
 export type NextStage =

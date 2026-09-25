@@ -166,6 +166,9 @@ dodgeword/
     │   │                     #   пауза (правила 1.23): pause-step/pause-screen, окно выхода quit-game-dialog
     │   │                     #   вход в финал (правила 1.30): final-entry-step/final-entry-screen — счёт,
     │   │                     #   правила раунда и подвох на одном экране, «Поехали»
+    │   │                     #   блиц (правила 1.34): blitz-step → blitz-start-step/blitz-start-screen
+    │   │                     #   (что на кону, правила, отказ по счёту) и blitz-turn-screen;
+    │   │                     #   round-rules — строки правил раунда, общие у финала и блица
     │   │                     #   конец партии: game-end-step/game-end-screen, versus-score-card,
     │   │                     #   evening-titles-card (звания вечера; строки собирает use-evening-title-rows)
     │   │                     #   итоги: turn-result-screen + score-row (одна строка счёта на экран и превью),

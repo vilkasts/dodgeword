@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { FinalEntryScreen } from '@/components/game/final-entry-screen';
-import type { FinalRule } from '@/components/game/final-entry-screen';
+import type { RoundRule } from '@/components/game/round-rules';
 import { PrankIcon } from '@/components/game/prank-icon';
 import { MineIcon } from '@/components/ui/mine-icon';
 import { SVG_COLORS } from '@/components/ui/svg-colors';
@@ -44,7 +44,7 @@ export const FinalEntryStep: FC<FinalEntryStepProps> = ({
   const nameOf = (team: TeamId): string => teamDisplayName(teamNames, session.teams[team]);
 
   // Норма мин без подвоха: «Мин +2» сам называет свою прибавку ниже.
-  const rules: readonly FinalRule[] = [
+  const rules: readonly RoundRule[] = [
     {
       key: 'price',
       mark: (

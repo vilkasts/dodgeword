@@ -417,14 +417,30 @@
     "turnChip": "Final: no gestures · {{twist}}"
   },
   "blitz": {
-    "label": "THE REAL FINAL",
-    "title": "That was not the final!",
-    "subtitleTIE": "A tie. The real final is played by blitz rules: one minute, easy words, no mines.",
-    "subtitleGap": "Only {{gap}} apart. The real final is played by blitz rules: one minute, easy words, no mines.",
-    "subtitleSECOND_SERIES": "Tied again! One more blitz series — the last one.",
-    "explains": "«{{team}}» turn · {{player}} explains",
+    "label": "LAST CHANCE",
+    "title": "Not over yet!",
+    "subtitleTIE": "Tied — and neither team is going to back down.",
+    "subtitleGap": "Team «{{leader}}» is only {{gap}} ahead. Team «{{trailer}}» can still catch up.",
+    "subtitleSECOND_SERIES": "Tied again! One more series — the last one, then friendship wins.",
+    "headline": "Blitz?",
+    "rules": {
+      "time": "Seconds per turn — one turn for each team.",
+      "words": "Easy words per turn, no more. A skipped word burns.",
+      "pointsMark": "+{{points}}",
+      "points": "To the game score for every word guessed. The higher score wins.",
+      "noMines": "No mines, no pranks, no tempo — just words."
+    },
+    "explains": "Team «{{team}}» turn · {{player}} explains",
     "passNote": "Phone to the explainer, the rest guess. Opponents keep it honest.",
-    "start": "Go",
+    "start": "Let’s go!",
+    "skipBlitz": "We’ll pass on the blitz",
+    "skipConfirm": {
+      "title": "Finish on the score?",
+      "noteWin": "Team «{{team}}» wins, {{score}}. No blitz, and there is no going back.",
+      "noteTie": "A tie means friendship wins: a point to each team in the evening score. No blitz.",
+      "confirm": "Finish",
+      "close": "Play the blitz"
+    },
     "turnTitle": "{{player}} explains",
     "counter": "word {{current}} of {{total}}",
     "wordLabel": "EXPLAIN!",
@@ -533,7 +549,7 @@
     "winner": "«{{team}}» win!",
     "friendship": "Friendship wins!",
     "friendshipNote": "Two blitz series and still tied. Each team gets +1 to the evening score — time for one more game.",
-    "afterBlitz": "The blitz decided it — the real final.",
+    "afterBlitz": "The blitz decided it.",
     "afterFinal": "The final decided it.",
     "nextGame": "One more game!",
     "home": "Home",
@@ -541,9 +557,20 @@
       "label": "TITLES OF THE EVENING",
       "team": "«{{team}}»",
       "joiner": ", ",
-      "sapper": { "name": "Sapper", "reason": " — the most accurate mines" },
-      "walkingMine": { "name": "Walking Mine", "reason": " — the most blasts" },
-      "sprinter": { "name": "Sprinter", "reason": " — the most points at Brisk and Lightning" }
-    }
+      "sapper": {
+        "name": "Sapper",
+        "reason": " — the most accurate mines"
+      },
+      "walkingMine": {
+        "name": "Walking Mine",
+        "reason": " — the most blasts"
+      },
+      "sprinter": {
+        "name": "Sprinter",
+        "reason": " — the most points at Brisk and Lightning"
+      }
+    },
+    "afterSkip": "No blitz this time — the score decided it.",
+    "friendshipSkipNote": "Tied, and nobody wanted a blitz. Each team gets +1 to the evening score."
   }
 }

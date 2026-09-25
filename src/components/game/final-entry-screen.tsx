@@ -1,19 +1,15 @@
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
 import { AnimalIcon } from '@/components/ui/animal-icon';
 import { Button } from '@/components/ui/button';
 import { CloseButton } from '@/components/ui/close-button';
 import { CrossedSwords } from '@/components/ui/crossed-swords';
+import { RoundRules } from '@/components/game/round-rules';
+import type { RoundRule } from '@/components/game/round-rules';
 import { VersusScoreCard } from '@/components/game/versus-score-card';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-
-/**
- * Строка правил раунда: метка слева и сама мысль. Метка — узел, а не строка:
- * у «без жестов» это значок «Рук за спиной», у числа мин — мина, у цен — «×2».
- */
-export type FinalRule = { key: string; mark: ReactNode; text: string };
 
 /**
  * Счёт партии: названия полностью — по краям, цифры — посередине; звери
@@ -33,7 +29,7 @@ type FinalEntryScreenProps = {
   title: string;
   quitLabel: string;
   score: FinalScore;
-  rules: readonly FinalRule[];
+  rules: readonly RoundRule[];
   /** Ярлык над подвохом: «ПОДВОХ ФИНАЛА». */
   twistLabel: string;
   twistName: string;
@@ -113,15 +109,7 @@ export const FinalEntryScreen: FC<FinalEntryScreenProps> = ({
       </View>
 
       <View className="gap-2">
-        {rules.map((rule) => (
-          <View
-            className="flex-row items-center gap-3 rounded-btn-sm border-2 border-ink bg-card px-3.5 py-2.5"
-            key={rule.key}
-          >
-            <View className="w-8 items-center">{rule.mark}</View>
-            <Text className="flex-1 font-body-bold text-body-md text-ink">{rule.text}</Text>
-          </View>
-        ))}
+        <RoundRules rules={rules} />
 
         {/* Подвох — на подложке опасности: он и есть самое злое в раунде. */}
         <View

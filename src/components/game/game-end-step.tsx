@@ -4,10 +4,20 @@ import { useTranslation } from 'react-i18next';
 import { EveningTitlesCard } from '@/components/game/evening-titles-card';
 import { GameEndScreen } from '@/components/game/game-end-screen';
 import { EveningScoreCard } from '@/components/main/evening-score-card';
-import { teamDisplayName } from '@/game';
+import { isBlitzSkipped, teamDisplayName } from '@/game';
 import type { Game, GameResult, Session } from '@/game';
 import { useEveningTitleRows } from '@/hooks/use-evening-title-rows';
 import { useTeamNameLists } from '@/hooks/use-team-names';
+
+type NoteKey = 'friendshipNote' | 'friendshipSkipNote' | 'afterSkip' | 'afterBlitz' | 'afterFinal';
+
+/** Чем кончилась партия: блиц, отказ от него (правила 1.34) или сам финал. */
+const noteKeyOf = (game: Game, isFriendship: boolean): NoteKey => {
+  if (isBlitzSkipped(game)) return isFriendship ? 'friendshipSkipNote' : 'afterSkip';
+  if (isFriendship) return 'friendshipNote';
+
+  return game.blitzRounds.length > 0 ? 'afterBlitz' : 'afterFinal';
+};
 
 type GameEndStepProps = {
   session: Session;
@@ -39,11 +49,7 @@ export const GameEndStep: FC<GameEndStepProps> = ({
   const headline = isFriendship
     ? t('friendship')
     : t('winner', { team: result === 'FIRST' ? first : second });
-  const note = isFriendship
-    ? t('friendshipNote')
-    : game.blitzRounds.length > 0
-      ? t('afterBlitz')
-      : t('afterFinal');
+  const note = t(noteKeyOf(game, isFriendship));
 
   return (
     <GameEndScreen
