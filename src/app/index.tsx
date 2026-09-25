@@ -7,7 +7,8 @@ import { EveningScoreCard } from '@/components/main/evening-score-card';
 import { DodgeDemo } from '@/components/main/dodge-demo';
 import { GameStatusCard } from '@/components/main/game-status-card';
 import { Button } from '@/components/ui/button';
-import { MascotCat } from '@/components/ui/mascot-cat';
+import { CALM_INK_BOX, CatDrawing } from '@/components/ui/mascot-cat';
+import { CAT_EMOTIONS } from '@/components/ui/mascot-cat-shapes';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { GearIcon } from '@/components/ui/gear-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
@@ -20,8 +21,11 @@ import { explainerLabel, useGameStore } from '@/store/game-store';
 const unfinishedGame = (session: Session): Session['game'] =>
   session.game !== null && session.game.stage !== 'FINISHED' ? session.game : null;
 
-/** Кот 2.0 у логотипа: холст 80 против 64 у прежнего — голова того же размера. */
-const LOGO_CAT_SIZE = 80;
+/**
+ * Кот 2.0 у логотипа — по контуру, без полей холста, в масштабе 1:1: голова
+ * 36, как у прежнего кота.
+ */
+const LOGO_CAT_SIZE = CALM_INK_BOX.width;
 
 type MainDialog = 'NEW_GAME' | 'RESET_SCORE';
 
@@ -81,13 +85,15 @@ const Index = () => {
   return (
     <Screen testID="main">
       <View className="flex-1 gap-4">
-        {/* Отступы — от рисунка, а не от холста: у кота 2.0 по бокам холста
-            встроены поля (слева 17, справа 17 при ширине 80 — против 10 у
-            прежнего кота 64). -ml-2 возвращает кота к краю, gap-2 даёт те же
-            ~24 от усов до текста, а flex-1 не пускает фразу за край экрана
-            ни в каком языке — она переносится. */}
-        <View className="-ml-2 flex-row items-center gap-2 pt-3">
-          <MascotCat emotion="calm" size={LOGO_CAT_SIZE} />
+        {/* Кот обрезан по контуру (CALM_INK_BOX), поэтому отступы обычные; flex-1
+            не пускает фразу за край экрана ни в каком языке — она переносится. */}
+        <View className="flex-row items-center gap-3.5 pt-3">
+          <CatDrawing
+            drawingKey="calm"
+            shapes={CAT_EMOTIONS.calm}
+            size={LOGO_CAT_SIZE}
+            viewBox={CALM_INK_BOX}
+          />
           <View className="flex-1 gap-0.5">
             {/* Название — такой же перевод, как всё остальное: по-русски игра
                 зовётся иначе, и логотип обязан меняться вместе с языком. */}
