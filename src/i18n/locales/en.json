@@ -533,5 +533,15 @@
     "phoneToAll": "Turn results are next — everyone watch together",
     "resume": "Let's go on",
     "back": "To the main screen"
+  },
+  "game-end": {
+    "label": "GAME OVER",
+    "winner": "«{{team}}» win!",
+    "friendship": "Friendship wins!",
+    "friendshipNote": "Two blitz series and still tied. Each team gets +1 to the evening score — time for one more game.",
+    "afterBlitz": "The blitz decided it — the real final.",
+    "afterFinal": "The final decided it.",
+    "nextGame": "One more game!",
+    "home": "Home"
   }
 }

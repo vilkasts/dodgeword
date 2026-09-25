@@ -8,6 +8,7 @@ import { HandoverStep } from '@/components/game/handover-step';
 import { JudgeStep } from '@/components/game/judge-step';
 import { BlitzStep } from '@/components/game/blitz-step';
 import { FinalEntryStep } from '@/components/game/final-entry-step';
+import { GameEndStep } from '@/components/game/game-end-step';
 import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
 import { PauseStep } from '@/components/game/pause-step';
 import { QuitGameDialog } from '@/components/game/quit-game-dialog';
@@ -77,6 +78,7 @@ const GameScreen = () => {
   const startBlitzTurn = useGameStore((state) => state.startBlitzTurn);
   const resolveBlitzWord = useGameStore((state) => state.resolveBlitzWord);
   const finishBlitzTurn = useGameStore((state) => state.finishBlitzTurn);
+  const startNextGame = useGameStore((state) => state.startNextGame);
   const correctResult = useGameStore((state) => state.correctResult);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
@@ -133,14 +135,18 @@ const GameScreen = () => {
   // На экране паузы крестика нет, и «назад» там — просто стрелка на главный.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (useGameStore.getState().session?.game?.pausedAt != null) leavePause();
+      const current = useGameStore.getState().session?.game;
+
+      // Сыгранную партию не на что ставить на паузу — «назад» просто на главный.
+      if (current?.stage === 'FINISHED') router.replace('/');
+      else if (current?.pausedAt != null) leavePause();
       else setQuitAsked(true);
 
       return true;
     });
 
     return () => subscription.remove();
-  }, [leavePause]);
+  }, [leavePause, router]);
 
   /**
    * PAUSE-02: свернули посреди хода — партия встаёт на паузу сама, и если
@@ -516,7 +522,23 @@ const GameScreen = () => {
     );
   }
 
-  // Конец партии — пункт 7.3 плана. Заглушка держит
+  // §14, FINAL-07, BLITZ-06: партия сыграна — итог, счёт вечера, «Ещё партию».
+  if (session !== null && game !== null && game.stage === 'FINISHED' && game.result !== null) {
+    return (
+      <>
+        <GameEndStep
+          game={game}
+          result={game.result}
+          session={session}
+          onHome={() => router.replace('/')}
+          onNextGame={() => void runStep(startNextGame)}
+        />
+        {packLayer}
+      </>
+    );
+  }
+
+  // Прочие стадии без экрана — заглушка держит «Продолжить» главного рабочим. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>

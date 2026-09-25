@@ -1,0 +1,70 @@
+import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { GameEndScreen } from '@/components/game/game-end-screen';
+import { EveningScoreCard } from '@/components/main/evening-score-card';
+import { teamDisplayName } from '@/game';
+import type { Game, GameResult, Session } from '@/game';
+import { useTeamNameLists } from '@/hooks/use-team-names';
+
+type GameEndStepProps = {
+  session: Session;
+  game: Game;
+  result: GameResult;
+  onNextGame: () => void;
+  onHome: () => void;
+};
+
+/** Конец партии (§14): собирает подписи — кто победил, счёт партии и вечера. */
+export const GameEndStep: FC<GameEndStepProps> = ({
+  session,
+  game,
+  result,
+  onNextGame,
+  onHome,
+}) => {
+  const { t } = useTranslation('game-end');
+  const { t: tMain } = useTranslation('main');
+  const teamNames = useTeamNameLists();
+
+  const first = teamDisplayName(teamNames, session.teams.FIRST);
+  const second = teamDisplayName(teamNames, session.teams.SECOND);
+  const isFriendship = result === 'FRIENDSHIP_WIN';
+  // Имя — подлежащее: «Грозные Киты победили!», без склонения (§4).
+  const headline = isFriendship
+    ? t('friendship')
+    : t('winner', { team: result === 'FIRST' ? first : second });
+  const note = isFriendship
+    ? t('friendshipNote')
+    : game.blitzRounds.length > 0
+      ? t('afterBlitz')
+      : t('afterFinal');
+
+  return (
+    <GameEndScreen
+      eveningScore={
+        <EveningScoreCard
+          firstName={first}
+          firstWins={session.wins.FIRST}
+          label={tMain('eveningScore')}
+          secondName={second}
+          secondWins={session.wins.SECOND}
+          testID="game-end.evening-score"
+        />
+      }
+      headline={headline}
+      homeLabel={t('home')}
+      label={t('label')}
+      nextGameLabel={t('nextGame')}
+      note={note}
+      score={tMain('gameScore', {
+        first,
+        firstScore: game.teamStates.FIRST.balance,
+        second,
+        secondScore: game.teamStates.SECOND.balance,
+      })}
+      onHome={onHome}
+      onNextGame={onNextGame}
+    />
+  );
+};
