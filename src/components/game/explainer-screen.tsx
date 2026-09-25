@@ -8,6 +8,7 @@ import { SecretWord } from '@/components/game/secret-word';
 import { TempoCard } from '@/components/game/tempo-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { CloseButton } from '@/components/ui/close-button';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -27,6 +28,8 @@ type ExplainerScreenProps = {
   mineCountLabel: string;
   /** Активная пакость: название и описание; null — соперник ничего не купил. */
   prank: { label: string; name: string; description: string } | null;
+  /** «Финал: без жестов · Мин +2» — правила финального хода; null — не финал. */
+  finalChip: string | null;
   /**
    * Выбор темпа; null до раунда 2 — там темп всегда обычный (§5, EXPL-02).
    * Таймером не ограничен: решение приходит от увиденного слова.
@@ -80,6 +83,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
   targetWord,
   mineCountLabel,
   prank,
+  finalChip,
   tempo,
   disarm,
   hint,
@@ -173,6 +177,13 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
               />
             ))}
           </View>
+        </View>
+      )}
+
+      {/* Правила финала — над пакостью: и то и другое ограничивает объясняющего. */}
+      {finalChip !== null && (
+        <View className="flex-row">
+          <Chip label={finalChip} testID="explainer.final-chip" variant="accent" />
         </View>
       )}
 

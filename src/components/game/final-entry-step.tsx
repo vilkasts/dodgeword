@@ -9,6 +9,7 @@ import { MineIcon } from '@/components/ui/mine-icon';
 import { SVG_COLORS } from '@/components/ui/svg-colors';
 import { GameConfig, bombHitPoints, minesForRound, teamDisplayName, wordPoints } from '@/game';
 import type { FinalTwistId, Game, Session, TeamId } from '@/game';
+import { useFinalTwistText } from '@/hooks/use-final-twist';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type FinalEntryStepProps = {
@@ -68,22 +69,7 @@ export const FinalEntryStep: FC<FinalEntryStepProps> = ({
     },
   ];
 
-  const twistText = ((): { name: string; description: string } => {
-    switch (twist) {
-      case 'MORE_MINES':
-        return {
-          name: t('twists.MORE_MINES.name', { count: GameConfig.finalTwistMines }),
-          description: t('twists.MORE_MINES.description', { count: GameConfig.finalTwistMines }),
-        };
-      case 'BLIND_TEMPO':
-        return {
-          name: t('twists.BLIND_TEMPO.name'),
-          description: t('twists.BLIND_TEMPO.description', {
-            walk: tExplainer('tempo.options.NORMAL'),
-          }),
-        };
-    }
-  })();
+  const twistText = useFinalTwistText()(twist);
 
   return (
     <FinalEntryScreen

@@ -54,6 +54,8 @@ type MineSetupScreenProps = {
   maxLength: number;
   /** «Пакость куплена: По одному слову» — null, если в магазине ничего не взяли. */
   prankLabel: string | null;
+  /** «Финал: без жестов · Мин +2» — правила финального хода; null — не финал. */
+  finalChip: string | null;
   /**
    * Подпись кнопки. Их две: рабочая и «мина с дефектом» — подпись и есть
    * объяснение, отдельной строки под ней нет. «Не взглянули на слово» ушла в
@@ -120,6 +122,7 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
   emptyOkNote,
   maxLength,
   prankLabel,
+  finalChip,
   nextLabel,
   isNextDisabled,
   revealNote,
@@ -181,9 +184,16 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
         )}
 
         {/* Пакость — контекст для выбора мин, поэтому над ними, а не под. */}
-        {isRevealed && prankLabel !== null && (
-          <View className="flex-row">
-            <Chip label={prankLabel} testID="mine-setup.prank-chip" variant="dark" />
+        {/* Правила финала — рядом с пакостью: и то и другое ограничивает
+            объясняющего, под это минируют (§10 п.5–6). */}
+        {isRevealed && (prankLabel !== null || finalChip !== null) && (
+          <View className="flex-row flex-wrap gap-2">
+            {finalChip !== null && (
+              <Chip label={finalChip} testID="mine-setup.final-chip" variant="accent" />
+            )}
+            {prankLabel !== null && (
+              <Chip label={prankLabel} testID="mine-setup.prank-chip" variant="dark" />
+            )}
           </View>
         )}
 

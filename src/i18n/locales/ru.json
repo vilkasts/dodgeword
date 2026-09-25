@@ -407,7 +407,8 @@
       }
     },
     "score": "{{first}} : {{second}}",
-    "start": "Ходят «{{team}}»"
+    "start": "Ходят «{{team}}»",
+    "turnChip": "Финал: без жестов · {{twist}}"
   },
   "blitz": {},
   "settings": {

@@ -321,6 +321,7 @@ const GameScreen = () => {
           disarmedBombNumber={turn.disarmedBombIndex === null ? null : turn.disarmedBombIndex + 1}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
+          finalTwist={game.finalTwist}
           isRevealed={turn.revealedAt !== null}
           round={turn.round}
           targetWord={turn.targetWord}
@@ -370,6 +371,7 @@ const GameScreen = () => {
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
           hitBombWords={isRunning ? turn.hitBombWords : []}
+          finalTwist={game.finalTwist}
           isRunning={isRunning}
           round={turn.round}
           targetWord={turn.targetWord}

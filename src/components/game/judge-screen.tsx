@@ -38,6 +38,8 @@ type JudgeScreenProps = {
   targetWord: string;
   /** Активная пакость: название и описание; null — ничего не покупали. */
   prank: { label: string; name: string; description: string } | null;
+  /** «Финал: без жестов · Мин +2» — правила финального хода; null — не финал. */
+  finalChip: string | null;
   bombWordsLabel: string;
   bombWords: readonly JudgeBombWord[];
   /** Строка вместо списка, когда мин нет: в HARDCORE их могли не успеть вписать. */
@@ -108,6 +110,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
   wordLabel,
   targetWord,
   prank,
+  finalChip,
   secretLabel,
   bombWordsLabel,
   bombWords,
@@ -159,6 +162,13 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
             <SecretWord size="md" testID="judge.word" word={targetWord} />
           </View>
         </PeekCard>
+
+        {/* Правила финала — над пакостью: и то и другое ограничивает объясняющего. */}
+        {finalChip !== null && (
+          <View className="flex-row">
+            <Chip label={finalChip} testID="judge.final-chip" variant="accent" />
+          </View>
+        )}
 
         {prank !== null && (
           <Card testID="judge.prank">

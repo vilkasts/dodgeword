@@ -12,7 +12,8 @@ import {
   playerDisplayName,
   teamDisplayName,
 } from '@/game';
-import type { ActivePrank, GameMode, Player, Team, Tempo } from '@/game';
+import { useFinalTurnChip } from '@/hooks/use-final-twist';
+import type { FinalTwistId, ActivePrank, GameMode, Player, Team, Tempo } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
@@ -33,6 +34,8 @@ type ExplainerStepProps = {
   /** Кто ставил мины — контекст, который возвращается после сворачивания. */
   miningTeam: Team;
   round: number;
+  /** §10 п.6: подвох партии — для чипа правил финального хода. */
+  finalTwist: FinalTwistId | null;
   /** §5, §9: раскрытие и цена разминирования — свойства режима (правила 1.25). */
   gameMode: GameMode;
   targetWord: string;
@@ -71,6 +74,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   explainer,
   miningTeam,
   round,
+  finalTwist,
   gameMode,
   targetWord,
   bombWordCount,
@@ -155,6 +159,8 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
               },
             };
 
+  const finalChip = useFinalTurnChip(round, finalTwist);
+
   return (
     <>
       <ExplainerScreen
@@ -163,6 +169,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             ? { label: t('disarm.label'), note: t('disarm.note'), content: disarmContent }
             : null
         }
+        finalChip={finalChip}
         prank={
           activePrank === null
             ? null

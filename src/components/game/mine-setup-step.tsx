@@ -16,6 +16,7 @@ import {
 import type { ActivePrank, FinalTwistId, GameMode, Player, Team } from '@/game';
 import { useMusic } from '@/hooks/use-music';
 import { useTeamNameLists } from '@/hooks/use-team-names';
+import { useFinalTurnChip } from '@/hooks/use-final-twist';
 import { useTimer } from '@/hooks/use-timer';
 
 /** Поле мины в шаге: ключ постоянный, место в списке — номер мины. */
@@ -121,6 +122,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
     isDisarmed: false,
   });
   const mineTimerSec = GameConfig.modes[gameMode].mineSetupDurationSec;
+  const finalChip = useFinalTurnChip(round, finalTwist);
   /**
    * Поля с постоянными ключами: их переставляют пальцем (правила 1.22), и всё,
    * что привязано к полю, обязано ехать вместе с ним. `isBlurred` — поле уже
@@ -217,6 +219,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
     <>
       <MineSetupScreen
         counterLabel={t('counter', { done: acceptedCount, total: fieldCount })}
+        finalChip={finalChip}
         prankLabel={
           activePrank === null
             ? null

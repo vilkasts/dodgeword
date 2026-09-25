@@ -7,7 +7,8 @@ import { MINE_BLAST_MS } from '@/components/ui/mine-plate';
 import { JudgeScreen } from '@/components/game/judge-screen';
 import type { JudgeBombWord } from '@/components/game/judge-screen';
 import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
-import type { ActivePrank, Player, Team, Tempo } from '@/game';
+import { useFinalTurnChip } from '@/hooks/use-final-twist';
+import type { FinalTwistId, ActivePrank, Player, Team, Tempo } from '@/game';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
@@ -18,6 +19,8 @@ type JudgeStepProps = {
   explainingTeam: Team;
   explainer: Player | null;
   round: number;
+  /** §10 п.6: подвох партии — для чипа правил финального хода. */
+  finalTwist: FinalTwistId | null;
   /** Темп, который выбрал объясняющий: от него длительность хода. */
   tempo: Tempo;
   targetWord: string;
@@ -59,6 +62,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   explainingTeam,
   explainer,
   round,
+  finalTwist,
   tempo,
   targetWord,
   bombWords,
@@ -127,6 +131,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
     explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer);
   // До старта полоса стоит полной: место под таймер занято, но отсчёта нет.
   const totalSec = GameConfig.tempo[tempo].durationSec;
+  const finalChip = useFinalTurnChip(round, finalTwist);
   const bombs: readonly JudgeBombWord[] = bombWords.map((word, index) => ({
     word,
     isDisarmed: index === disarmedBombIndex,
@@ -141,6 +146,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
       bombWords={bombs}
       // До старта ярлык не зовёт нажимать: нажимать ещё нечего и не на что.
       bombWordsLabel={isRunning ? t('bombWordsLabel') : t('bombWordsLabelIdle')}
+      finalChip={finalChip}
       prank={
         activePrank === null
           ? null

@@ -407,7 +407,8 @@
       }
     },
     "score": "{{first}} : {{second}}",
-    "start": "«{{team}}» go first"
+    "start": "«{{team}}» go first",
+    "turnChip": "Final: no gestures · {{twist}}"
   },
   "blitz": {},
   "settings": {
