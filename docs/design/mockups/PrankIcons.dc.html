@@ -14,10 +14,10 @@ body{margin:0;font-family:'Nunito',sans-serif;background:#FFF6E4;color:#35281D}
 a{color:#35281D;text-decoration:none}a:hover{color:#1F1710}
 </style>
 </helmet>
-<div style="width: 800px; height: 700px; box-sizing: border-box; background: #FFF6E4; display: flex; flex-direction: column; gap: 14px; padding: 28px 32px;">
+<div style="width: 800px; height: 900px; box-sizing: border-box; background: #FFF6E4; display: flex; flex-direction: column; gap: 14px; padding: 28px 32px;">
   <div style="display: flex; flex-direction: column; gap: 4px;">
     <div style="font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 24px;">Значки пакостей</div>
-    <div style="font-size: 13px; font-weight: 600; color: #6F5B4A; line-height: 1.5;">Одиннадцать карт магазина (§9): по четыре в категориях 1 и 2, три в категории 3 («Три попытки» сняты с витрины в правилах 1.19). Поле 48×48, обводка <span style="font-weight: 800;">ink</span> 2.5, скруглённые концы, заливки нет. Красным (<span style="font-weight: 800;">tomato-deep</span>) — только запрет: перечёркивание и крест. Цифра на чипе — категория, она же цена.</div>
+    <div style="font-size: 13px; font-weight: 600; color: #6F5B4A; line-height: 1.5;">Тринадцать карт магазина (§9): по четыре в категориях 1 и 2, пять в категории 3 — три общие и по одной своей у «Обычного» и «Хардкора» (правила 1.27). В «Лёгком» категории 3 нет. Поле 48×48, обводка <span style="font-weight: 800;">ink</span> 2.5, скруглённые концы, заливки нет. Красным (<span style="font-weight: 800;">tomato-deep</span>) — только запрет: перечёркивание и крест. Цифра на чипе — категория, она же цена.</div>
   </div>
 
   <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
@@ -76,9 +76,21 @@ a{color:#35281D;text-decoration:none}a:hover{color:#1F1710}
       <div style="font-size: 13px; font-weight: 800; text-align: center; line-height: 1.3;">Две буквы</div>
       <div style="padding: 3px 10px; border: 1.5px solid #35281D; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; background: #FFDDD3; color: #C9432F;">3</div>
     </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #35281D; border-radius: 18px; box-shadow: 3px 3px 0 #35281D; padding: 14px 10px;">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="34" height="23" rx="8"></rect><path d="M15 32 L12 40 L22 32"></path><circle cx="15" cy="17" r="1.2" fill="#35281D"></circle><circle cx="15" cy="24" r="1.2" fill="#35281D"></circle><path d="M21 20.5 H34"></path></svg>
+      <div style="font-size: 13px; font-weight: 800; text-align: center; line-height: 1.3;">Ответ по слову</div>
+      <div style="font-size: 11px; font-weight: 700; color: #6F5B4A; text-align: center; margin-top: -6px;">только «Обычный»</div>
+      <div style="padding: 3px 10px; border: 1.5px solid #35281D; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; background: #FFDDD3; color: #C9432F;">3</div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #35281D; border-radius: 18px; box-shadow: 3px 3px 0 #35281D; padding: 14px 10px;">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#35281D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13 V35"></path><path d="M16 13 V35"></path><path d="M23 13 V35"></path><path d="M31 13 V35"></path><path d="M38 13 V35"></path><path d="M27 31 L42 17" stroke="#C9432F"></path></svg>
+      <div style="font-size: 13px; font-weight: 800; text-align: center; line-height: 1.3;">Три попытки</div>
+      <div style="font-size: 11px; font-weight: 700; color: #6F5B4A; text-align: center; margin-top: -6px;">только «Хардкор»</div>
+      <div style="padding: 3px 10px; border: 1.5px solid #35281D; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; background: #FFDDD3; color: #C9432F;">3</div>
+    </div>
   </div>
 
-  <div style="font-size: 12px; font-weight: 600; color: #6F5B4A; line-height: 1.55; border-top: 1.5px dashed #B49A7F; padding-top: 10px;">Буквы нарисованы как плитки со знаком, а не как конкретная «К»: набор слов может быть на другом языке, а значок — нет. Рот у «Немого старта» заклеен, у «Шёпотом» — прикрыт ладонью: иначе две карты читались бы одинаково.</div>
+  <div style="font-size: 12px; font-weight: 600; color: #6F5B4A; line-height: 1.55; border-top: 1.5px dashed #B49A7F; padding-top: 10px;">Буквы нарисованы как плитки со знаком, а не как конкретная «К»: набор слов может быть на другом языке, а значок — нет. Рот у «Немого старта» заклеен, у «Шёпотом» — прикрыт ладонью: иначе две карты читались бы одинаково. «Ответ по слову» — облачко реплики с двоеточием: засчитывается догадка после «Ответ:». «Три попытки» — пять засечек, две перечёркнуты: осталось три.</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":700}}'>
