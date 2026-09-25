@@ -144,6 +144,8 @@ export const ShopStep: FC<ShopStepProps> = ({
       PRANK_USED: { text: t('reasons.used'), tone: 'muted' },
       PRANK_ALREADY_BOUGHT: { text: t('reasons.otherInCart'), tone: 'muted' },
       NOT_ENOUGH_POINTS: { text: t('reasons.notEnough'), tone: 'danger' },
+      // §10 п.5 (правила 1.28): в финале «без жестов» — правило раунда, карта не нужна.
+      FINAL_NO_HANDS: { text: t('reasons.finalNoHands'), tone: 'muted' },
     };
     const note: ShopCardNote = isInCart
       ? { text: t('inCart'), tone: 'success' }

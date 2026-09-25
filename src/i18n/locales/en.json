@@ -128,7 +128,8 @@
     "reasons": {
       "used": "used",
       "otherInCart": "Another prank is picked",
-      "notEnough": "Not enough points"
+      "notEnough": "Not enough points",
+      "finalNoHands": "no hands in the final anyway"
     },
     "note": "Skip and the cards wait for the next round. A bought card stays on the counter, greyed out: one prank of each price per game.",
     "points_one": "{{count}} point",
