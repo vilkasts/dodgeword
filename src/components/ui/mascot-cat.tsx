@@ -5,6 +5,7 @@ import { CAT_EMOTIONS, CAT_VIEW_BOX } from './mascot-cat-shapes';
 import type { CatEmotion } from './mascot-cat-shapes';
 import { SVG_COLORS } from './svg-colors';
 import { renderSvgShape } from './svg-shape';
+import type { SvgShape } from './svg-shape';
 
 type MascotCatProps = {
   emotion: CatEmotion;
@@ -18,18 +19,21 @@ const NO_FILL = 'none';
 const DEFAULT_SIZE = 120;
 const { x, y, width, height } = CAT_VIEW_BOX;
 
+type CatDrawingProps = {
+  shapes: readonly SvgShape[];
+  /** Что нарисовано: при смене рисунок пересоздаётся целиком (PLAN 6.23). */
+  drawingKey: string;
+  size: number;
+  testID?: string;
+};
+
 /**
- * Кот-маскот 2.0 с эмоциями (DESIGN.md «Кот-маскот»): реакция экрана на то,
- * что происходит в игре. Рисунки перенесены из превью как есть — правка кота
- * делается там, а не здесь.
- *
- * Простой кот (`cat.tsx`) остаётся в логотипе и в демке главного экрана:
- * демка подогнана под его геометрию (зрачки, испуг, повороты на изломах).
+ * Холст кота 2.0 с любыми фигурами того же стиля: эмоции маскота и морды,
+ * которые живут в одном месте (испуг в заставке главного экрана).
  */
-export const MascotCat: FC<MascotCatProps> = ({ emotion, size = DEFAULT_SIZE, testID }) => (
+export const CatDrawing: FC<CatDrawingProps> = ({ shapes, drawingKey, size, testID }) => (
   <Svg
-    // Эмоция сменилась — рисунок новый, без свойств фигур прежней (PLAN 6.23).
-    key={emotion}
+    key={drawingKey}
     fill={NO_FILL}
     height={(size * height) / width}
     stroke={SVG_COLORS.ink}
@@ -40,6 +44,15 @@ export const MascotCat: FC<MascotCatProps> = ({ emotion, size = DEFAULT_SIZE, te
     viewBox={`${x} ${y} ${width} ${height}`}
     width={size}
   >
-    {CAT_EMOTIONS[emotion].map(renderSvgShape)}
+    {shapes.map(renderSvgShape)}
   </Svg>
+);
+
+/**
+ * Кот-маскот 2.0 с эмоциями (DESIGN.md «Кот-маскот»): реакция экрана на то,
+ * что происходит в игре. Рисунки перенесены из превью как есть — правка кота
+ * делается там, а не здесь. Он же у логотипа и в заставке главного (6.24).
+ */
+export const MascotCat: FC<MascotCatProps> = ({ emotion, size = DEFAULT_SIZE, testID }) => (
+  <CatDrawing drawingKey={emotion} shapes={CAT_EMOTIONS[emotion]} size={size} testID={testID} />
 );

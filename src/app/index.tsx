@@ -7,7 +7,7 @@ import { EveningScoreCard } from '@/components/main/evening-score-card';
 import { DodgeDemo } from '@/components/main/dodge-demo';
 import { GameStatusCard } from '@/components/main/game-status-card';
 import { Button } from '@/components/ui/button';
-import { Cat } from '@/components/ui/cat';
+import { MascotCat } from '@/components/ui/mascot-cat';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { GearIcon } from '@/components/ui/gear-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
@@ -20,7 +20,9 @@ import { explainerLabel, useGameStore } from '@/store/game-store';
 const unfinishedGame = (session: Session): Session['game'] =>
   session.game !== null && session.game.stage !== 'FINISHED' ? session.game : null;
 
-/** Какое подтверждение открыто; null — экран без диалога. */
+/** Кот 2.0 у логотипа: холст 80 против 64 у прежнего — голова того же размера. */
+const LOGO_CAT_SIZE = 80;
+
 type MainDialog = 'NEW_GAME' | 'RESET_SCORE';
 
 const Index = () => {
@@ -80,7 +82,7 @@ const Index = () => {
     <Screen testID="main">
       <View className="flex-1 gap-4">
         <View className="flex-row items-center gap-3.5 pt-3">
-          <Cat />
+          <MascotCat emotion="calm" size={LOGO_CAT_SIZE} />
           <View className="gap-0.5">
             {/* Название — такой же перевод, как всё остальное: по-русски игра
                 зовётся иначе, и логотип обязан меняться вместе с языком. */}
