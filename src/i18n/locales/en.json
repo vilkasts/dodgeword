@@ -497,6 +497,7 @@
   },
   "setup-mode": {
     "step": "STEP {{step}} OF {{total}}",
+    "eveningLabel": "NEXT GAME OF THE EVENING",
     "title": "How much does it hurt?",
     "modes": {
       "EASY": {

@@ -48,6 +48,8 @@ const ModeScreen = () => {
   const router = useRouter();
 
   const setup = useGameStore((state) => state.setup);
+  // EVENING-04: партия идущего вечера начинается прямо отсюда — «шаг 3 из 3» врал бы.
+  const isEveningGame = useGameStore((state) => state.session !== null);
   const setGameMode = useGameStore((state) => state.setGameMode);
   const setWordPack = useGameStore((state) => state.setWordPack);
   const setDifficulty = useGameStore((state) => state.setDifficulty);
@@ -149,7 +151,11 @@ const ModeScreen = () => {
                 onPress={onBack}
               />
             }
-            label={t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })}
+            label={
+              isEveningGame
+                ? t('eveningLabel')
+                : t('step', { step: SETUP_STEP, total: SETUP_STEPS_TOTAL })
+            }
             title={t('title')}
           />
 

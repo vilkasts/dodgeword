@@ -44,10 +44,12 @@ const Index = () => {
     void restore();
   }, [restore]);
 
+  // EVENING-04: вечер идёт — команды те же, подготовка сразу с режима;
+  // новые команды — только через «Сбросить счёт» (§14).
   const goToSetup = useCallback(() => {
     startSetup();
-    router.push('/setup/team-name');
-  }, [router, startSetup]);
+    router.push(session === null ? '/setup/team-name' : '/setup/mode');
+  }, [router, session, startSetup]);
 
   // LAUNCH-04: «Новая игра» поверх недоигранной — только с подтверждением.
   const onNewGame = useCallback(() => {

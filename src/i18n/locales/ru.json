@@ -497,6 +497,7 @@
   },
   "setup-mode": {
     "step": "ШАГ {{step}} ИЗ {{total}}",
+    "eveningLabel": "ПАРТИЯ ВЕЧЕРА",
     "title": "Насколько больно?",
     "modes": {
       "EASY": {

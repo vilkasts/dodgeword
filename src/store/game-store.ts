@@ -68,6 +68,7 @@ import type {
   ResultCorrection,
   Session,
   ShopCart,
+  Team,
   TeamId,
   PackLanguage,
   TeamIdentity,
@@ -579,6 +580,31 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     startSetup: () => {
+      const { session } = get();
+
+      // EVENING-04: вечер идёт — те же команды и составы (§14: вводятся раз на
+      // вечер), подготовка начинается с режима; режим, набор и сложность —
+      // прежние, их можно сменить (§3.1). Новые команды — через сброс счёта.
+      if (session !== null) {
+        const draftOf = ({ adjectiveId, nounId, players }: Team): SetupDraft['teams']['FIRST'] => ({
+          adjectiveId,
+          nounId,
+          players,
+        });
+
+        set({
+          setup: {
+            teams: { FIRST: draftOf(session.teams.FIRST), SECOND: draftOf(session.teams.SECOND) },
+            gameMode: session.gameMode,
+            wordPackId: session.wordPackId,
+            difficulty: session.difficulty,
+            firstTeam: null,
+          },
+        });
+
+        return;
+      }
+
       const first = newDraftTeam(spinTeamIdentity(TEAM_NAME_IDS, random));
       const second = newDraftTeam(
         spinTeamIdentity(TEAM_NAME_IDS, random, {
@@ -664,9 +690,15 @@ export const useGameStore = create<GameStore>((set, get) => {
     resetCoin: () => patchSetup((draft) => ({ ...draft, firstTeam: null })),
 
     startGame: async () => {
-      const { setup, commit } = get();
+      const { setup, session, commit } = get();
 
       if (setup === null) return 'PACK_EXHAUSTED';
+
+      // EVENING-04: партия того же вечера — счёт побед, звания и колоды вечера
+      // остаются. Недоигранная прежняя сперва возвращает свои карты (INV-11).
+      // Проверено скриптом (2026-09-25): вечер 1 : 0 → новая партия в HARDCORE —
+      // счёт и звания целы; поверх недоигранной — цел; после сброса — 0 : 0.
+      const evening = session === null ? null : abandonGame(session);
 
       // Монетку могли не бросить — правила требуют определённости (§4 п.4).
       const firstTeam = setup.firstTeam ?? coinFlip(random);
@@ -679,7 +711,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         gameMode: setup.gameMode,
         wordPackId: setup.wordPackId,
         firstTeam,
-        decks: createPrankDecks(random),
+        decks: evening?.prankDecks ?? createPrankDecks(random),
         random,
       });
 
@@ -692,10 +724,10 @@ export const useGameStore = create<GameStore>((set, get) => {
         gameMode: setup.gameMode,
         wordPackId: setup.wordPackId,
         difficulty: setup.difficulty,
-        wins: { FIRST: 0, SECOND: 0 },
+        wins: evening?.wins ?? { FIRST: 0, SECOND: 0 },
         prankDecks: decks,
-        finalTwistDeck: createFinalTwistDeck(random),
-        eveningStats: EMPTY_EVENING_STATS,
+        finalTwistDeck: evening?.finalTwistDeck ?? createFinalTwistDeck(random),
+        eveningStats: evening?.eveningStats ?? EMPTY_EVENING_STATS,
         game: started,
       });
 
