@@ -15,7 +15,7 @@
  */
 
 import { GameConfig } from './config';
-import { FINAL_TWISTS, isPrankBuiltIntoRound } from './final';
+import { FINAL_TWISTS, isDisarmBlockedByTwist, isPrankBuiltIntoRound } from './final';
 import { blitzScore, minesForRound } from './game-flow';
 import { normalizeWord } from './mines';
 import { isPrankInMode, prankTiersForMode } from './shop';
@@ -42,6 +42,7 @@ export type InvariantCode =
   | 'FINAL_TWIST_OUT_OF_FINAL'
   | 'FINAL_TWIST_MISSING'
   | 'FINAL_TWISTS_UNACCOUNTED'
+  | 'DISARMED_UNDER_TWIST'
   | 'BLITZ_WITHOUT_CLOSE_SCORE'
   | 'TOO_MANY_BLITZ_ROUNDS';
 
@@ -90,6 +91,20 @@ export const checkTurn = (
   if (turn.activePrank !== null && isPrankBuiltIntoRound(turn.activePrank.prank.id, turn.round)) {
     violations.push(
       violation('PRANK_BUILT_INTO_ROUND', `Пакость ${turn.activePrank.prank.id} куплена в финале`),
+    );
+  }
+
+  // §12 (правила 1.32): под «Без разминирования» в финальном ходу снятой мины нет.
+  if (
+    'disarmedBombIndex' in turn &&
+    turn.disarmedBombIndex !== null &&
+    isDisarmBlockedByTwist(turn.round, finalTwist)
+  ) {
+    violations.push(
+      violation(
+        'DISARMED_UNDER_TWIST',
+        `Мина №${turn.disarmedBombIndex + 1} снята под «Без разминирования»`,
+      ),
     );
   }
 

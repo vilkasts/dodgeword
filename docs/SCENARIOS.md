@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.31) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.32) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -705,11 +705,23 @@
 
 ### FINAL-08. Подвох финала 🎲
 
-- **Дано:** начинается р5; в колоде подвохов вечера «Мин +2» и «Темп вслепую».
+- **Дано:** начинается р5; в колоде подвохов вечера четыре карты: «Мин +2», «Темп вслепую», «Без разминирования», «Полвремени» (правила 1.32).
 - **Ожидается:** экран входа в финал (FINAL-01) называет правила раунда — без жестов, слово ×2, мины ×2 — и вытянутый подвох с описанием (`final.twist`) — до выбора порядка (правила 1.30). Подвох один на партию и действует на **оба** финальных хода; на экранах мин, объясняющего и судьи он виден рядом с пакостью — оранжевым чипом «Финал: без жестов · Мин +2» (`mine-setup.final-chip`, `explainer.final-chip`, `judge.final-chip`); в 1–4-м раунде чипа нет.
-- **И колода:** в следующей партии вечера выпадает второй подвох; в третьей колода перетасована заново, и может выпасть любой. Все карты подвохов учтены (INV-11).
+- **И колода:** вытянутый подвох не повторяется, пока не выйдут все четыре; в пятой партии вечера колода перетасована заново, и может выпасть любой. Все карты подвохов учтены (INV-11).
 - **«Мин +2»:** у каждой команды в финале на 2 поля больше нормы (7 + 2 = 9, в `EASY` 5 + 2 = 7); докупка мин сверх этого — как обычно, до `maxExtraMines`.
 - **«Темп вслепую»:** на экране объясняющего выбор темпа доступен до раскрытия слова; с первым касанием шторки он запирается — выбранный остаётся, не выбранный фиксируется как «Обычный».
+
+### FINAL-10. Подвох «Без разминирования» (правила 1.32)
+
+- **Дано:** р5, подвох «Без разминирования»; у Китов 5 очков, соперник вписал 7 мин.
+- **Ожидается:** на экране объясняющего блок разминирования без плиток — строка «Подвох «Без разминирования»: в финале мины не снимаются» (`explainer.disarm-twist`); купить разминирование нельзя ни за очки, ни бесплатно в `EASY` (домен отвечает отказом `TWIST_NO_DISARM` раньше остальных причин). У судьи все 7 мин живые.
+- **И в 4-м раунде** той же партии разминирование работает как обычно.
+
+### FINAL-11. Подвох «Полвремени» (правила 1.32)
+
+- **Дано:** р5, подвох «Полвремени».
+- **Ожидается:** на карточках темпа у объясняющего — «30 с», «15 с», «8 с»; у судьи таймер хода идёт 30 / 15 / 8 с по выбранному темпу, и истечение по нему (JUDGE-08). Цена слова прежняя: «Молния» в финале — 6 очков.
+- **И в 4-м раунде** темпы обычные — 60 / 30 / 15 с.
 
 ### FINAL-09. Без жестов
 
@@ -982,7 +994,7 @@
 | Выход из партии  | `game.edge-back`, `quit-dialog`, `quit-dialog-later`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Пауза            | `pause`, `pause.title`, `pause.card`, `pause.turn`, `pause.btn-resume`, `pause.btn-back`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Заслонка         | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Объясняющий      | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.mine-count`, `explainer.prank`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.disarm-mine-<n>`, `explainer.disarm-empty`, `explainer.disarm-last`, `explainer.disarm-done`, `explainer.btn-ready`, `explainer.final-chip` |
+| Объясняющий      | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.mine-count`, `explainer.prank`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.disarm-mine-<n>`, `explainer.disarm-empty`, `explainer.disarm-last`, `explainer.disarm-done`, `explainer.btn-ready`, `explainer.final-chip`, `explainer.disarm-twist` |
 | Судья            | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.prank`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.timeout-dialog`, `judge.btn-wrong-answer`, `judge.answers-left`, `judge.final-chip` |
 | Итог хода        | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-mining`, `result.btn-next`, `result.btn-correct`, `result.corrected-tag`, `result.correct-dialog`, `result.correct-outcome-guessed`, `result.correct-outcome-timeout`, `result.correct-outcome-bomb-hit`, `result.correct-outcome-answers-out`, `result.correct-mine-<n>`, `result.correct-preview`, `result.correct-apply`, `game.pack-exhausted`, `game.pack-exhausted-reset`, `game.pack-exhausted-unlock` |
 | Финал            | `final`, `final.animal-first`, `final.animal-second`, `final.score`, `final.twist`, `final.btn-start`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

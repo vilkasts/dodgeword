@@ -10,6 +10,7 @@ import {
   canChooseTempo,
   isBlindTempoTurn,
   isTempoLockedByTwist,
+  tempoDurationSec,
   canDisarm,
   playerDisplayName,
   teamDisplayName,
@@ -120,6 +121,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
     gameMode,
     hasDisarmed: disarmedBombNumber !== null,
     bombCount: bombWordCount,
+    finalTwist,
   });
   const modeRule = GameConfig.modes[gameMode];
   const isDisarmUnlocked = round >= modeRule.unlocksAtRound.disarm;
@@ -139,27 +141,30 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   const disarmContent: DisarmPanelContent =
     disarmedBombNumber !== null
       ? { kind: 'done', text: t('disarm.removed', { number: disarmedBombNumber }) }
-      : disarmBlocked === 'NOTHING_TO_DISARM'
-        ? { kind: 'unavailable', text: t('disarm.empty'), testID: 'explainer.disarm-empty' }
-        : disarmBlocked === 'LAST_BOMB'
-          ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
-          : {
-              kind: 'pick',
-              // Номер — индекс + 1: мины идут по порядку вписанных полей (MINE-09).
-              mines: Array.from({ length: bombWordCount }, (_, index) => ({
-                number: index + 1,
-                accessibilityLabel: t('disarm.mine', { number: index + 1 }),
-                testID: `explainer.disarm-mine-${index + 1}`,
-                isSelected: index === selectedMineIndex,
-              })),
-              areMinesDisabled: disarmBlocked !== null,
-              buttonLabel: disarmButtonLabel,
-              isButtonDisabled: disarmBlocked !== null || selectedMineIndex === null,
-              onSelectMine: setSelectedMineIndex,
-              onDisarm: () => {
-                if (selectedMineIndex !== null) onDisarm(selectedMineIndex);
-              },
-            };
+      : // §10 п.6 (правила 1.32): подвох закрывает разминирование — причина вместо плиток.
+        disarmBlocked === 'TWIST_NO_DISARM'
+        ? { kind: 'unavailable', text: t('disarm.twist'), testID: 'explainer.disarm-twist' }
+        : disarmBlocked === 'NOTHING_TO_DISARM'
+          ? { kind: 'unavailable', text: t('disarm.empty'), testID: 'explainer.disarm-empty' }
+          : disarmBlocked === 'LAST_BOMB'
+            ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
+            : {
+                kind: 'pick',
+                // Номер — индекс + 1: мины идут по порядку вписанных полей (MINE-09).
+                mines: Array.from({ length: bombWordCount }, (_, index) => ({
+                  number: index + 1,
+                  accessibilityLabel: t('disarm.mine', { number: index + 1 }),
+                  testID: `explainer.disarm-mine-${index + 1}`,
+                  isSelected: index === selectedMineIndex,
+                })),
+                areMinesDisabled: disarmBlocked !== null,
+                buttonLabel: disarmButtonLabel,
+                isButtonDisabled: disarmBlocked !== null || selectedMineIndex === null,
+                onSelectMine: setSelectedMineIndex,
+                onDisarm: () => {
+                  if (selectedMineIndex !== null) onDisarm(selectedMineIndex);
+                },
+              };
 
   const finalChip = useFinalTurnChip(round, finalTwist);
   const isBlindTempo = isBlindTempoTurn(round, finalTwist);
@@ -210,7 +215,8 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
                   testID: TEMPO_TEST_IDS[id],
                   title: t(`tempo.options.${id}`),
                   durationLabel: t('tempo.duration', {
-                    seconds: GameConfig.tempo[id].durationSec,
+                    // «Полвремени» (§10 п.6): подпись та же, что у дедлайна хода.
+                    seconds: tempoDurationSec(id, round, finalTwist),
                   }),
                   // ×1 ничего не прибавляет — подпись сообщала бы пустое.
                   multiplierLabel:

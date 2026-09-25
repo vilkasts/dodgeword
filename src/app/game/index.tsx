@@ -281,7 +281,7 @@ const GameScreen = () => {
       <>
         <MineSetupStep
           activePrank={turn.activePrank}
-          deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          deadlineAt={turnDeadlineAt(turn, session.gameMode, game.finalTwist)}
           pausedAt={game.pausedAt}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
           explainingTeam={explaining}
@@ -316,7 +316,7 @@ const GameScreen = () => {
           gameMode={session.gameMode}
           balance={game.teamStates[turn.explainingTeam].balance}
           bombWordCount={activeBombWords(turn.bombWords, turn.disarmedBombIndex).length}
-          deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          deadlineAt={turnDeadlineAt(turn, session.gameMode, game.finalTwist)}
           pausedAt={game.pausedAt}
           disarmedBombNumber={turn.disarmedBombIndex === null ? null : turn.disarmedBombIndex + 1}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}
@@ -365,7 +365,7 @@ const GameScreen = () => {
           activePrank={turn.activePrank}
           answers={answersPerTurn === null ? null : { used: answersUsed, total: answersPerTurn }}
           bombWords={turn.bombWords}
-          deadlineAt={turnDeadlineAt(turn, session.gameMode)}
+          deadlineAt={turnDeadlineAt(turn, session.gameMode, game.finalTwist)}
           pausedAt={game.pausedAt}
           disarmedBombIndex={turn.disarmedBombIndex}
           explainer={explaining.players.find((player) => player.number === turn.explainer) ?? null}

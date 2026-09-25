@@ -297,7 +297,8 @@
       "empty": "Nothing to disarm: the rivals set no mines at all.",
       "last": "They have just one sorry little mine — have mercy, it stays.",
       "mine": "Mine #{{number}}",
-      "removed": "Mine #{{number}} cleared"
+      "removed": "Mine #{{number}} cleared",
+      "twist": "Twist “No disarming”: mines stay put in the final."
     }
   },
   "judge": {
@@ -407,6 +408,14 @@
       "BLIND_TEMPO": {
         "name": "Blind tempo",
         "description": "Pick the tempo before you see the word: the first look at the word locks it. No pick means “{{walk}}”."
+      },
+      "NO_DISARM": {
+        "name": "No disarming",
+        "description": "Mines cannot be removed in the final — not for points, not for free. Every mine written is live."
+      },
+      "HALF_TIME": {
+        "name": "Half time",
+        "description": "Every tempo is twice as short: Stroll {{walk}} s, Fast {{fast}}, Lightning {{lightning}}. The word is worth the same."
       }
     },
     "score": "{{first}} : {{second}}",

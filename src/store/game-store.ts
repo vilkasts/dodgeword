@@ -766,7 +766,13 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
 
       const explaining = game.teamStates[turn.explainingTeam];
-      const result = disarmBombWord(turn, explaining.balance, index, game.gameMode);
+      const result = disarmBombWord(
+        turn,
+        explaining.balance,
+        index,
+        game.gameMode,
+        game.finalTwist,
+      );
 
       if (!result.isAllowed) return result.error;
 

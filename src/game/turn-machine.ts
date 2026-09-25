@@ -47,7 +47,7 @@
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
-import { isTempoLockedByTwist } from './final';
+import { isTempoLockedByTwist, tempoDurationSec } from './final';
 import { buyDisarm } from './shop';
 import { bombHitPoints, scoreBombHit, scoreTurnEnd } from './scoring';
 import type { TurnScore } from './scoring';
@@ -182,7 +182,11 @@ export const revealTurn = (turn: TurnInState<GatedState>, now: number): Turn => 
  * шторка не раскрыта, режим без таймера мин, или состояние без таймера
  * вовсе (заслонки и магазин).
  */
-export const turnDeadlineAt = (turn: Turn, gameMode: GameMode): number | null => {
+export const turnDeadlineAt = (
+  turn: Turn,
+  gameMode: GameMode,
+  finalTwist: FinalTwistId | null,
+): number | null => {
   if (turn.state === 'MINE_SETUP') {
     // §3.1: таймер мин — в NORMAL и HARDCORE (правила 1.27), в EASY его нет.
     const { mineSetupDurationSec } = GameConfig.modes[gameMode];
@@ -201,15 +205,21 @@ export const turnDeadlineAt = (turn: Turn, gameMode: GameMode): number | null =>
   }
 
   if (turn.state === 'RUNNING') {
-    return turn.startedAt + GameConfig.tempo[turn.tempo].durationSec * MS_IN_SECOND;
+    // §10 п.6: «Полвремени» укорачивает темп финала — та же функция, что у экранов.
+    return turn.startedAt + tempoDurationSec(turn.tempo, turn.round, finalTwist) * MS_IN_SECOND;
   }
 
   return null;
 };
 
 /** Остаток в миллисекундах, не меньше нуля; null — таймера нет. */
-export const remainingMs = (turn: Turn, gameMode: GameMode, now: number): number | null => {
-  const deadlineAt = turnDeadlineAt(turn, gameMode);
+export const remainingMs = (
+  turn: Turn,
+  gameMode: GameMode,
+  finalTwist: FinalTwistId | null,
+  now: number,
+): number | null => {
+  const deadlineAt = turnDeadlineAt(turn, gameMode, finalTwist);
 
   if (deadlineAt === null) return null;
 
@@ -217,8 +227,13 @@ export const remainingMs = (turn: Turn, gameMode: GameMode, now: number): number
 };
 
 /** Истёк ли таймер состояния к моменту `now` (false, если таймера нет). */
-export const isExpired = (turn: Turn, gameMode: GameMode, now: number): boolean => {
-  const deadlineAt = turnDeadlineAt(turn, gameMode);
+export const isExpired = (
+  turn: Turn,
+  gameMode: GameMode,
+  finalTwist: FinalTwistId | null,
+  now: number,
+): boolean => {
+  const deadlineAt = turnDeadlineAt(turn, gameMode, finalTwist);
 
   return deadlineAt !== null && now >= deadlineAt;
 };
@@ -285,6 +300,7 @@ export const disarmBombWord = (
   balance: number,
   index: number,
   gameMode: GameMode,
+  finalTwist: FinalTwistId | null,
 ): DisarmResult => {
   const purchase = buyDisarm({
     balance,
@@ -292,6 +308,7 @@ export const disarmBombWord = (
     gameMode,
     hasDisarmed: turn.disarmedBombIndex !== null,
     bombCount: turn.bombWords.length,
+    finalTwist,
   });
 
   if (!purchase.isAllowed) return purchase;
@@ -322,7 +339,8 @@ export const advanceIfExpired = (
   gameMode: GameMode,
   now: number,
 ): Turn => {
-  if (!isExpired(turn, gameMode, now)) return turn;
+  // Таймер мин подвохи не трогают: «Полвремени» — про темп хода, а не про мины.
+  if (!isExpired(turn, gameMode, null, now)) return turn;
 
   return advanceTurn(turn);
 };
@@ -338,6 +356,8 @@ export const advanceIfExpired = (
 export type TurnContext = {
   gameMode: GameMode;
   isFinalRound: boolean;
+  /** §10 п.6: подвох партии — «Полвремени» меняет дедлайн финального хода. */
+  finalTwist: FinalTwistId | null;
   explainingBalanceAtStart: number;
 };
 
@@ -527,7 +547,7 @@ export const finishIfExpired = (
   context: TurnContext,
   now: number,
 ): TurnEvent => {
-  if (!isExpired(turn, context.gameMode, now)) return { turn, score: NO_SCORE };
+  if (!isExpired(turn, context.gameMode, context.finalTwist, now)) return { turn, score: NO_SCORE };
 
   return finishTurn(turn, 'TIMEOUT', context);
 };

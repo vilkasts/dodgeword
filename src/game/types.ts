@@ -136,7 +136,7 @@ export type PrankDecks = { [Tier in PrankTier]: PrankDeck };
 // ─── Подвох финала (§10 п.6, правила 1.28) ───────────────────────────────
 
 /** Жёсткое общее усложнение 5-го раунда; набор будет пополняться (план 7.0.4). */
-export type FinalTwistId = 'MORE_MINES' | 'BLIND_TEMPO';
+export type FinalTwistId = 'MORE_MINES' | 'BLIND_TEMPO' | 'NO_DISARM' | 'HALF_TIME';
 
 /**
  * §10 п.6: колода подвохов — как у пакостей: вытянутая карта уходит в отбой и

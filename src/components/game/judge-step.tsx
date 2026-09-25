@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { MINE_BLAST_MS } from '@/components/ui/mine-plate';
 import { JudgeScreen } from '@/components/game/judge-screen';
 import type { JudgeBombWord } from '@/components/game/judge-screen';
-import { GameConfig, playerDisplayName, teamDisplayName } from '@/game';
+import { playerDisplayName, teamDisplayName, tempoDurationSec } from '@/game';
 import { useFinalTurnChip } from '@/hooks/use-final-twist';
 import type { FinalTwistId, ActivePrank, Player, Team, Tempo } from '@/game';
 import { useHaptics } from '@/hooks/use-haptics';
@@ -130,7 +130,8 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   const explainerName =
     explainer === null ? null : playerDisplayName(teamNames, explainingTeam.nounId, explainer);
   // До старта полоса стоит полной: место под таймер занято, но отсчёта нет.
-  const totalSec = GameConfig.tempo[tempo].durationSec;
+  // «Полвремени» (§10 п.6): та же длительность, что у дедлайна хода.
+  const totalSec = tempoDurationSec(tempo, round, finalTwist);
   const finalChip = useFinalTurnChip(round, finalTwist);
   const bombs: readonly JudgeBombWord[] = bombWords.map((word, index) => ({
     word,

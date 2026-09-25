@@ -80,6 +80,7 @@ export type GameConfigShape = {
   finalWordMultiplier: number;
   finalBombMultiplier: number;
   finalTwistMines: number;
+  finalTwistTempoFactor: number;
   blitzDurationSec: number;
   blitzWordsMax: number;
   blitzWordPoints: number;
@@ -142,6 +143,11 @@ export const GameConfig: GameConfigShape = {
    * покупка и в maxExtraMines не входит.
    */
   finalTwistMines: 2,
+  /**
+   * §10 п.6, правила 1.32: подвох «Полвремени» — множитель длительности темпов
+   * финала; округление вверх, поэтому «Молния» 15 → 8 с, а не 7,5. ⚠ проверить.
+   */
+  finalTwistTempoFactor: 0.5,
   /** §11: блиц. */
   blitzDurationSec: TURN_DURATION_SEC,
   blitzWordsMax: 10,

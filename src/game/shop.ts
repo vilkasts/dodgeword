@@ -89,9 +89,10 @@
  */
 
 import { GameConfig } from './config';
-import { isPrankBuiltIntoRound } from './final';
+import { isDisarmBlockedByTwist, isPrankBuiltIntoRound } from './final';
 import { shuffle } from './shuffle';
 import type {
+  FinalTwistId,
   ActivePrank,
   GameMode,
   Prank,
@@ -326,7 +327,9 @@ export type PurchaseError =
   | 'LETTERS_REQUIRED'
   | 'NOT_IN_MODE'
   /** §10 п.5 (правила 1.28): «Руки за спиной» в финале — уже правило раунда. */
-  | 'FINAL_NO_HANDS';
+  | 'FINAL_NO_HANDS'
+  /** §10 п.6 (правила 1.32): подвох «Без разминирования» — мины в финале не снимаются. */
+  | 'TWIST_NO_DISARM';
 
 /**
  * Результат покупки. Функции чистые, поэтому UI зовёт их и для того, чтобы
@@ -463,6 +466,8 @@ export type DisarmInput = {
   hasDisarmed: boolean;
   /** Сколько мин вписал соперник: пустой список снимать нечего (EXPL-08). */
   bombCount: number;
+  /** §10 п.6: подвох партии — «Без разминирования» закрывает покупку в финале. */
+  finalTwist: FinalTwistId | null;
 };
 
 /**
@@ -479,8 +484,11 @@ export const canDisarm = ({
   gameMode,
   hasDisarmed,
   bombCount,
+  finalTwist,
 }: DisarmInput): PurchaseError | null => {
   if (round < GameConfig.modes[gameMode].unlocksAtRound.disarm) return 'LOCKED_UNTIL_ROUND';
+  // Раньше мин и очков: подвох закрывает разминирование целиком (FINAL-10).
+  if (isDisarmBlockedByTwist(round, finalTwist)) return 'TWIST_NO_DISARM';
   if (hasDisarmed) return 'ALREADY_DISARMED';
   // Раньше очков: без мин экран говорит «нечего», а не «не хватает» (EXPL-08).
   if (bombCount === 0) return 'NOTHING_TO_DISARM';

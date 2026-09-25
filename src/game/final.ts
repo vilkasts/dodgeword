@@ -16,19 +16,32 @@
  *   INV-11    после финала, брошенной партии и «Новой игры» все карты учтены;
  *             потерянный подвох, подвох в р3 и финал без подвоха — нарушения
  *   снимок    версия 13, колода подвохов читается, партия store — без нарушений
+ *
+ * Подвохи 1.32 сверены скриптом (7.0.4, 2026-09-25):
+ *   FINAL-11  «Полвремени» в р5: 30 / 15 / 8 с, в р4 и без подвоха — 60 / 30 / 15;
+ *             дедлайн «Молнии» — 8 с; на 31-й секунде «Прогулки» — TIMEOUT
+ *   FINAL-10  «Без разминирования» в р5 — TWIST_NO_DISARM во всех режимах, раньше
+ *             «не хватает очков»; в р4 и под другим подвохом — можно; снятая мина
+ *             под подвохом — нарушение §12
+ *   FINAL-08  четыре партии — четыре разных подвоха, колода учтена (INV-11)
  */
 
 import { GameConfig } from './config';
 import { shuffle } from './shuffle';
-import type { FinalTwistDeck, FinalTwistId, PrankId } from './types';
+import type { FinalTwistDeck, FinalTwistId, PrankId, Tempo } from './types';
 
 /** §10: последний раунд партии — «Финал». */
 export const isFinalRound = (round: number): boolean => round === GameConfig.roundsTotal;
 
 // ─── Подвох финала (§10 п.6) ─────────────────────────────────────────────
 
-/** Стартовый набор подвохов, §10 таблица; пополняется в плане 7.0.4. */
-export const FINAL_TWISTS: readonly FinalTwistId[] = ['MORE_MINES', 'BLIND_TEMPO'];
+/** Набор подвохов, §10 таблица: стартовые два (1.28) и два из плана 7.0.4 (1.32). */
+export const FINAL_TWISTS: readonly FinalTwistId[] = [
+  'MORE_MINES',
+  'BLIND_TEMPO',
+  'NO_DISARM',
+  'HALF_TIME',
+];
 
 export const createFinalTwistDeck = (random: () => number): FinalTwistDeck => ({
   draw: shuffle(FINAL_TWISTS, random),
@@ -94,3 +107,25 @@ const PRANK_BUILT_INTO_FINAL: PrankId = 'NO_HANDS';
 /** §10 п.5, FINAL-03/09: карта в витрине есть, но в этом раунде не продаётся. */
 export const isPrankBuiltIntoRound = (prankId: PrankId, round: number): boolean =>
   isFinalRound(round) && prankId === PRANK_BUILT_INTO_FINAL;
+
+/**
+ * §10 п.6, «Полвремени» (правила 1.32): длительность темпа хода. В финале под
+ * этим подвохом — вдвое короче с округлением вверх (30 / 15 / 8 с), иначе как
+ * в таблице темпов. Единственное место, где читается `durationSec`: дедлайн
+ * хода, таймер судьи и подпись на карточке темпа обязаны совпадать.
+ */
+export const tempoDurationSec = (
+  tempo: Tempo,
+  round: number,
+  finalTwist: FinalTwistId | null,
+): number => {
+  const base = GameConfig.tempo[tempo].durationSec;
+
+  if (!isFinalRound(round) || finalTwist !== 'HALF_TIME') return base;
+
+  return Math.ceil(base * GameConfig.finalTwistTempoFactor);
+};
+
+/** §10 п.6, «Без разминирования» (правила 1.32): в финале мины не снимаются. */
+export const isDisarmBlockedByTwist = (round: number, finalTwist: FinalTwistId | null): boolean =>
+  isFinalRound(round) && finalTwist === 'NO_DISARM';

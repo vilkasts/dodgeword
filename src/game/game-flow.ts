@@ -254,6 +254,7 @@ export const balanceAfterDelta = (balance: number, delta: number): number =>
 export const turnContext = (game: Game, turn: Turn): TurnContext => ({
   gameMode: game.gameMode,
   isFinalRound: isFinalRound(turn.round),
+  finalTwist: game.finalTwist,
   // Баланс не меняется в течение хода, поэтому «на начало хода» — это он и есть.
   explainingBalanceAtStart: game.teamStates[turn.explainingTeam].balance,
 });

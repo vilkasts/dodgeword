@@ -19,7 +19,7 @@ import type { FinalTwistId, Game, GameMode, Session, TeamId, WordDifficulty } fr
  * 1.23): отметки сдвинутся при возобновлении, и ночь не съест таймер.
  */
 
-const SESSION_VERSION = 16;
+const SESSION_VERSION = 17;
 
 /** Единственный слот витрины, который бывает пустым: «троек» нет в EASY (§9). */
 const OPTIONAL_OFFER_TIER = 3;
