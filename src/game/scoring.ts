@@ -15,6 +15,14 @@
  *   SCORE-05  EASY     2 подрыва при 0, затем GUESSED → B 0→0→0→1, A 2→3→4
  *   SCORE-06  EASY     подрыв при балансе 3 → B 3→2
  *   §10 п.3   финал    GUESSED ×1 / LIGHTNING → +2 / +6
+ *
+ * Финал, правила 1.28 (7.0.2.2, 2026-09-25) — скриптом по автомату хода и исправлению итога:
+ *   FINAL-04  N/HARD   BOMB_HIT в р5        → B  0, A +2 (в р4 — A +1)
+ *   FINAL-04  EASY     подрыв при балансе 3 → B 3→2, A +2 (штраф не удвоен)
+ *   FINAL-04  EASY     2 подрыва при 1, GUESSED ×1 → B 1→0→0→+2, A +4
+ *   SCORE-13  исправление в р5 на BOMB_HIT → A +2, как у хода, так и кончившегося
+ *   FINAL-03/09 магазин: NO_HANDS в р5 → FINAL_NO_HANDS во всех режимах (раньше очков,
+ *             после PRANK_USED), в р4 — продаётся; инвариант PRANK_BUILT_INTO_ROUND — только р5
  */
 
 import { GameConfig } from './config';
@@ -41,11 +49,19 @@ export const wordPoints = (tempo: Tempo, isFinalRound: boolean): number => {
 };
 
 /**
+ * §8: награда минирующей команде за одну сработавшую мину — R, в финале
+ * × finalBombMultiplier (§10 п.4). Единственное место, где читается
+ * bombHitReward: иначе исправление итога и сам ход разошлись бы в финале.
+ */
+export const bombHitPoints = (isFinalRound: boolean): number =>
+  GameConfig.bombHitReward * (isFinalRound ? GameConfig.finalBombMultiplier : 1);
+
+/**
  * §8, EASY: одно срабатывание мины, ход продолжается.
  * Штраф обрезается текущим балансом — §12 запрещает уходить ниже нуля,
  * поэтому при балансе 0 подрыв ничего не отнимает, но награду A приносит.
  */
-export const scoreBombHit = (explainingBalance: number): TurnScore => {
+export const scoreBombHit = (explainingBalance: number, isFinalRound: boolean): TurnScore => {
   const affordablePenalty = Math.min(
     GameConfig.easyBombPenaltyPoints,
     Math.max(0, explainingBalance),
@@ -53,7 +69,7 @@ export const scoreBombHit = (explainingBalance: number): TurnScore => {
 
   return {
     explainingDelta: -affordablePenalty,
-    miningDelta: GameConfig.bombHitReward,
+    miningDelta: bombHitPoints(isFinalRound),
   };
 };
 
@@ -90,5 +106,5 @@ export const scoreTurnEnd = ({
   if (!GameConfig.modes[gameMode].bombEndsTurn) return NO_CHANGE;
 
   // NORMAL/HARDCORE: слово не засчитано, минирующая команда получает награду.
-  return { explainingDelta: 0, miningDelta: GameConfig.bombHitReward };
+  return { explainingDelta: 0, miningDelta: bombHitPoints(isFinalRound) };
 };

@@ -15,6 +15,7 @@
  */
 
 import { GameConfig } from './config';
+import { isPrankBuiltIntoRound } from './final';
 import { minesForRound } from './game-flow';
 import { normalizeWord } from './mines';
 import { isPrankInMode, prankTiersForMode } from './shop';
@@ -35,6 +36,7 @@ export type InvariantCode =
   | 'UNKNOWN_DISARMED_BOMB'
   | 'WRONG_OFFER_TIER'
   | 'PRANK_NOT_IN_MODE'
+  | 'PRANK_BUILT_INTO_ROUND'
   | 'TOO_MANY_TURNS_IN_ROUND'
   | 'TEAM_PLAYED_TWICE';
 
@@ -72,6 +74,13 @@ export const checkTurn = (turn: Turn, gameMode: GameMode): readonly InvariantVio
   if (turn.activePrank !== null && !isPrankInMode(turn.activePrank.prank.id, gameMode)) {
     violations.push(
       violation('PRANK_NOT_IN_MODE', `Пакость ${turn.activePrank.prank.id} в режиме ${gameMode}`),
+    );
+  }
+
+  // §12 (правила 1.28): в финале «Руки за спиной» не покупается — это правило раунда.
+  if (turn.activePrank !== null && isPrankBuiltIntoRound(turn.activePrank.prank.id, turn.round)) {
+    violations.push(
+      violation('PRANK_BUILT_INTO_ROUND', `Пакость ${turn.activePrank.prank.id} куплена в финале`),
     );
   }
 

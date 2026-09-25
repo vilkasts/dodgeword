@@ -21,6 +21,7 @@
  */
 
 import { GameConfig, MS_IN_SECOND } from './config';
+import { isFinalRound } from './final';
 import { createPrankOffer, returnPrankOfferToDecks } from './shop';
 import type {
   BlitzRound,
@@ -93,9 +94,6 @@ export const roundUnlocks = (round: number, gameMode: GameMode): readonly RoundU
 
   return opened.filter(([, at]) => at === round).map(([unlock]) => unlock);
 };
-
-/** §10: последний раунд партии — «Финал». */
-export const isFinalRound = (round: number): boolean => round === GameConfig.roundsTotal;
 
 export type CreateGameInput = {
   gameMode: Game['gameMode'];

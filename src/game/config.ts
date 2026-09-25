@@ -78,6 +78,7 @@ export type GameConfigShape = {
   bombHitReward: number;
   easyBombPenaltyPoints: number;
   finalWordMultiplier: number;
+  finalBombMultiplier: number;
   blitzDurationSec: number;
   blitzWordsMax: number;
   blitzWordPoints: number;
@@ -128,6 +129,12 @@ export const GameConfig: GameConfigShape = {
   easyBombPenaltyPoints: 1,
   /** §10 п.3: множитель цены слова в финале, стекуется с темпом. ⚠ проверить. */
   finalWordMultiplier: 2,
+  /**
+   * §10 п.4 (правила 1.28): награда за подрыв в финале — у отстающих два пути
+   * догнать, объяснить дорого или хорошо заминировать. Штраф EASY не умножается.
+   * ⚠ проверить.
+   */
+  finalBombMultiplier: 2,
   /** §11: блиц. */
   blitzDurationSec: TURN_DURATION_SEC,
   blitzWordsMax: 10,

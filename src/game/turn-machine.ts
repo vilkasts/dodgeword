@@ -48,7 +48,7 @@
 
 import { GameConfig, MS_IN_SECOND } from './config';
 import { buyDisarm } from './shop';
-import { scoreBombHit, scoreTurnEnd } from './scoring';
+import { bombHitPoints, scoreBombHit, scoreTurnEnd } from './scoring';
 import type { TurnScore } from './scoring';
 import type { PurchaseError, SimplePurchase } from './shop';
 import type {
@@ -348,9 +348,9 @@ const balanceAfterHits = (startBalance: number, hits: number): number =>
   Math.max(0, startBalance - hits * GameConfig.easyBombPenaltyPoints);
 
 /** §8, EASY: суммарное начисление за все подрывы хода. */
-const easyHitsScore = (hits: number, startBalance: number): TurnScore => ({
+const easyHitsScore = (hits: number, startBalance: number, isFinalRound: boolean): TurnScore => ({
   explainingDelta: balanceAfterHits(startBalance, hits) - startBalance,
-  miningDelta: hits * GameConfig.bombHitReward,
+  miningDelta: hits * bombHitPoints(isFinalRound),
 });
 
 /**
@@ -415,7 +415,7 @@ const scoreWholeTurn = (
   // и есть завершающее событие, его уже посчитал scoreTurnEnd (§8).
   const hitsScore = GameConfig.modes[gameMode].bombEndsTurn
     ? NO_SCORE
-    : easyHitsScore(hits, explainingBalanceAtStart);
+    : easyHitsScore(hits, explainingBalanceAtStart, isFinalRound);
 
   return {
     total: {
@@ -482,7 +482,7 @@ export const hitBombWord = (
   // EASY: штраф считается от баланса на момент подрыва, а не от начального.
   const balanceNow = balanceAfterHits(context.explainingBalanceAtStart, turn.hitBombWords.length);
 
-  return { turn: hitTurn, score: scoreBombHit(balanceNow) };
+  return { turn: hitTurn, score: scoreBombHit(balanceNow, context.isFinalRound) };
 };
 
 /** §6 экран 3: «Угадали!» — слово засчитано даже после подрывов в EASY. */

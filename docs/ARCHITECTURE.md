@@ -118,6 +118,7 @@ dodgeword/
     │   ├── types.ts          #   Game, Turn, Team, Player, TurnState… (§2)
     │   ├── config.ts         #   GameConfig: все числа правил (§3)
     │   ├── content-locks.ts  #   что закрыто до покупки и какие сложности разрешены (§14.1)
+    │   ├── final.ts          #   чем «Финал» отличается от раундов (§10): isFinalRound, «без жестов»
     │   ├── game-flow.ts      #   партия: раунды, финал, блиц (§5, §10, §11)
     │   ├── invariants.ts     #   проверки §12
     │   ├── list-order.ts     #   перестановка элемента списка: игроки (§4) и мины (§6, правила 1.22)

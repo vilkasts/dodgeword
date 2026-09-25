@@ -89,6 +89,7 @@
  */
 
 import { GameConfig } from './config';
+import { isPrankBuiltIntoRound } from './final';
 import type {
   ActivePrank,
   GameMode,
@@ -340,7 +341,9 @@ export type PurchaseError =
   | 'NO_SUCH_BOMB'
   | 'LOCKED_UNTIL_ROUND'
   | 'LETTERS_REQUIRED'
-  | 'NOT_IN_MODE';
+  | 'NOT_IN_MODE'
+  /** §10 п.5 (правила 1.28): «Руки за спиной» в финале — уже правило раунда. */
+  | 'FINAL_NO_HANDS';
 
 /**
  * Результат покупки. Функции чистые, поэтому UI зовёт их и для того, чтобы
@@ -404,6 +407,8 @@ export const canBuyPrank = ({
   hasBoughtPrank,
 }: Omit<PrankPurchaseInput, 'letters'>): PurchaseError | null => {
   if (round < GameConfig.modes[gameMode].unlocksAtRound.shop) return 'LOCKED_UNTIL_ROUND';
+  // Раньше «уже выбрана» и очков: ни другая корзина, ни баланс карту в финале не вернут.
+  if (isPrankBuiltIntoRound(prank.id, round)) return 'FINAL_NO_HANDS';
   if (hasBoughtPrank) return 'PRANK_ALREADY_BOUGHT';
   if (prankPrice(prank) > balance) return 'NOT_ENOUGH_POINTS';
 
