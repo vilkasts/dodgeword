@@ -322,6 +322,16 @@ export type GameStore = {
   nextTurn: () => Promise<NextStep>;
   /** §10 п.1, правила 1.31: «Поехали» на экране входа — первый ход финала. */
   startFinal: () => Promise<NextStep>;
+  /**
+   * §14, EVENING-01: «Ещё партию» — новая партия того же вечера: команды,
+   * счёт побед и вечерние колоды остаются, кто ходит первым — монетка.
+   *
+   * Сверено скриптом по store (7.3.1, 2026-09-25): три партии одного вечера —
+   * победа, победа, «Победила дружба» → счёт 2 : 2 (дружба +1 обеим); команды
+   * те же; посреди партии — SKIPPED; 13 пакостей и 4 подвоха учтены после
+   * каждой партии; dev-инварианты молчат.
+   */
+  startNextGame: () => Promise<NextStep>;
   /** §11: «Начали» — пошёл таймер блиц-хода, на экране первое простое слово. */
   startBlitzTurn: () => Promise<NextStep>;
   /** §11, BLITZ-03: «Угадали» (+1) или «Пропустить» (сгорает) — и следующее слово. */
@@ -406,6 +416,38 @@ export const useGameStore = create<GameStore>((set, get) => {
    *   —         второе нажатие после перехода → SKIPPED, а не ложное окно
    *   WORDS-04  старт партии с исчерпанным набором → PACK_EXHAUSTED
    */
+  /**
+   * §5, WORDS-01: первый ход новой партии — слово из набора и ход по плану.
+   * null — набор исчерпан (WORDS-04): партия не создаётся, ничего не записано.
+   */
+  const withFirstTurn = async (
+    game: Game,
+    teams: Session['teams'],
+    wordPackId: string,
+    difficulty: Session['difficulty'],
+  ): Promise<Game | null> => {
+    const plan = planNextTurn(game, teams);
+    const targetWord = await takeWord(
+      wordPackId,
+      get().packLanguage,
+      allowedDifficulties(difficulty, get().isAddonUnlocked),
+    );
+
+    if (plan === null || targetWord === null) return null;
+
+    return {
+      ...game,
+      currentTurn: createTurn({
+        round: plan.round,
+        explainingTeam: plan.explainingTeam,
+        miningTeam: plan.miningTeam,
+        explainer: plan.explainer,
+        gameMode: game.gameMode,
+        targetWord,
+      }),
+    };
+  };
+
   const continueAfter = async (session: Session, game: Game): Promise<NextStep> => {
     const { commit } = get();
     // Та же развилка, по которой экран итогов подписал кнопку (6.7.1).
@@ -636,14 +678,9 @@ export const useGameStore = create<GameStore>((set, get) => {
         random,
       });
 
-      const plan = planNextTurn(game, teams);
-      const targetWord = await takeWord(
-        setup.wordPackId,
-        get().packLanguage,
-        allowedDifficulties(setup.difficulty, get().isAddonUnlocked),
-      );
+      const started = await withFirstTurn(game, teams, setup.wordPackId, setup.difficulty);
 
-      if (plan === null || targetWord === null) return 'PACK_EXHAUSTED';
+      if (started === null) return 'PACK_EXHAUSTED';
 
       commit({
         teams,
@@ -653,17 +690,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         wins: { FIRST: 0, SECOND: 0 },
         prankDecks: decks,
         finalTwistDeck: createFinalTwistDeck(random),
-        game: {
-          ...game,
-          currentTurn: createTurn({
-            round: plan.round,
-            explainingTeam: plan.explainingTeam,
-            miningTeam: plan.miningTeam,
-            explainer: plan.explainer,
-            gameMode: game.gameMode,
-            targetWord,
-          }),
-        },
+        game: started,
       });
 
       set({ setup: null });
@@ -966,6 +993,35 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
 
       return continueAfter(session, finished);
+    },
+
+    startNextGame: async () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+
+      // Только из законченной партии: недоигранную «Ещё партию» не перечеркнёт.
+      if (session === null || game === null || game.stage !== 'FINISHED') return 'SKIPPED';
+
+      // Карты прошлой партии уже в отбое (applyGameToSession) — колоды целые.
+      const { game: next, decks } = createGame({
+        gameMode: session.gameMode,
+        wordPackId: session.wordPackId,
+        firstTeam: coinFlip(random),
+        decks: session.prankDecks,
+        random,
+      });
+      const started = await withFirstTurn(
+        next,
+        session.teams,
+        session.wordPackId,
+        session.difficulty,
+      );
+
+      if (started === null) return 'PACK_EXHAUSTED';
+
+      commit({ ...session, prankDecks: decks, game: started });
+
+      return 'NEXT_TURN';
     },
 
     startFinal: async () => {
