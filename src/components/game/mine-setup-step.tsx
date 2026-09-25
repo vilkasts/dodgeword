@@ -230,7 +230,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         }
         emptyOkNote={t('emptyOk')}
         fieldPlaceholder={t('fieldPlaceholder')}
-        isNextDisabled={hasRejectedField}
+        isNextDisabled={!isRevealed || hasRejectedField}
         forLabel={t('forTeam', { team: teamDisplayName(teamNames, explainingTeam) })}
         armedLabel={t('armed')}
         fields={fields}
@@ -240,7 +240,8 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         maxLength={GameConfig.maxBombWordLength}
         miningLabel={t('mining', { team: teamDisplayName(teamNames, miningTeam) })}
         musicLabel={music.isPlaying ? t('music.stop') : t('music.play')}
-        nextLabel={hasRejectedField ? t('nextRejected') : t('next')}
+        // Причина — на самой кнопке (CLAUDE.md): сначала слово, потом дефектная мина.
+        nextLabel={!isRevealed ? t('nextUnseen') : hasRejectedField ? t('nextRejected') : t('next')}
         revealNote={t('reveal.note')}
         quitLabel={tQuit('confirm')}
         roundLabel={t('roundLabel', { round })}

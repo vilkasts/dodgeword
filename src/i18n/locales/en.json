@@ -231,7 +231,7 @@
       "button": "Team «{{team}}» sets the mines"
     },
     "reveal": {
-      "note": "Tap the card to reveal the word and the mine fields.",
+      "note": "Tap the card to open the word.",
       "secret": "secret!",
       "timerNote": "Hardcore mode: the moment you open the word, you get {{seconds}} seconds for all the mines.",
       "timerNoteNormal": "Once you open the word, you get {{seconds}} seconds for the mines."
@@ -246,6 +246,7 @@
       "EMPTY": "empty"
     },
     "nextRejected": "One of the mines is faulty",
+    "nextUnseen": "Open the word first",
     "emptyConfirm": {
       "title": "No mines at all?",
       "note": "The rivals will walk the turn through, and there will be nothing for you to score on. Close this to go back and set at least one.",

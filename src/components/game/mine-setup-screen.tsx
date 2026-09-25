@@ -11,7 +11,6 @@ import { CloseButton } from '@/components/ui/close-button';
 import { DragHandleIcon } from '@/components/ui/drag-handle-icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import { MascotCat } from '@/components/ui/mascot-cat';
 import { MineIcon } from '@/components/ui/mine-icon';
 import { ReorderableList } from '@/components/ui/reorderable-list';
 import { Screen } from '@/components/ui/screen';
@@ -59,14 +58,14 @@ type MineSetupScreenProps = {
   /** «Финал: без жестов · Мин +2» — правила финального хода; null — не финал. */
   finalChip: string | null;
   /**
-   * Подпись кнопки. Их две: рабочая и «мина с дефектом» — подпись и есть
-   * объяснение, отдельной строки под ней нет. «Не взглянули на слово» ушла в
-   * правилах 1.29: до раскрытия кнопки на экране нет вовсе.
+   * Подпись кнопки. Их три: рабочая, «сначала откройте слово» (до раскрытия,
+   * правила 1.37) и «мина с дефектом» — подпись и есть объяснение, отдельной
+   * строки под ней нет.
    */
   nextLabel: string;
   /** Кнопка недоступна: причина уже написана на ней самой. */
   isNextDisabled: boolean;
-  /** Подсказка под карточкой до раскрытия (MINE-08): «Коснитесь карточки — …». */
+  /** Подсказка под карточкой до раскрытия (MINE-08): «Коснитесь карточки — откроется слово». */
   revealNote: string;
   secretLabel: string;
   /** Слово раскрыто (`revealedAt`): до этого на экране только карточка (INV-09). */
@@ -99,13 +98,12 @@ type MineSetupScreenProps = {
 
 const MUSIC_ICON_SIZE = 22;
 const ARMED_ICON_SIZE = 16;
-/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
-const CAT_SIZE = 138;
 
 /**
- * Экран мин (§6 экран 1): телефон у минирующей команды, слово под плёнкой на
- * карточке — как у объясняющего, одно касание раскрывает его, поля и таймер
- * (правила 1.29). Пустые поля допустимы — в ходу просто будет меньше мин
+ * Экран мин (§6 экран 1): телефон у минирующей команды. Сначала заставка
+ * (`mine-setup-gate.tsx`, правила 1.37), за ней сразу рабочий экран: слово под
+ * плёнкой на карточке, как у объясняющего, поля и кнопка; одно касание
+ * раскрывает слово и запускает таймер (правила 1.29). Пустые поля допустимы — в ходу просто будет меньше мин
  * (MINE-03), поэтому «Далее» активна всегда.
  *
  * Прокручивается **весь экран**, а не список полей. Закреплённые сверху слово
@@ -209,7 +207,7 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
             {/* Пакость — контекст для выбора мин, поэтому над ними, а не под. */}
             {/* Правила финала — рядом с пакостью: и то и другое ограничивает
             объясняющего, под это минируют (§10 п.5–6). */}
-            {isRevealed && (prankLabel !== null || finalChip !== null) && (
+            {(prankLabel !== null || finalChip !== null) && (
               <View className="flex-row flex-wrap gap-2">
                 {finalChip !== null && (
                   <Chip label={finalChip} testID="mine-setup.final-chip" variant="accent" />
@@ -217,17 +215,6 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
                 {prankLabel !== null && (
                   <Chip label={prankLabel} testID="mine-setup.prank-chip" variant="dark" />
                 )}
-              </View>
-            )}
-
-            {/* До раскрытия карточка стоит посередине под хитрым котом. Центрируют
-            распорки, а не другая обёртка: карточка обязана остаться тем же
-            узлом, иначе после первого касания она пересоздалась бы под плёнкой
-            и слово пришлось бы открывать второй раз. */}
-            {!isRevealed && <View className="flex-1" />}
-            {!isRevealed && (
-              <View className="items-center">
-                <MascotCat emotion="sly" size={CAT_SIZE} />
               </View>
             )}
 
@@ -265,93 +252,90 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
               )}
             </View>
 
-            {!isRevealed && <View className="flex-1" />}
+            {/* Поля и кнопка — сразу, без второго «пустого» экрана (правила 1.37):
+            заставка уже сделала паузу, а кнопка до раскрытия слова называет
+            причину, по которой она ещё не нажимается. */}
+            <>
+              <View className="flex-row justify-end">
+                <Text
+                  className="font-body-extrabold text-body-sm text-ink"
+                  testID="mine-setup.counter"
+                >
+                  {counterLabel}
+                </Text>
+              </View>
 
-            {/* Поля и кнопка — только после раскрытия: минировать, не видев слова,
-            нечего, поэтому и причины «не взглянули на слово» у кнопки нет. */}
-            {isRevealed && (
-              <>
-                <View className="flex-row justify-end">
-                  <Text
-                    className="font-body-extrabold text-body-sm text-ink"
-                    testID="mine-setup.counter"
-                  >
-                    {counterLabel}
-                  </Text>
-                </View>
-
-                <View className="gap-2">
-                  {/* Долгое нажатие на слово тянет строку (правила 1.22), «≡» перед
+              <View className="gap-2">
+                {/* Долгое нажатие на слово тянет строку (правила 1.22), «≡» перед
                   номером — подсказка. Как имя игрока (player-card): в покое
                   строка — текст, поле ввода появляется по касанию, и на это
                   время перетаскивание выключено. */}
-                  <ReorderableList
-                    gap="tight"
-                    isDragEnabled={editingIndex === null}
-                    items={fields}
-                    keyOf={(field) => field.key}
-                    renderItem={(field, index) => (
-                      <Input
-                        errorText={field.errorText ?? undefined}
-                        isEditing={editingIndex === index}
-                        leading={
-                          <View testID={`mine-setup.handle-${index + 1}`}>
-                            <DragHandleIcon />
+                <ReorderableList
+                  gap="tight"
+                  isDragEnabled={editingIndex === null}
+                  items={fields}
+                  keyOf={(field) => field.key}
+                  renderItem={(field, index) => (
+                    <Input
+                      errorText={field.errorText ?? undefined}
+                      isEditing={editingIndex === index}
+                      leading={
+                        <View testID={`mine-setup.handle-${index + 1}`}>
+                          <DragHandleIcon />
+                        </View>
+                      }
+                      maxLength={maxLength}
+                      placeholder={fieldPlaceholder}
+                      prefix={String(index + 1)}
+                      testID={`mine-setup.input-${index + 1}`}
+                      // Хвалить недописанное так же рано, как ругать: пока поле в
+                      // режиме ввода, справа пусто — отметка появляется в покое.
+                      trailing={
+                        field.isArmed && editingIndex !== index ? (
+                          <View
+                            className="flex-row items-center gap-1"
+                            testID={`mine-setup.input-${index + 1}-armed`}
+                          >
+                            <MineIcon
+                              fill={SVG_COLORS.blast}
+                              size={ARMED_ICON_SIZE}
+                              stroke={SVG_COLORS.ink}
+                            />
+                            <Text className="font-body-extrabold text-body-sm text-leaf-deep">
+                              {armedLabel}
+                            </Text>
                           </View>
-                        }
-                        maxLength={maxLength}
-                        placeholder={fieldPlaceholder}
-                        prefix={String(index + 1)}
-                        testID={`mine-setup.input-${index + 1}`}
-                        // Хвалить недописанное так же рано, как ругать: пока поле в
-                        // режиме ввода, справа пусто — отметка появляется в покое.
-                        trailing={
-                          field.isArmed && editingIndex !== index ? (
-                            <View
-                              className="flex-row items-center gap-1"
-                              testID={`mine-setup.input-${index + 1}-armed`}
-                            >
-                              <MineIcon
-                                fill={SVG_COLORS.blast}
-                                size={ARMED_ICON_SIZE}
-                                stroke={SVG_COLORS.ink}
-                              />
-                              <Text className="font-body-extrabold text-body-sm text-leaf-deep">
-                                {armedLabel}
-                              </Text>
-                            </View>
-                          ) : undefined
-                        }
-                        value={field.value}
-                        onBlur={() => onBlurField(index)}
-                        onChangeText={(value) => onChangeField(index, value)}
-                        onStartEdit={() => onStartEditField(index)}
-                      />
-                    )}
-                    testID="mine-setup.fields"
-                    onMove={onMoveField}
-                  />
+                        ) : undefined
+                      }
+                      value={field.value}
+                      onBlur={() => onBlurField(index)}
+                      onChangeText={(value) => onChangeField(index, value)}
+                      onStartEdit={() => onStartEditField(index)}
+                    />
+                  )}
+                  testID="mine-setup.fields"
+                  onMove={onMoveField}
+                />
 
-                  {/* Сразу за последним полем, а не у нижней кромки экрана: над
+                {/* Сразу за последним полем, а не у нижней кромки экрана: над
                   списком строка читалась как условие перед вводом, у кромки —
                   как сноска ко всему экрану. mt-2 к gap-2 даёт ровно 16. */}
-                  <Text className="mt-2 font-body text-body-sm text-cocoa">{emptyOkNote}</Text>
-                </View>
+                <Text className="mt-2 font-body text-body-sm text-cocoa">{emptyOkNote}</Text>
+              </View>
 
-                {/* Распорка: на коротком списке кнопка прижата к низу экрана, на
+              {/* Распорка: на коротком списке кнопка прижата к низу экрана, на
                 длинном — едет следом за полями внутри общей прокрутки. */}
-                <View className="flex-1" />
+              <View className="flex-1" />
 
-                {!isKeyboardVisible && (
-                  <Button
-                    isDisabled={isNextDisabled}
-                    label={nextLabel}
-                    testID="mine-setup.btn-next"
-                    onPress={onNext}
-                  />
-                )}
-              </>
-            )}
+              {!isKeyboardVisible && (
+                <Button
+                  isDisabled={isNextDisabled}
+                  label={nextLabel}
+                  testID="mine-setup.btn-next"
+                  onPress={onNext}
+                />
+              )}
+            </>
           </>
         )}
       </View>
