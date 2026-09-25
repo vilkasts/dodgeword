@@ -17,7 +17,7 @@ type PauseStepProps = {
 export const PauseStep: FC<PauseStepProps> = ({ session, game, onResume, onBack }) => {
   const { t } = useTranslation('pause');
   const { t: tRound } = useTranslation('round');
-  const { t: tMain } = useTranslation('main');
+  const { t: tFinal } = useTranslation('final');
   const teamNames = useTeamNameLists();
 
   const holder = game.currentTurn === null ? null : phoneHolder(game.currentTurn);
@@ -47,12 +47,14 @@ export const PauseStep: FC<PauseStepProps> = ({ session, game, onResume, onBack 
       phoneLine={phoneLine}
       resumeLabel={t('resume')}
       roundLabel={tRound('label', { round: game.round })}
-      score={tMain('gameScore', {
-        first: teamDisplayName(teamNames, session.teams.FIRST),
-        firstScore: game.teamStates.FIRST.balance,
-        second: teamDisplayName(teamNames, session.teams.SECOND),
-        secondScore: game.teamStates.SECOND.balance,
-      })}
+      score={{
+        firstName: teamDisplayName(teamNames, session.teams.FIRST),
+        secondName: teamDisplayName(teamNames, session.teams.SECOND),
+        value: tFinal('score', {
+          first: game.teamStates.FIRST.balance,
+          second: game.teamStates.SECOND.balance,
+        }),
+      }}
       title={t('title')}
       onBack={onBack}
       onResume={onResume}
