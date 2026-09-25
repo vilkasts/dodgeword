@@ -174,8 +174,8 @@ dodgeword/
     │   │                     #   исправление итога (правила 1.24): result-correction-layer (выбор, превью) →
     │   │                     #   result-correction-dialog (тупое окно) + correction-option, correction-mine
     │   ├── main/             #   карточки главного экрана и заставка (6.24): dodge-demo (сцена),
-    │   │                     #   dodge-motion (путь и позы — worklet-функции такта), dodge-cat, dodge-scenery
-    │   │                     #   (следы, мины, «Было близко!»); dodge-cat-shapes.ts — ГЕНЕРИРУЕТСЯ из превью
+    │   │                     #   dodge-motion (ключевые кадры — worklet-функции такта), dodge-cat, dodge-scenery
+    │   │                     #   (мины, «Было близко!»); dodge-cat-shapes.ts — ГЕНЕРИРУЕТСЯ из превью
     │   ├── settings/         #   карточка наборов слов на экране настроек
     │   └── setup/            #   экраны подготовки: барабан имён, печать, слой мечей,
     │                         #   карточка игрока, карточка режима, кнопка-монета;
