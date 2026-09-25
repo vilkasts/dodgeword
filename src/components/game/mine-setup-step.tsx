@@ -129,11 +129,6 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
    */
   const [editingKey, setEditingKey] = useState<number | null>(null);
   const editingIndex = drafts.findIndex((draft) => draft.key === editingKey);
-  /**
-   * Заглянули ли под плёнку хоть раз. Минировать, не увидев слова, можно только
-   * по недоразумению: мины ставят **под** слово, а не вообще.
-   */
-  const [hasSeenWord, setSeenWord] = useState(false);
   /** Спросили, точно ли уходим без единой мины (MINE-03). */
   const [isEmptyAsked, setEmptyAsked] = useState(false);
 
@@ -220,7 +215,7 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         }
         emptyOkNote={t('emptyOk')}
         fieldPlaceholder={t('fieldPlaceholder')}
-        isNextDisabled={!hasSeenWord || hasRejectedField}
+        isNextDisabled={hasRejectedField}
         forLabel={t('forTeam', { team: teamDisplayName(teamNames, explainingTeam) })}
         armedLabel={t('armed')}
         fields={fields}
@@ -230,13 +225,9 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         maxLength={GameConfig.maxBombWordLength}
         miningLabel={t('mining', { team: teamDisplayName(teamNames, miningTeam) })}
         musicLabel={music.isPlaying ? t('music.stop') : t('music.play')}
-        nextLabel={
-          !hasSeenWord ? t('nextUnseen') : hasRejectedField ? t('nextRejected') : t('next')
-        }
-        revealButtonLabel={t('reveal.button')}
+        nextLabel={hasRejectedField ? t('nextRejected') : t('next')}
         revealNote={t('reveal.note')}
         quitLabel={tQuit('confirm')}
-        revealTitle={null}
         roundLabel={t('roundLabel', { round })}
         secretLabel={t('reveal.secret')}
         revealTimerNote={
@@ -248,12 +239,10 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
             : { remainingSec, totalSec: mineTimerSec }
         }
         targetWord={targetWord}
-        teaseText={t('reveal.tease', { team: teamDisplayName(teamNames, miningTeam) })}
         editingIndex={editingIndex === -1 ? null : editingIndex}
         onBlurField={onBlurField}
         onStartEditField={onStartEditField}
         onMoveField={onMoveField}
-        onPeekWord={() => setSeenWord(true)}
         onChangeField={onChangeField}
         // Ноль мин правила допускают, но выгоды в этом нет никакой: подрыва не
         // случится, очка за него не будет, а соперник пройдёт ход свободно.

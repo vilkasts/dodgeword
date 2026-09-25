@@ -235,10 +235,8 @@
     },
     "next": "Done! Hide the mines",
     "reveal": {
-      "note": "There is no word here — it opens in a card just like this one on the next screen, together with the fields for mines.",
-      "button": "We are ready — show the word",
+      "note": "Tap the card to reveal the word and the mine fields.",
       "secret": "secret!",
-      "tease": "Hold on — are you really on team «{{team}}»?",
       "timerNote": "Hardcore mode: the moment you open the word, you get {{seconds}} seconds for all the mines.",
       "timerNoteNormal": "Once you open the word, you get {{seconds}} seconds for the mines."
     },
@@ -251,7 +249,6 @@
       "SAME_AS_TARGET": "that is the word!",
       "EMPTY": "empty"
     },
-    "nextUnseen": "You have not even looked at the word",
     "nextRejected": "One of the mines is faulty",
     "emptyConfirm": {
       "title": "No mines at all?",
