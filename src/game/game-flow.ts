@@ -437,6 +437,28 @@ const openBlitzRound = (game: Game): BlitzRound | null => {
   return last !== undefined && !isBlitzRoundComplete(last) ? last : null;
 };
 
+/** §11: что на кону у серии блица — экран говорит это в подзаголовке. */
+export type BlitzStake = { kind: 'TIE' } | { kind: 'GAP'; gap: number } | { kind: 'SECOND_SERIES' };
+
+/**
+ * §11, BLITZ-01/06/07: разрыв **до** серии — очки уже сыгранных её ходов
+ * вычитаются обратно: у второй команды баланс лидеров уже вырос. Вторая серия
+ * бывает только после равенства — там свой текст.
+ */
+export const blitzStake = (game: Game): BlitzStake => {
+  if (game.blitzRounds.some(isBlitzRoundComplete)) return { kind: 'SECOND_SERIES' };
+
+  const played = { FIRST: 0, SECOND: 0 };
+
+  for (const turn of openBlitzRound(game)?.turns ?? []) played[turn.team] += blitzScore(turn);
+
+  const gap = Math.abs(
+    game.teamStates.FIRST.balance - played.FIRST - (game.teamStates.SECOND.balance - played.SECOND),
+  );
+
+  return gap === 0 ? { kind: 'TIE' } : { kind: 'GAP', gap };
+};
+
 /**
  * §11, BLITZ-01/06/07: открыть серию — кто открывает, тянется один раз и
  * хранится в партии. Уже открытую не трогает: перезапуск монетку не бросает.

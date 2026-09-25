@@ -422,7 +422,26 @@
     "start": "«{{team}}» go first",
     "turnChip": "Final: no gestures · {{twist}}"
   },
-  "blitz": {},
+  "blitz": {
+    "label": "THE REAL FINAL",
+    "title": "That was not the final!",
+    "subtitleTIE": "A tie. The real final is played by blitz rules: one minute, easy words, no mines.",
+    "subtitleGap": "Only {{gap}} apart. The real final is played by blitz rules: one minute, easy words, no mines.",
+    "subtitleSECOND_SERIES": "Tied again! One more blitz series — the last one.",
+    "explains": "«{{team}}» turn · {{player}} explains",
+    "passNote": "Phone to the explainer, the rest guess. Opponents keep it honest.",
+    "start": "Go",
+    "turnTitle": "{{player}} explains",
+    "counter": "word {{current}} of {{total}}",
+    "wordLabel": "EXPLAIN!",
+    "turnScore": "Guessed: {{count}}",
+    "guessed": "Got it · +1",
+    "skip": "Skip — the word burns",
+    "timeUp": "Time is up",
+    "wordsOut": "All words done",
+    "turnResult": "«{{team}}»: +{{count}} to the score",
+    "next": "Next"
+  },
   "settings": {
     "label": "THE APP",
     "title": "Settings",

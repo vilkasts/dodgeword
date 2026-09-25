@@ -6,6 +6,7 @@ import { AppState, BackHandler, Text, View } from 'react-native';
 import { ExplainerStep } from '@/components/game/explainer-step';
 import { HandoverStep } from '@/components/game/handover-step';
 import { JudgeStep } from '@/components/game/judge-step';
+import { BlitzStep } from '@/components/game/blitz-step';
 import { FinalEntryStep } from '@/components/game/final-entry-step';
 import { PackExhaustedLayer } from '@/components/game/pack-exhausted-layer';
 import { PauseStep } from '@/components/game/pause-step';
@@ -73,6 +74,9 @@ const GameScreen = () => {
   const timedOut = useGameStore((state) => state.timedOut);
   const nextTurn = useGameStore((state) => state.nextTurn);
   const startFinal = useGameStore((state) => state.startFinal);
+  const startBlitzTurn = useGameStore((state) => state.startBlitzTurn);
+  const resolveBlitzWord = useGameStore((state) => state.resolveBlitzWord);
+  const finishBlitzTurn = useGameStore((state) => state.finishBlitzTurn);
   const correctResult = useGameStore((state) => state.correctResult);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
@@ -488,7 +492,31 @@ const GameScreen = () => {
     );
   }
 
-  // Блиц и конец партии — пункты 7.2–7.3 плана. Заглушка держит
+  // §11, правила 1.28: блиц — «Это был не финал!», потом слова по одному.
+  if (
+    session !== null &&
+    game !== null &&
+    game.stage === 'BLITZ' &&
+    game.currentBlitzTurn !== null
+  ) {
+    return (
+      <>
+        <BlitzStep
+          game={game}
+          session={session}
+          turn={game.currentBlitzTurn}
+          onNext={() => void runStep(finishBlitzTurn)}
+          onQuit={askQuit}
+          onResolve={(isGuessed) => void runStep(() => resolveBlitzWord(isGuessed))}
+          onStart={() => void runStep(startBlitzTurn)}
+        />
+        {packLayer}
+        {quitLayer}
+      </>
+    );
+  }
+
+  // Конец партии — пункт 7.3 плана. Заглушка держит
   // «Продолжить» главного экрана рабочим (LAUNCH-03).
   return (
     <>
