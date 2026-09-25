@@ -45,6 +45,8 @@ type ExplainerScreenProps = {
       durationLabel: string;
       multiplierLabel: string | null;
       isSelected: boolean;
+      /** «Темп вслепую» после раскрытия слова: выбор заперт (§10 п.6). */
+      isDisabled: boolean;
       onPress: () => void;
     }[];
   } | null;
@@ -166,6 +168,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
             {tempo.options.map((option, index) => (
               <TempoCard
                 durationLabel={option.durationLabel}
+                isDisabled={option.isDisabled}
                 isSelected={option.isSelected}
                 key={option.testID}
                 multiplierLabel={option.multiplierLabel}

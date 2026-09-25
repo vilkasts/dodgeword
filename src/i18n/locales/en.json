@@ -283,7 +283,9 @@
         "NORMAL": "Stroll",
         "FAST": "Brisk",
         "LIGHTNING": "Lightning"
-      }
+      },
+      "blindNote": "Blind tempo: pick now — the first look at the word locks the tempo.",
+      "blindLocked": "The tempo is locked by “Blind tempo” — no changes now."
     },
     "disarm": {
       "label": "Disarming",

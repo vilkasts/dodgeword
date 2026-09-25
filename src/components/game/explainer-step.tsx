@@ -8,6 +8,8 @@ import {
   GameConfig,
   TEMPO_ORDER,
   canChooseTempo,
+  isBlindTempoTurn,
+  isTempoLockedByTwist,
   canDisarm,
   playerDisplayName,
   teamDisplayName,
@@ -160,6 +162,8 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             };
 
   const finalChip = useFinalTurnChip(round, finalTwist);
+  const isBlindTempo = isBlindTempoTurn(round, finalTwist);
+  const isTempoLocked = isTempoLockedByTwist(round, finalTwist, isRevealed);
 
   return (
     <>
@@ -195,7 +199,13 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
           canChooseTempo(round, gameMode)
             ? {
                 label: t('tempo.label'),
-                note: t('tempo.note'),
+                // §10 п.6: под «Темпом вслепую» строка сперва торопит выбрать,
+                // потом называет замок — причина стоит над рядом карточек.
+                note: !isBlindTempo
+                  ? t('tempo.note')
+                  : isTempoLocked
+                    ? t('tempo.blindLocked')
+                    : t('tempo.blindNote'),
                 options: TEMPO_ORDER.map((id) => ({
                   testID: TEMPO_TEST_IDS[id],
                   title: t(`tempo.options.${id}`),
@@ -208,6 +218,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
                       ? null
                       : t('tempo.multiplier', { value: GameConfig.tempo[id].wordMultiplier }),
                   isSelected: id === selectedTempo,
+                  isDisabled: isTempoLocked,
                   onPress: () => onChooseTempo(id),
                 })),
               }

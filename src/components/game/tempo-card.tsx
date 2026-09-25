@@ -17,6 +17,11 @@ type TempoCardProps = {
   isSelected: boolean;
   /** Сторона крена выбранной карточки: нечётные валятся влево, чётные вправо. */
   tilt: 'left' | 'right';
+  /**
+   * Выбор заперт («Темп вслепую», §10 п.6): карточка не нажимается, подписи
+   * песочные. Причина — в строке над рядом, не на каждой карточке.
+   */
+  isDisabled?: boolean;
   testID: string;
   onPress: () => void;
 };
@@ -39,13 +44,15 @@ export const TempoCard: FC<TempoCardProps> = ({
   multiplierLabel,
   isSelected,
   tilt,
+  isDisabled = false,
   testID,
   onPress,
 }) => (
   <Pressable
     accessibilityRole="radio"
-    accessibilityState={{ selected: isSelected }}
+    accessibilityState={{ selected: isSelected, disabled: isDisabled }}
     className="flex-1"
+    disabled={isDisabled}
     onPress={onPress}
   >
     <Card
@@ -55,15 +62,27 @@ export const TempoCard: FC<TempoCardProps> = ({
       variant={isSelected ? 'highlighted' : 'default'}
     >
       <View className="items-center gap-0.5">
-        <Text className="text-center font-body-extrabold text-body-md text-ink">{title}</Text>
+        <Text
+          className={`text-center font-body-extrabold text-body-md ${isDisabled && !isSelected ? 'text-sand' : 'text-ink'}`}
+        >
+          {title}
+        </Text>
         {/* Длительность и множитель — одной строкой фиксированной высоты: у
             «Прогулки» множителя нет, но строка та же, и карточки остаются
             ровными. 24 px перекрывают body-lg (22 px) с запасом на дисплейный
             шрифт. Отдельные строки делали ряд вдвое выше, чем он того стоит. */}
         <View className="h-6 flex-row items-center gap-1.5">
-          <Text className="font-body text-body-sm text-cocoa">{durationLabel}</Text>
+          <Text
+            className={`font-body text-body-sm ${isDisabled && !isSelected ? 'text-sand' : 'text-cocoa'}`}
+          >
+            {durationLabel}
+          </Text>
           {multiplierLabel !== null && (
-            <Text className="font-display text-body-lg text-tomato-deep">{multiplierLabel}</Text>
+            <Text
+              className={`font-display text-body-lg ${isDisabled && !isSelected ? 'text-sand' : 'text-tomato-deep'}`}
+            >
+              {multiplierLabel}
+            </Text>
           )}
         </View>
       </View>

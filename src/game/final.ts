@@ -72,14 +72,18 @@ export const twistExtraMines = (round: number, finalTwist: FinalTwistId | null):
 
 /**
  * §10 п.6, «Темп вслепую»: темп выбирают до того, как увидели слово, — с
- * первым раскрытием слова (`revealedAt`) выбор запирается; не выбранный
+ * первым раскрытием слова выбор запирается; не выбранный
  * остаётся обычным, потому что ход и так начинается с NORMAL.
  */
 export const isTempoLockedByTwist = (
   round: number,
   finalTwist: FinalTwistId | null,
-  revealedAt: number | null,
-): boolean => isFinalRound(round) && finalTwist === 'BLIND_TEMPO' && revealedAt !== null;
+  isWordRevealed: boolean,
+): boolean => isFinalRound(round) && finalTwist === 'BLIND_TEMPO' && isWordRevealed;
+
+/** §10 п.6: сейчас финал под «Темпом вслепую» — экрану пора предупредить. */
+export const isBlindTempoTurn = (round: number, finalTwist: FinalTwistId | null): boolean =>
+  isFinalRound(round) && finalTwist === 'BLIND_TEMPO';
 
 /**
  * §10 п.5: «без жестов» в финале — правило раунда, поэтому пакость, которая

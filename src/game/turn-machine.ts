@@ -252,7 +252,7 @@ export const selectTempo = (
   finalTwist: FinalTwistId | null,
 ): TurnInState<'EXPLAINER_SETUP'> => {
   if (!canChooseTempo(turn.round, gameMode)) return turn;
-  if (isTempoLockedByTwist(turn.round, finalTwist, turn.revealedAt)) return turn;
+  if (isTempoLockedByTwist(turn.round, finalTwist, turn.revealedAt !== null)) return turn;
 
   return { ...turn, tempo };
 };
