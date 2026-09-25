@@ -3,64 +3,44 @@ import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { FinalEntryScreen } from '@/components/game/final-entry-screen';
-import type { FinalPick, FinalRule } from '@/components/game/final-entry-screen';
+import type { FinalRule } from '@/components/game/final-entry-screen';
 import { PrankIcon } from '@/components/game/prank-icon';
 import { MineIcon } from '@/components/ui/mine-icon';
 import { SVG_COLORS } from '@/components/ui/svg-colors';
-import {
-  GameConfig,
-  bombHitPoints,
-  finalChooserReason,
-  minesForRound,
-  otherTeam,
-  teamDisplayName,
-  wordPoints,
-} from '@/game';
+import { GameConfig, bombHitPoints, minesForRound, teamDisplayName, wordPoints } from '@/game';
 import type { FinalTwistId, Game, Session, TeamId } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 
 type FinalEntryStepProps = {
   session: Session;
   game: Game;
-  /** Кто выбирает порядок (§10 п.1) — уже вытянут при входе в финал. */
-  chooser: TeamId;
   /** Подвох партии (§10 п.6) — тоже уже вытянут. */
   twist: FinalTwistId;
-  onPick: (explainingFirst: TeamId) => void;
+  onStart: () => void;
   onQuit: () => void;
 };
 
 const MARK_ICON_SIZE = 28;
 
-/** Готовые testID: собирать их из идентификатора команды значило бы менять регистр в коде. */
-const PICK_TEST_IDS: Record<TeamId, string> = {
-  FIRST: 'final.btn-pick-first',
-  SECOND: 'final.btn-pick-second',
-};
-
 /**
- * Вход в финал (§10 п.1, правила 1.30): собирает подписи — счёт, правила
- * раунда с числами из конфига, подвох и кто выбирает порядок. Числа не
+ * Вход в финал (§10 п.1, правила 1.30–1.31): собирает подписи — счёт, правила
+ * раунда с числами из конфига и подвох. Числа не
  * зашиты в тексты: «Молния» и подрыв считаются теми же функциями, что и очки.
  */
 export const FinalEntryStep: FC<FinalEntryStepProps> = ({
   session,
   game,
-  chooser,
   twist,
-  onPick,
+  onStart,
   onQuit,
 }) => {
   const { t } = useTranslation('final');
-  const { t: tRound } = useTranslation('round');
-  const { t: tMain } = useTranslation('main');
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
   const { t: tExplainer } = useTranslation('explainer');
   const teamNames = useTeamNameLists();
 
   const nameOf = (team: TeamId): string => teamDisplayName(teamNames, session.teams[team]);
-  const other = otherTeam(chooser);
 
   // Норма мин без подвоха: «Мин +2» сам называет свою прибавку ниже.
   const rules: readonly FinalRule[] = [
@@ -105,34 +85,29 @@ export const FinalEntryStep: FC<FinalEntryStepProps> = ({
     }
   })();
 
-  // Первой — кнопка самих выбирающих: «мы первые» — самое частое решение.
-  const picks: readonly FinalPick[] = [
-    { testID: PICK_TEST_IDS[chooser], label: t('pickSelf'), onPress: () => onPick(chooser) },
-    {
-      testID: PICK_TEST_IDS[other],
-      label: t('pickOther', { team: nameOf(other) }),
-      onPress: () => onPick(other),
-    },
-  ];
-
   return (
     <FinalEntryScreen
-      chooserLine={t(`chooser.${finalChooserReason(game)}`, { team: nameOf(chooser) })}
-      picks={picks}
       quitLabel={tQuit('confirm')}
-      roundLabel={tRound('label', { round: game.round })}
+      roundLabel={t('roundLabel')}
       rules={rules}
-      score={tMain('gameScore', {
-        first: nameOf('FIRST'),
-        firstScore: game.teamStates.FIRST.balance,
-        second: nameOf('SECOND'),
-        secondScore: game.teamStates.SECOND.balance,
-      })}
+      score={{
+        firstName: nameOf('FIRST'),
+        secondName: nameOf('SECOND'),
+        firstAnimalId: session.teams.FIRST.nounId,
+        secondAnimalId: session.teams.SECOND.nounId,
+        value: t('score', {
+          first: game.teamStates.FIRST.balance,
+          second: game.teamStates.SECOND.balance,
+        }),
+      }}
+      // Кнопка называет, кто ходит: порядок тот же, что весь вечер (правила 1.31).
+      startLabel={t('start', { team: nameOf(game.firstTeam) })}
       title={t('title')}
       twistDescription={twistText.description}
       twistLabel={t('twistLabel')}
       twistName={twistText.name}
       onQuit={onQuit}
+      onStart={onStart}
     />
   );
 };

@@ -37,10 +37,10 @@ type ResultStepProps = {
 
 /** Куда ведёт «Дальше»: следующий ход называет команду, остальное — этап партии. */
 export type ResultNext =
-  { kind: 'NEXT_TURN'; teamName: string } | { kind: 'FINAL_CHOICE' | 'BLITZ' | 'FINISHED' };
+  { kind: 'NEXT_TURN'; teamName: string } | { kind: 'FINAL_ENTRY' | 'BLITZ' | 'FINISHED' };
 
 const NEXT_STAGE_KEY = {
-  FINAL_CHOICE: 'nextFinal',
+  FINAL_ENTRY: 'nextFinal',
   BLITZ: 'nextBlitz',
   FINISHED: 'nextFinished',
 } as const;

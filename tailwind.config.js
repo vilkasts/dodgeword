@@ -62,6 +62,7 @@ module.exports = {
       },
       rotate: {
         7: '7deg', // бейдж демки: в шкале после 6 сразу 12, промежутка нет
+        sword: '38deg', // скрещённые мечи; тот же угол, что SWORD_ANGLE в versus-overlay.tsx
       },
       borderRadius: {
         input: '14px', // поля ввода

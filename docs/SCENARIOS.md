@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.30) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.31) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -175,7 +175,7 @@
 
 ### ROUND-04. Оба хода в раунде
 
-- **Ожидается:** в каждом раунде каждая команда объясняет ровно один раз; порядок как в раунде 1 (кроме финала — FINAL-01); после второго хода — следующий раунд.
+- **Ожидается:** в каждом раунде каждая команда объясняет ровно один раз; порядок как в раунде 1, финал тоже (правила 1.31); после второго хода — следующий раунд.
 
 ---
 
@@ -673,15 +673,16 @@
 
 ## 10. FINAL — «Финал», раунд 5 (§10, правила 1.28)
 
-### FINAL-01. Отстающий выбирает порядок
+### FINAL-01. Вход в финал (правила 1.31)
 
-- **Дано:** перед р5 счёт Киты 9 : Совы 6.
-- **Ожидается:** экран входа в финал (`final`): «РАУНД 5», счёт (`final.score`), кот `thinking`, правила раунда — без жестов, слово ×2, мины ×2, норма мин — и вытянутый подвох с описанием (`final.twist`, FINAL-08); выбор «кто объясняет первым» предлагается **Совам** (отстают) двумя кнопками (`final.btn-pick-<team>`); их выбор определяет порядок ходов финала, и сразу начинается первый ход — баннера нет (правила 1.30).
+- **Дано:** партию открыли Киты; перед р5 счёт Киты 9 : Совы 6.
+- **Ожидается:** экран входа в финал (`final`): ярлык «ПОСЛЕДНИЙ РАУНД», заголовок «Финал»; под счётом — звери команд, каждый под своим названием (`final.animal-first`, `final.animal-second`), между ними скрещённые мечи; счёт (`final.score`) — оранжевая наклонная карточка (как на экране паузы), полные названия по краям в две строки («Грозные / Киты»), крупные цифры «9 : 6» посередине; правила раунда — без жестов, слово ×2, мины ×2, норма мин — и вытянутый подвох с описанием (`final.twist`, FINAL-08); одна кнопка «Ходят „Грозные Киты“» (`final.btn-start`) — называет команду, которая открыла партию. Выбора порядка нет.
+- **Шаги:** нажать «Ходят „Грозные Киты“».
+- **Ожидается:** сразу первый ход финала — объясняют **Киты**, как в каждом раунде (ROUND-04); баннера нет (правила 1.30). Счёт на порядок не влияет: при 6 : 9 первыми объясняли бы тоже Киты.
 
-### FINAL-02. Выбор при равенстве 🎲
+### FINAL-02. Снят (правила 1.31)
 
-- **Дано:** счёт 8:8; подрывов за партию: Киты 2, Совы 1.
-- **Ожидается:** выбирают Совы (меньше подрывов). Если и подрывов поровну — выбирающая команда определяется случайно (инъецированный `random`).
+Выбора порядка больше нет. Прежний текст: «счёт 8 : 8, подрывов Киты 2, Совы 1 — выбирают Совы (меньше подрывов); если и подрывов поровну — выбирающая команда определяется случайно».
 
 ### FINAL-03. Всё доступно
 
@@ -984,7 +985,7 @@
 | Объясняющий      | `explainer.title`, `explainer.btn-quit`, `explainer.word-card`, `explainer.word`, `explainer.mine-count`, `explainer.prank`, `explainer.timer`, `explainer.tempo-normal/fast/lightning`, `explainer.btn-disarm`, `explainer.disarm-mine-<n>`, `explainer.disarm-empty`, `explainer.disarm-last`, `explainer.disarm-done`, `explainer.btn-ready`                                                                                                                                                                                         |
 | Судья            | `judge.title`, `judge.btn-quit`, `judge.balance`, `judge.reveal`, `judge.tempo`, `judge.prank`, `judge.bomb-<i>`, `judge.bombs-empty`, `judge.btn-start`, `judge.timer`, `judge.btn-guessed`, `judge.timeout-dialog`, `judge.btn-wrong-answer`, `judge.answers-left`                                                                                                                                                                                                                                                                    |
 | Итог хода        | `result.headline`, `result.verdict`, `result.verdict-card`, `result.score-card`, `result.score-explaining`, `result.score-mining`, `result.btn-next`, `result.btn-correct`, `result.corrected-tag`, `result.correct-dialog`, `result.correct-outcome-guessed`, `result.correct-outcome-timeout`, `result.correct-outcome-bomb-hit`, `result.correct-outcome-answers-out`, `result.correct-mine-<n>`, `result.correct-preview`, `result.correct-apply`, `game.pack-exhausted`, `game.pack-exhausted-reset`, `game.pack-exhausted-unlock` |
-| Финал            | `final`, `final.score`, `final.twist`, `final.btn-pick-<team>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Финал            | `final`, `final.animal-first`, `final.animal-second`, `final.score`, `final.twist`, `final.btn-start`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Блиц             | `blitz.title`, `blitz.subtitle`, `blitz.word`, `blitz.btn-guessed`, `blitz.btn-skip`, `blitz.timer`, `blitz.score`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Конец партии     | `game-end.friendship`                                                                                                                 |
 | Настройки        | `settings.title`, `settings.btn-back`, `settings.btn-about`, `settings.language`, `settings.language-value`, `settings.language-ru`, `settings.language-en`, `settings.packs-card`, `settings.pack-<id>`, `settings.btn-reset-pack-<id>`, `settings.reset-pack-dialog`, `settings.addon-offer`, `settings.btn-how-to-play`                                                                                                                                                                                                              |

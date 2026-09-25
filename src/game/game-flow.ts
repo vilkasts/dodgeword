@@ -13,8 +13,9 @@
  *
  * `nextStage` сверен скриптом на партии целиком (6.7.1.1, 2026-09-24):
  *   ROUND-03/04  р1 FIRST№1 → SECOND№1 → р2 FIRST№2 → SECOND№2 → … → р4 SECOND№2
- *   FINAL-01     после последнего хода р4 — FINAL_CHOICE; выбрана SECOND →
- *                р5 SECOND№1 → FIRST№1
+ *   FINAL-01     после последнего хода р4 — FINAL_ENTRY; «Поехали» → р5 в порядке
+ *                партии (правила 1.31, пересверено store 2026-09-25: FIRST → SECOND,
+ *                второе касание — SKIPPED)
  *   FINAL-07     финал 4+3 : 4+0 → FINISHED, победа FIRST
  *   BLITZ-01     финал 4+2 : 4+2 → BLITZ
  *   SETUP-04     первый ход партии — команда монетки
@@ -177,8 +178,6 @@ export const createGame = ({
       },
       currentTurn: null,
       rounds: [],
-      finalChooser: null,
-      finalFirstTeam: null,
       finalTwist: null,
       blitzRounds: [],
       result: null,
@@ -227,9 +226,8 @@ export const planNextTurn = (game: Game, teams: ByTeam<Team>): NextTurnPlan | nu
 
   if (played.length >= TEAMS_PER_ROUND) return null;
 
-  const opensRound = isFinalRound(game.round)
-    ? (game.finalFirstTeam ?? game.firstTeam)
-    : game.firstTeam;
+  // §5 (правила 1.31): порядок во всех раундах один — финал тоже.
+  const opensRound = game.firstTeam;
   const explainingTeam = played.length === 0 ? opensRound : otherTeam(opensRound);
 
   return {
@@ -309,36 +307,6 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
 };
 
 // ─── «Финал» (§10) ────────────────────────────────────────────────────────
-
-/**
- * §10 п.1, FINAL-01/02: кто выбирает, какая команда объясняет в финале первой.
- * Отстающая по очкам; при равном счёте — с меньшим числом подрывов;
- * при полном равенстве решает монетка (`random` аргументом).
- */
-export const finalChooser = (game: Game, random: () => number): TeamId => {
-  const first = game.teamStates.FIRST;
-  const second = game.teamStates.SECOND;
-
-  if (first.balance !== second.balance) {
-    return first.balance < second.balance ? 'FIRST' : 'SECOND';
-  }
-
-  if (first.bombHitsSuffered !== second.bombHitsSuffered) {
-    return first.bombHitsSuffered < second.bombHitsSuffered ? 'FIRST' : 'SECOND';
-  }
-
-  return coinFlip(random);
-};
-
-/**
- * §10 п.1: выбор зафиксирован — финал открывает названная команда.
- * Порядок ходов финала отличается от остальных раундов только этим.
- */
-export const setFinalOrder = (game: Game, explainingFirst: TeamId): Game => ({
-  ...game,
-  stage: 'FINAL',
-  finalFirstTeam: explainingFirst,
-});
 
 // ─── Блиц и итог партии (§11, §14) ───────────────────────────────────────
 
@@ -458,7 +426,7 @@ export const resolveGame = (game: Game): GameResult | null => {
 /** Что идёт после хода: следующий ход, выбор порядка финала, блиц или конец партии. */
 export type NextStage =
   | { kind: 'NEXT_TURN'; plan: NextTurnPlan }
-  | { kind: 'FINAL_CHOICE' }
+  | { kind: 'FINAL_ENTRY' }
   | { kind: 'BLITZ' }
   | { kind: 'FINISHED'; result: GameResult };
 
@@ -477,7 +445,8 @@ export const nextStage = (game: Game, teams: ByTeam<Team>): NextStage => {
   }
 
   // Финал открывается выбором порядка (§10 п.1) — до него плана хода нет.
-  if (isFinalRound(game.round) && game.finalFirstTeam === null) return { kind: 'FINAL_CHOICE' };
+  // §10 п.1, правила 1.30–1.31: финал открывается экраном входа — подвох ещё не вытянут.
+  if (isFinalRound(game.round) && game.finalTwist === null) return { kind: 'FINAL_ENTRY' };
 
   const plan = planNextTurn(game, teams);
 
@@ -557,9 +526,9 @@ export const abandonGame = (session: Session): Session => {
 };
 
 /**
- * §10 п.1 и п.6, FINAL-01/08: вход в финал — стадия FINAL, кто выбирает порядок
- * и подвох из колоды вечера. Всё тянется один раз: повторный вход (перезапуск
- * на экране выбора) ни карту, ни монетку не бросает заново.
+ * §10 п.1 и п.6, FINAL-01/08: вход в финал — стадия FINAL и подвох из колоды
+ * вечера. Тянется один раз: повторный вход (перезапуск на экране входа) карту
+ * заново не тянет.
  */
 export const openFinal = (session: Session, game: Game, random: () => number): Session => {
   if (game.finalTwist !== null) return { ...session, game: { ...game, stage: 'FINAL' } };
@@ -569,19 +538,6 @@ export const openFinal = (session: Session, game: Game, random: () => number): S
   return {
     ...session,
     finalTwistDeck: deck,
-    game: { ...game, stage: 'FINAL', finalTwist: twist, finalChooser: finalChooser(game, random) },
+    game: { ...game, stage: 'FINAL', finalTwist: twist },
   };
-};
-
-/** Почему порядок финала выбирает эта команда — экран говорит это вслух (§10 п.1). */
-export type FinalChooserReason = 'BEHIND' | 'FEWER_BOMB_HITS' | 'COIN';
-
-/** §10 п.1, FINAL-01/02: та же лестница, что у `finalChooser`, но ответ — причина. */
-export const finalChooserReason = (game: Game): FinalChooserReason => {
-  const { FIRST: first, SECOND: second } = game.teamStates;
-
-  if (first.balance !== second.balance) return 'BEHIND';
-  if (first.bombHitsSuffered !== second.bombHitsSuffered) return 'FEWER_BOMB_HITS';
-
-  return 'COIN';
 };

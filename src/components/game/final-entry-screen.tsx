@@ -1,10 +1,11 @@
 import type { FC, ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { AnimalIcon } from '@/components/ui/animal-icon';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CloseButton } from '@/components/ui/close-button';
-import { MascotCat } from '@/components/ui/mascot-cat';
+import { CrossedSwords } from '@/components/ui/crossed-swords';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 
@@ -14,34 +15,45 @@ import { ScreenHeader } from '@/components/ui/screen-header';
  */
 export type FinalRule = { key: string; mark: ReactNode; text: string };
 
-/** Кнопка выбора порядка: кто объясняет первым. */
-export type FinalPick = { testID: string; label: string; onPress: () => void };
+/**
+ * Счёт партии: названия полностью — по краям, цифры — посередине; звери
+ * команд (`nounId`) стоят под своими названиями.
+ */
+export type FinalScore = {
+  firstName: string;
+  secondName: string;
+  firstAnimalId: string;
+  secondAnimalId: string;
+  value: string;
+};
 
 type FinalEntryScreenProps = {
-  /** «РАУНД 5». */
+  /** «ПОСЛЕДНИЙ РАУНД» — не номер: финал говорит о себе словами. */
   roundLabel: string;
   title: string;
   quitLabel: string;
-  /** «Грозные Киты 9 : 6 Хитрые Совы» — полные названия (DESIGN.md). */
-  score: string;
+  score: FinalScore;
   rules: readonly FinalRule[];
   /** Ярлык над подвохом: «ПОДВОХ ФИНАЛА». */
   twistLabel: string;
   twistName: string;
   twistDescription: string;
-  /** Кто выбирает и почему: «Отстают „Хитрые Совы“ — им и решать…». */
-  chooserLine: string;
-  picks: readonly FinalPick[];
+  startLabel: string;
+  onStart: () => void;
   onQuit: () => void;
 };
 
-/** Холст кота 2.0 — 80 в ширину против 64 у простого: ×1.25 держит голову прежней. */
-const CAT_SIZE = 120;
+/**
+ * Зверь команды под её названием. 96 — предел: ряд идёт внутри поля карточки
+ * (390 − 2×24 экрана − 2×20 карточки = 302), мечи берут 96, на зверя остаётся
+ * колонка (302 − 96) / 2 = 103.
+ */
+const ANIMAL_SIZE = 96;
 
 /**
- * Вход в финал (§10 п.1, правила 1.30, FINAL-01/08): счёт, правила раунда и
- * вытянутый подвох — на одном экране с выбором порядка. Отстающие решают, кто
- * объясняет первым, уже зная подвох; баннера «Новое в этом раунде» следом нет.
+ * Вход в финал (§10 п.1, правила 1.30–1.31, FINAL-01/08): счёт, правила раунда
+ * и вытянутый подвох на одном экране; кнопка «Ходят «…»» — первый ход финала. Порядок
+ * ходов тот же, что во всех раундах, выбирать нечего; баннера следом нет.
  */
 export const FinalEntryScreen: FC<FinalEntryScreenProps> = ({
   roundLabel,
@@ -52,8 +64,8 @@ export const FinalEntryScreen: FC<FinalEntryScreenProps> = ({
   twistLabel,
   twistName,
   twistDescription,
-  chooserLine,
-  picks,
+  startLabel,
+  onStart,
   onQuit,
 }) => (
   <Screen isScrollable testID="final">
@@ -67,14 +79,55 @@ export const FinalEntryScreen: FC<FinalEntryScreenProps> = ({
         titleTestID="final.title"
       />
 
-      {/* Кот думает вместе с отстающими: им решать (DESIGN.md, «thinking»). */}
-      <View className="items-center">
-        <MascotCat emotion="thinking" size={CAT_SIZE} />
-      </View>
-
+      {/* Счёт — раскладка исходного борда Final (названия по краям, крупные
+          цифры посередине) на оранжевой наклонной карточке, как счёт на экране
+          паузы (решено с пользователем 2026-09-25). Наклон — постоянный класс
+          Card, после монтирования не меняется. Названия полные (DESIGN.md) и
+          переносятся в две строки узкой колонкой — резать строку по пробелу в
+          коде нельзя: порядок слов задаёт шаблон языка (ARCHITECTURE §3.1). */}
       <Card testID="final.score" tilt="right" variant="accent">
-        <Text className="text-center font-display text-display-sm text-ink">{score}</Text>
+        <View className="flex-row items-center gap-4">
+          <Text
+            className="flex-1 text-center font-body-extrabold text-body-lg text-ink"
+            numberOfLines={2}
+          >
+            {score.firstName}
+          </Text>
+          <Text className="font-display text-display-lg text-ink">{score.value}</Text>
+          <Text
+            className="flex-1 text-center font-body-extrabold text-body-lg text-ink"
+            numberOfLines={2}
+          >
+            {score.secondName}
+          </Text>
+        </View>
       </Card>
+
+      {/* Противостояние, а не кот: звери команд — каждый под своим названием,
+          между ними скрещённые мечи, как на экране «Соперники» (SETUP-11).
+          Колонки те же, что в карточке выше (flex-1 по краям), поэтому зверь
+          стоит ровно под своей командой. По вертикали звери выровнены по
+          чернилам (`isInkCentered`), иначе лиса стояла бы выше лемура. Счёт сверху — его читают первым
+          (решено с пользователем 2026-09-25). */}
+      <View className="flex-row items-center px-5">
+        <View className="flex-1 items-center">
+          <AnimalIcon
+            animalId={score.firstAnimalId}
+            isInkCentered
+            size={ANIMAL_SIZE}
+            testID="final.animal-first"
+          />
+        </View>
+        <CrossedSwords />
+        <View className="flex-1 items-center">
+          <AnimalIcon
+            animalId={score.secondAnimalId}
+            isInkCentered
+            size={ANIMAL_SIZE}
+            testID="final.animal-second"
+          />
+        </View>
+      </View>
 
       <View className="gap-2">
         {rules.map((rule) => (
@@ -98,22 +151,10 @@ export const FinalEntryScreen: FC<FinalEntryScreenProps> = ({
         </View>
       </View>
 
-      <Text className="text-center font-body text-body-md text-ink">{chooserLine}</Text>
-
-      {/* Распорка: на коротком экране кнопки у нижнего края, на длинном — следом. */}
+      {/* Распорка: на коротком экране кнопка у нижнего края, на длинном — следом. */}
       <View className="flex-1" />
 
-      <View className="gap-2.5">
-        {picks.map((pick) => (
-          <Button
-            key={pick.testID}
-            label={pick.label}
-            testID={pick.testID}
-            variant="secondary"
-            onPress={pick.onPress}
-          />
-        ))}
-      </View>
+      <Button label={startLabel} testID="final.btn-start" onPress={onStart} />
     </View>
   </Screen>
 );

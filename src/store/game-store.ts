@@ -41,7 +41,6 @@ import {
   resumeGame,
   revealTurn,
   selectTempo as selectTempoInTurn,
-  setFinalOrder,
   spinTeamIdentity,
   startTurn,
   timeoutTurn,
@@ -296,8 +295,8 @@ export type GameStore = {
   correctResult: (correction: ResultCorrection) => CorrectionError | null;
   /** §6 экран 4: «Следующий ход» — начисления доходят до балансов. */
   nextTurn: () => Promise<NextStep>;
-  /** §10 п.1: отстающая команда выбрала, кто объясняет в финале первым. */
-  chooseFinalOrder: (explainingFirst: TeamId) => Promise<NextStep>;
+  /** §10 п.1, правила 1.31: «Поехали» на экране входа — первый ход финала. */
+  startFinal: () => Promise<NextStep>;
 };
 
 export const useGameStore = create<GameStore>((set, get) => {
@@ -390,11 +389,11 @@ export const useGameStore = create<GameStore>((set, get) => {
       return 'FINISHED';
     }
 
-    if (stage.kind === 'FINAL_CHOICE') {
-      // §10 п.1 и п.6: вход в финал — кто выбирает порядок и подвох (FINAL-01/08).
+    if (stage.kind === 'FINAL_ENTRY') {
+      // §10 п.1 и п.6: вход в финал — стадия FINAL и подвох (FINAL-01/08).
       commit(openFinal(session, game, random));
 
-      return 'FINAL_CHOICE';
+      return 'FINAL_ENTRY';
     }
 
     const { plan } = stage;
@@ -849,13 +848,15 @@ export const useGameStore = create<GameStore>((set, get) => {
       return continueAfter(session, applyTurnResult(game, turn));
     },
 
-    chooseFinalOrder: async (explainingFirst) => {
+    startFinal: async () => {
       const { session } = get();
       const game = session?.game ?? null;
 
-      if (session === null || game === null) return 'SKIPPED';
+      // Второе касание «Поехали»: ход уже создан — пересоздать его значило бы
+      // выдать первой команде второе слово.
+      if (session === null || game === null || game.currentTurn !== null) return 'SKIPPED';
 
-      return continueAfter(session, setFinalOrder(game, explainingFirst));
+      return continueAfter(session, game);
     },
   };
 });
@@ -888,7 +889,7 @@ export const explainerLabel = (lists: TeamNameLists, session: Session, team: Tea
  */
 export type NextStep =
   | 'NEXT_TURN'
-  | 'FINAL_CHOICE'
+  | 'FINAL_ENTRY'
   | 'BLITZ'
   | 'FINISHED'
   /** WORDS-04: слова набора кончились — партия стоит на итогах, ничего не записано. */

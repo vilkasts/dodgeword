@@ -146,7 +146,8 @@ dodgeword/
     │   ├── ui/               #   примитивы: screen, button, card, chip, input, stepper, dropdown,
     │   │                     #   timer-bar, stamp-frame, back-button, animal-icon + иконки-SVG
     │   │                     #   (arrow-left, bomb, cat, check, chevron, close, drag-handle, lock,
-    │   │                     #   mine, reload, sword, undo); round-step-button — круглые «−»/«+»;
+    │   │                     #   mine, reload, sword, undo); crossed-swords — неподвижная пара мечей;
+    │   │                     #   round-step-button — круглые «−»/«+»;
     │   │                     #   haptic-pressable — Pressable с лёгким толчком: только для действий
     │   │                     #   (Button, IconButton, монета), не для выбора (CLAUDE.md);
     │   │                     #   reorderable-list — перестановка пальцем (игроки и мины)
@@ -163,7 +164,7 @@ dodgeword/
     │   │                     #   shop-wallet; prank-icon-shapes.ts — ГЕНЕРИРУЕТСЯ из борда PrankIcons
     │   │                     #   пауза (правила 1.23): pause-step/pause-screen, окно выхода quit-game-dialog
     │   │                     #   вход в финал (правила 1.30): final-entry-step/final-entry-screen — счёт,
-    │   │                     #   правила раунда, подвох и выбор порядка на одном экране
+    │   │                     #   правила раунда и подвох на одном экране, «Поехали»
     │   │                     #   итоги: turn-result-screen + score-row (одна строка счёта на экран и превью),
     │   │                     #   исправление итога (правила 1.24): result-correction-layer (выбор, превью) →
     │   │                     #   result-correction-dialog (тупое окно) + correction-option, correction-mine

@@ -72,7 +72,7 @@ const GameScreen = () => {
   const hitBomb = useGameStore((state) => state.hitBomb);
   const timedOut = useGameStore((state) => state.timedOut);
   const nextTurn = useGameStore((state) => state.nextTurn);
-  const chooseFinalOrder = useGameStore((state) => state.chooseFinalOrder);
+  const startFinal = useGameStore((state) => state.startFinal);
   const correctResult = useGameStore((state) => state.correctResult);
   const setBombWords = useGameStore((state) => state.setBombWords);
   const expireIfDue = useGameStore((state) => state.expireIfDue);
@@ -469,18 +469,15 @@ const GameScreen = () => {
     game !== null &&
     turn === null &&
     game.stage === 'FINAL' &&
-    game.finalFirstTeam === null &&
-    game.finalChooser !== null &&
     game.finalTwist !== null
   ) {
     return (
       <>
         <FinalEntryStep
-          chooser={game.finalChooser}
           game={game}
           session={session}
           twist={game.finalTwist}
-          onPick={(team) => void runStep(() => chooseFinalOrder(team))}
+          onStart={() => void runStep(startFinal)}
           onQuit={askQuit}
         />
         {packLayer}

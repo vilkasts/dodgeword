@@ -385,6 +385,7 @@
     }
   },
   "final": {
+    "roundLabel": "LAST ROUND",
     "title": "The Final",
     "rules": {
       "price": "Words and mines pay double: Lightning is worth {{lightning}}, a blast gives the miners {{bomb}}.",
@@ -405,13 +406,8 @@
         "description": "Pick the tempo before you see the word: the first look at the word locks it. No pick means “{{walk}}”."
       }
     },
-    "chooser": {
-      "BEHIND": "«{{team}}» are behind, so they decide who explains first.",
-      "FEWER_BOMB_HITS": "The score is tied, but «{{team}}» blew up less often, so they decide who explains first.",
-      "COIN": "Tied on everything: the coin gave the choice to team «{{team}}». Who explains first?"
-    },
-    "pickSelf": "We go first!",
-    "pickOther": "Let «{{team}}» go first"
+    "score": "{{first}} : {{second}}",
+    "start": "«{{team}}» go first"
   },
   "blitz": {},
   "settings": {
