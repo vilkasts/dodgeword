@@ -29,7 +29,7 @@ import {
   markWrongAnswer,
   hitBombWord,
   nextStage,
-  pickTurnWord,
+  pickWord,
   playerDisplayName,
   planNextTurn,
   renamePlayer as renamePlayerInList,
@@ -37,7 +37,6 @@ import {
   pauseGame,
   resumeGame,
   revealTurn,
-  revengeWordFor,
   selectTempo as selectTempoInTurn,
   setFinalOrder,
   spinTeamIdentity,
@@ -52,7 +51,6 @@ import type {
   CorrectionError,
   Game,
   GameMode,
-  NextTurnPlan,
   Player,
   PurchaseError,
   ResultCorrection,
@@ -171,14 +169,13 @@ const newDraftTeam = (identity: TeamIdentity): SetupDraft['teams']['FIRST'] => (
 });
 
 /**
- * §14, WORDS-01: слово для хода и пометка его использованным. Слово-реванш
- * фильтр использованных обходит (WORDS-02) — это единственное повторение.
+ * §14, WORDS-01: слово для хода и пометка его использованным. Исключений
+ * нет (правила 1.28, WORDS-02 снят): слово не повторяется, пока набор не сброшен.
  * null — набор исчерпан (WORDS-04) или набора нет.
  */
 const takeWord = async (
   wordPackId: string,
   language: PackLanguage,
-  revengeWord: string | null,
   difficulties: readonly WordDifficulty[],
 ): Promise<string | null> => {
   const pack = wordPackById(wordPackId, language);
@@ -186,7 +183,7 @@ const takeWord = async (
   if (pack === null) return null;
 
   const usedWords = await getUsedWords(wordPackId, language);
-  const pick = pickTurnWord({ pack, usedWords, random, revengeWord, difficulties });
+  const pick = pickWord({ pack, usedWords, random, difficulties });
 
   if (!pick.isAvailable) return null;
 
@@ -402,11 +399,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     }
 
     const { plan } = stage;
-    const revengeWord = revengeFor(game, plan);
     const targetWord = await takeWord(
       session.wordPackId,
       get().packLanguage,
-      revengeWord,
       allowedDifficulties(session.difficulty, get().isAddonUnlocked),
     );
 
@@ -423,7 +418,6 @@ export const useGameStore = create<GameStore>((set, get) => {
           explainer: plan.explainer,
           gameMode: game.gameMode,
           targetWord,
-          isRevengeWord: revengeWord !== null && targetWord === revengeWord,
         }),
       },
     });
@@ -610,7 +604,6 @@ export const useGameStore = create<GameStore>((set, get) => {
       const targetWord = await takeWord(
         setup.wordPackId,
         get().packLanguage,
-        null,
         allowedDifficulties(setup.difficulty, get().isAddonUnlocked),
       );
 
@@ -632,7 +625,6 @@ export const useGameStore = create<GameStore>((set, get) => {
             explainer: plan.explainer,
             gameMode: game.gameMode,
             targetWord,
-            isRevengeWord: false,
           }),
         },
       });
@@ -900,7 +892,3 @@ export type NextStep =
   | 'PACK_EXHAUSTED'
   /** Действие неприменимо (двойное нажатие, партии нет): экрану показывать нечего. */
   | 'SKIPPED';
-
-/** §10 п.4: в финале команда получает слово, на котором раньше провалилась. */
-const revengeFor = (game: Game, plan: NextTurnPlan): string | null =>
-  plan.isFinalRound ? revengeWordFor(game.teamStates[plan.explainingTeam], random) : null;

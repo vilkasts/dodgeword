@@ -75,8 +75,6 @@ export type CreateTurnInput = {
   miningTeam: Turn['miningTeam'];
   explainer: number;
   targetWord: string;
-  /** §10 п.4: слово-реванш финала. */
-  isRevengeWord: boolean;
   /** §5: с какого раунда магазин — свойство режима (правила 1.25). */
   gameMode: GameMode;
 };
@@ -88,7 +86,6 @@ const turnCore = (turn: Turn): Omit<TurnInState<'SHOP'>, 'state'> => ({
   miningTeam: turn.miningTeam,
   explainer: turn.explainer,
   targetWord: turn.targetWord,
-  isRevengeWord: turn.isRevengeWord,
   extraMines: turn.extraMines,
   activePrank: turn.activePrank,
 });
@@ -103,7 +100,6 @@ export const createTurn = ({
   miningTeam,
   explainer,
   targetWord,
-  isRevengeWord,
   gameMode,
 }: CreateTurnInput): Turn => {
   const core = {
@@ -112,7 +108,6 @@ export const createTurn = ({
     miningTeam,
     explainer,
     targetWord,
-    isRevengeWord,
     extraMines: 0,
     activePrank: null,
   };

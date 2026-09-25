@@ -5,6 +5,15 @@
  * (§14: помнятся по наборам, переживают партии и вечера). Сравнение идёт
  * по нормализованному виду, иначе «Море» и «море» разойдутся и слово
  * выпадет второй раз.
+ *
+ * Исключений нет (правила 1.28: слово-исключение финала убрано, WORDS-02 снят).
+ * Сверено скриптом по store на настоящем json-store (7.0.2.1, 2026-09-25):
+ * партия из 10 ходов, половина — «время вышло»:
+ *   WORDS-01/02  10 слов, повторов нет
+ *   FINAL-03     оба слова финала — из набора и новые в этой партии
+ *   §14          все 10 помечены использованными
+ *   снимок       версия 12, читается, провалов команды в нём нет
+ * Контроль: тот же скрипт на коде до правки ловил повтор проваленного слова в финале.
  */
 
 import { normalizeWord } from './mines';
@@ -59,18 +68,3 @@ export const pickWord = ({ pack, usedWords, random, difficulties }: PickWordInpu
 /** §11: блиц играется только простыми словами. */
 export const pickBlitzWord = (input: Omit<PickWordInput, 'difficulties'>): WordPick =>
   pickWord({ ...input, difficulties: ['SIMPLE'] });
-
-export type TurnWordInput = PickWordInput & {
-  /** §10 п.4: слово, на котором команда провалилась; null — обычный ход. */
-  revengeWord: string | null;
-};
-
-/**
- * Слово для хода. §12, WORDS-02: слово-реванш — единственный случай, когда
- * слово показывается повторно, поэтому фильтр использованных он обходит.
- */
-export const pickTurnWord = ({ revengeWord, ...input }: TurnWordInput): WordPick => {
-  if (revengeWord !== null) return { isAvailable: true, word: revengeWord };
-
-  return pickWord(input);
-};

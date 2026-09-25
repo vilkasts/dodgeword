@@ -94,7 +94,7 @@ export const roundUnlocks = (round: number, gameMode: GameMode): readonly RoundU
   return opened.filter(([, at]) => at === round).map(([unlock]) => unlock);
 };
 
-/** §10: последний раунд партии — финал «Реванш». */
+/** §10: последний раунд партии — «Финал». */
 export const isFinalRound = (round: number): boolean => round === GameConfig.roundsTotal;
 
 export type CreateGameInput = {
@@ -115,7 +115,6 @@ export type CreatedGame = {
 const emptyTeamState = (prankOffer: TeamGameState['prankOffer']): TeamGameState => ({
   balance: 0,
   bombHitsSuffered: 0,
-  failedWords: [],
   prankOffer,
   usedPrankTiers: [],
   nextExplainerIndex: 0,
@@ -246,14 +245,12 @@ const withTurn = (
 };
 
 /**
- * Итог хода применяется к партии: балансы, счётчик подрывов и список
- * проваленных слов (§10 п.4 — из него берётся слово-реванш), запись хода
- * в раунд и сдвиг очереди объясняющих.
+ * Итог хода применяется к партии: балансы, счётчик подрывов (§10 п.1 —
+ * тай-брейк перед финалом), запись хода в раунд и сдвиг очереди объясняющих.
  */
 export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
   const explaining = game.teamStates[turn.explainingTeam];
   const mining = game.teamStates[turn.miningTeam];
-  const isFailed = turn.outcome !== 'GUESSED';
 
   const rounds = withTurn(game.rounds, turn.round, turn);
   const isRoundOver =
@@ -270,9 +267,6 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
         ...explaining,
         balance: balanceAfterDelta(explaining.balance, turn.pointsExplaining),
         bombHitsSuffered: explaining.bombHitsSuffered + turn.hitBombWords.length,
-        failedWords: isFailed
-          ? [...explaining.failedWords, turn.targetWord]
-          : explaining.failedWords,
         // §4: следующий ход этой команды объясняет следующий игрок по кругу.
         nextExplainerIndex: explaining.nextExplainerIndex + 1,
       },
@@ -284,7 +278,7 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
   };
 };
 
-// ─── Финал «Реванш» (§10) ────────────────────────────────────────────────
+// ─── «Финал» (§10) ────────────────────────────────────────────────────────
 
 /**
  * §10 п.1, FINAL-01/02: кто выбирает, какая команда объясняет в финале первой.
@@ -315,19 +309,6 @@ export const setFinalOrder = (game: Game, explainingFirst: TeamId): Game => ({
   stage: 'FINAL',
   finalFirstTeam: explainingFirst,
 });
-
-/**
- * §10 п.4, FINAL-05/06: слово-реванш — случайное из слов, на которых команда
- * провалилась в этой партии. Провалов не было — null, команда получит обычное
- * новое слово из набора (это уже дело word-selection.ts).
- */
-export const revengeWordFor = (state: TeamGameState, random: () => number): string | null => {
-  const { failedWords } = state;
-
-  if (failedWords.length === 0) return null;
-
-  return failedWords[Math.floor(random() * failedWords.length)] ?? null;
-};
 
 // ─── Блиц и итог партии (§11, §14) ───────────────────────────────────────
 

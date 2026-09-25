@@ -104,7 +104,7 @@ export type GameConfigShape = {
 export const GameConfig: GameConfigShape = {
   /** §3.1: режим выбирается на вечер, это значение по умолчанию. */
   gameMode: 'NORMAL',
-  /** §3: последний раунд всегда финал «Реванш» (§10). */
+  /** §3: последний раунд всегда «Финал» (§10). */
   roundsTotal: ROUNDS_TOTAL,
   /** §4 п.2: меньше двух играть не в кого. */
   minPlayersPerTeam: 2,

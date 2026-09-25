@@ -18,7 +18,7 @@ import type { Game, GameMode, Session, TeamId, WordDifficulty } from '@/game';
  * 1.23): отметки сдвинутся при возобновлении, и ночь не съест таймер.
  */
 
-const SESSION_VERSION = 11;
+const SESSION_VERSION = 12;
 
 /** Единственный слот витрины, который бывает пустым: «троек» нет в EASY (§9). */
 const OPTIONAL_OFFER_TIER = 3;
@@ -78,7 +78,6 @@ const isTeamGameState = (value: unknown): boolean => {
     typeof state.balance === 'number' &&
     typeof state.bombHitsSuffered === 'number' &&
     typeof state.nextExplainerIndex === 'number' &&
-    isStringArray(state.failedWords) &&
     Array.isArray(state.usedPrankTiers) &&
     state.usedPrankTiers.every((tier) => tier === 1 || tier === 2 || tier === 3) &&
     offer !== null &&

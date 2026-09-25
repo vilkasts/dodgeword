@@ -163,8 +163,6 @@ type TurnCore = {
   /** Номер игрока из explainerQueue объясняющей команды (§4). */
   explainer: number;
   targetWord: string;
-  /** §10 п.4: слово взято из провалов команды, а не из набора. */
-  isRevengeWord: boolean;
   /** Докупленные поля мин, ≤ maxExtraMines (§9). */
   extraMines: number;
   activePrank: ActivePrank | null;
@@ -278,8 +276,6 @@ export type TeamGameState = {
   balance: number;
   /** §10 п.1: тай-брейк при равном счёте перед финалом. */
   bombHitsSuffered: number;
-  /** §10 п.4: из этих слов берётся слово-реванш. */
-  failedWords: readonly string[];
   /** §9: некупленные карты остаются между раундами. */
   prankOffer: PrankOffer;
   /**
