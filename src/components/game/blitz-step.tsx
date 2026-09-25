@@ -3,13 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { BlitzStartStep } from '@/components/game/blitz-start-step';
 import { BlitzTurnScreen } from '@/components/game/blitz-turn-screen';
-import {
-  GameConfig,
-  blitzDeadlineAt,
-  blitzScore,
-  playerDisplayName,
-  teamDisplayName,
-} from '@/game';
+import { GameConfig, blitzDeadlineAt, blitzScore, teamDisplayName } from '@/game';
 import type { BlitzTurn, Game, Session } from '@/game';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
@@ -51,14 +45,11 @@ export const BlitzStep: FC<BlitzStepProps> = ({
 
   const team = session.teams[turn.team];
   const teamName = teamDisplayName(teamNames, team);
-  const player = team.players.find((item) => item.number === turn.explainer);
-  const playerName = player === undefined ? '' : playerDisplayName(teamNames, team.nounId, player);
 
   if (turn.startedAt === null) {
     return (
       <BlitzStartStep
         game={game}
-        playerName={playerName}
         session={session}
         team={turn.team}
         onQuit={onQuit}
@@ -91,7 +82,7 @@ export const BlitzStep: FC<BlitzStepProps> = ({
       quitLabel={tQuit('confirm')}
       skipLabel={t('skip')}
       timer={{ remainingSec, totalSec: GameConfig.blitzDurationSec }}
-      title={t('turnTitle', { player: playerName })}
+      title={t('turnTitle', { team: teamName })}
       turnScore={t('turnScore', { count: blitzScore(turn) })}
       word={turn.currentWord}
       wordLabel={t('wordLabel')}

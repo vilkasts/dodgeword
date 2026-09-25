@@ -420,19 +420,17 @@
     "label": "LAST CHANCE",
     "title": "Not over yet!",
     "subtitleTIE": "Tied — and neither team is going to back down.",
-    "subtitleGap": "Team «{{leader}}» is only {{gap}} ahead. Team «{{trailer}}» can still catch up.",
+    "subtitleGap": "Team «{{leader}}» is only {{gap}} ahead. «{{trailer}}» can still save the day.",
     "subtitleSECOND_SERIES": "Tied again! One more series — the last one, then friendship wins.",
     "headline": "Blitz?",
     "rules": {
-      "time": "Seconds per turn — one turn for each team.",
+      "time": "Seconds per turn — one turn per team. The team picks who explains.",
       "words": "Easy words per turn, no more. A skipped word burns.",
       "pointsMark": "+{{points}}",
       "points": "To the game score for every word guessed. The higher score wins.",
       "noMines": "No mines, no pranks, no tempo — just words."
     },
-    "explains": "Team «{{team}}» turn · {{player}} explains",
-    "passNote": "Phone to the explainer, the rest guess. Opponents keep it honest.",
-    "start": "Let’s go!",
+    "start": "Team «{{team}}» turn",
     "skipBlitz": "We’ll pass on the blitz",
     "skipConfirm": {
       "title": "Finish on the score?",
@@ -441,7 +439,7 @@
       "confirm": "Finish",
       "close": "Play the blitz"
     },
-    "turnTitle": "{{player}} explains",
+    "turnTitle": "Team «{{team}}» turn",
     "counter": "word {{current}} of {{total}}",
     "wordLabel": "EXPLAIN!",
     "turnScore": "Guessed: {{count}}",

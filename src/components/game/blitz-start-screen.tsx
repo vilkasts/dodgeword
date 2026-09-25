@@ -21,12 +21,9 @@ type BlitzStartScreenProps = {
   /** Большая наклонная «Блиц?» — как «Бабах!» на итоге хода. */
   headline: string;
   rules: readonly RoundRule[];
-  /** «Ход команды «Грозные Киты» · объясняет Кит 2». */
-  explainsLine: string;
-  /** Кому отдать телефон и что делать остальным. */
-  passNote: string;
   /** null — кнопки нет: серия уже началась (правила 1.34, BLITZ-09). */
   skipLabel: string | null;
+  /** «Ход команды «Грозные Киты»» — чей ход, а не «Начали» (правила 1.35). */
   startLabel: string;
   quitLabel: string;
   onSkip: () => void;
@@ -36,7 +33,7 @@ type BlitzStartScreenProps = {
 
 /**
  * Блиц до «Начали» (§11, правила 1.34, BLITZ-01/09): что на кону, счёт,
- * правила блица и чей ход. Слова на экране ещё нет, поэтому он же — заслонка
+ * правила блица; кнопка называет, чей ход. Слова на экране ещё нет, поэтому он же — заслонка
  * между командами: телефон передают, пока здесь только счёт (INV-06).
  */
 export const BlitzStartScreen: FC<BlitzStartScreenProps> = ({
@@ -46,8 +43,6 @@ export const BlitzStartScreen: FC<BlitzStartScreenProps> = ({
   score,
   headline,
   rules,
-  explainsLine,
-  passNote,
   skipLabel,
   startLabel,
   quitLabel,
@@ -85,16 +80,6 @@ export const BlitzStartScreen: FC<BlitzStartScreenProps> = ({
       </Text>
 
       <RoundRules rules={rules} testID="blitz.rules" />
-
-      <View className="gap-1.5">
-        <Text
-          className="text-center font-body-extrabold text-body-lg text-ink"
-          testID="blitz.explains"
-        >
-          {explainsLine}
-        </Text>
-        <Text className="text-center font-body text-body-md text-cocoa">{passNote}</Text>
-      </View>
 
       {/* Распорка: на коротком экране кнопки у нижнего края, на длинном — следом. */}
       <View className="flex-1" />

@@ -23,7 +23,6 @@ type BlitzStartStepProps = {
   session: Session;
   game: Game;
   team: TeamId;
-  playerName: string;
   onStart: () => void;
   onSkipBlitz: () => void;
   onQuit: () => void;
@@ -40,7 +39,6 @@ export const BlitzStartStep: FC<BlitzStartStepProps> = ({
   session,
   game,
   team,
-  playerName,
   onStart,
   onSkipBlitz,
   onQuit,
@@ -98,15 +96,14 @@ export const BlitzStartStep: FC<BlitzStartStepProps> = ({
   return (
     <>
       <BlitzStartScreen
-        explainsLine={t('explains', { team: nameOf(team), player: playerName })}
         headline={t('headline')}
         label={t('label')}
-        passNote={t('passNote')}
         quitLabel={tQuit('confirm')}
         rules={rules}
         score={{ firstName: nameOf('FIRST'), secondName: nameOf('SECOND'), value: score }}
         skipLabel={canSkipBlitz(game) ? t('skipBlitz') : null}
-        startLabel={t('start')}
+        // Кнопка называет, чей ход; объясняющего команда выбирает сама (правила 1.35).
+        startLabel={t('start', { team: nameOf(team) })}
         subtitle={subtitle}
         title={t('title')}
         onQuit={onQuit}

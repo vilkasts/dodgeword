@@ -463,7 +463,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       // готовится ход первой команды — экран блица ждёт «Начали».
       const opened = openBlitzSeries({ ...game, stage: 'BLITZ' }, random);
 
-      commit({ ...session, game: prepareBlitzTurn(opened, session.teams) });
+      commit({ ...session, game: prepareBlitzTurn(opened) });
 
       return 'BLITZ';
     }
@@ -993,7 +993,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       // Серия ещё идёт — ход второй команды; сыграна — дальше решает nextStage:
       // новая серия, если поровну, или итог партии (§11).
       if (finished.blitzLead !== null) {
-        commit({ ...session, game: prepareBlitzTurn(finished, session.teams) });
+        commit({ ...session, game: prepareBlitzTurn(finished) });
 
         return 'BLITZ';
       }

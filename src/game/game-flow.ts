@@ -325,9 +325,8 @@ export const applyTurnResult = (game: Game, turn: FinishedTurn): Game => {
 // ─── Блиц и итог партии (§11, §14) ───────────────────────────────────────
 
 /** §11: ход блица команды — ждёт «Начали», таймера и слова ещё нет. */
-export const createBlitzTurn = (team: TeamId, explainer: number): BlitzTurn => ({
+export const createBlitzTurn = (team: TeamId): BlitzTurn => ({
   team,
-  explainer,
   startedAt: null,
   currentWord: null,
   shownWords: [],
@@ -472,10 +471,10 @@ export const openBlitzSeries = (game: Game, random: () => number): Game =>
 
 /**
  * §11: ход следующей команды серии — первой открывающие, второй соперники;
- * объясняет следующий игрок по очереди (`explainerQueue`). Ход уже идёт или
- * серия не открыта — партия не меняется.
+ * объясняющего команда выбирает сама (правила 1.35). Ход уже идёт или серия
+ * не открыта — партия не меняется.
  */
-export const prepareBlitzTurn = (game: Game, teams: ByTeam<Team>): Game => {
+export const prepareBlitzTurn = (game: Game): Game => {
   if (game.currentBlitzTurn !== null || game.blitzLead === null) return game;
 
   const played = openBlitzRound(game)?.turns.length ?? 0;
@@ -483,14 +482,15 @@ export const prepareBlitzTurn = (game: Game, teams: ByTeam<Team>): Game => {
 
   return {
     ...game,
-    currentBlitzTurn: createBlitzTurn(team, explainerFor(teams[team], game.teamStates[team])),
+    currentBlitzTurn: createBlitzTurn(team),
   };
 };
 
 /**
- * §11: ход кончен — в серию и в баланс (`applyBlitzTurn`), очередь
- * объясняющих команды сдвигается. Серия сыграна — открывающий забывается:
- * следующую серию (если поровну) откроет новая монетка.
+ * §11: ход кончен — в серию и в баланс (`applyBlitzTurn`). Очередь объясняющих
+ * не сдвигается: в блице объясняющего выбирает команда (правила 1.35). Серия
+ * сыграна — открывающий забывается: следующую серию (если поровну) откроет
+ * новая монетка.
  */
 export const finishBlitzTurn = (game: Game): Game => {
   const turn = game.currentBlitzTurn;
@@ -501,15 +501,10 @@ export const finishBlitzTurn = (game: Game): Game => {
     { ...game, currentBlitzTurn: null },
     { ...turn, currentWord: null },
   );
-  const state = applied.teamStates[turn.team];
 
   return {
     ...applied,
     blitzLead: openBlitzRound(applied) === null ? null : applied.blitzLead,
-    teamStates: {
-      ...applied.teamStates,
-      [turn.team]: { ...state, nextExplainerIndex: state.nextExplainerIndex + 1 },
-    },
   };
 };
 
