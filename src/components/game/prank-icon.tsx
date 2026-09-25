@@ -44,6 +44,8 @@ const renderShape = (shape: PrankIconShape, index: number, isMuted: boolean) => 
 /** Значок пакости (§9 «Вид карты»): рисунок с борда `PrankIcons`, без заливки. */
 export const PrankIcon: FC<PrankIconProps> = ({ id, size, isMuted = false }) => (
   <Svg
+    // Карта в слоте сменилась — рисунок новый, без свойств фигур прежней (PLAN 6.23).
+    key={id}
     fill="none"
     height={size}
     stroke={isMuted ? SVG_COLORS.sand : SVG_COLORS.ink}

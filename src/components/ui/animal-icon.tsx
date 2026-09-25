@@ -29,6 +29,11 @@ const HALF_VIEW_BOX = ANIMAL_VIEW_BOX_SIZE / 2;
  * названий пополняется данными (`assets/team-names.json`), и новое слово
  * появится там раньше, чем для него нарисуют иконку. В этом случае места
  * иконка не занимает.
+ *
+ * `key={animalId}` на рисунке: барабан переиспользует ячейки, и без ключа
+ * фигура №N прежнего зверя получала бы свойства нового, а отсутствующие у
+ * нового (пунктир хвоста лемура, поворот эллипса) нативная сторона оставляла
+ * прежними — пунктирный осьминог, съехавший глаз ламы (PLAN 6.23).
  */
 export const AnimalIcon: FC<AnimalIconProps> = ({
   animalId,
@@ -50,6 +55,7 @@ export const AnimalIcon: FC<AnimalIconProps> = ({
 
   return (
     <Svg
+      key={animalId}
       fill={NO_FILL}
       height={size}
       stroke={SVG_COLORS.ink}

@@ -28,6 +28,8 @@ const { x, y, width, height } = CAT_VIEW_BOX;
  */
 export const MascotCat: FC<MascotCatProps> = ({ emotion, size = DEFAULT_SIZE, testID }) => (
   <Svg
+    // Эмоция сменилась — рисунок новый, без свойств фигур прежней (PLAN 6.23).
+    key={emotion}
     fill={NO_FILL}
     height={(size * height) / width}
     stroke={SVG_COLORS.ink}
