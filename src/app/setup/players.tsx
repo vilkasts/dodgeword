@@ -140,8 +140,12 @@ const PlayersScreen = () => {
             </View>
           </Card>
 
+          {/* Пока имя вписывается, перетаскивание выключено (6.26): касание по
+              полю дольше 200 мс включало жест, он поднимал карточку и отнимал
+              у поля фокус — ввод закрывался со старым именем в черновике. */}
           <ReorderableList
             gap="loose"
+            isDragEnabled={editedNumber === null}
             items={draftTeam.players}
             keyOf={(player) => player.number}
             renderItem={(player) => {
