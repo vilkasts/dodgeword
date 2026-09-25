@@ -1,6 +1,8 @@
 import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
+import { MineSetupGate } from '@/components/game/mine-setup-gate';
+import type { MineSetupGateTexts } from '@/components/game/mine-setup-gate';
 import { PeekCard } from '@/components/game/peek-card';
 import { SecretWord } from '@/components/game/secret-word';
 import { Button } from '@/components/ui/button';
@@ -86,6 +88,11 @@ type MineSetupScreenProps = {
   onToggleMusic: () => void;
   /** Первое касание карточки: раскрытие слова и старт таймера мин (правила 1.29). */
   onReveal: () => void;
+  /**
+   * Заставка-декорация перед экраном (правила 1.37, MINE-13); null — пройдена.
+   * Таймера у неё нет: кнопка только пускает к карточке со словом.
+   */
+  gate: (MineSetupGateTexts & { onPass: () => void }) | null;
   onNext: () => void;
   onQuit: () => void;
 };
@@ -137,6 +144,7 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
   onMoveField,
   onToggleMusic,
   onReveal,
+  gate,
   onNext,
   onQuit,
 }) => {
@@ -175,157 +183,174 @@ export const MineSetupScreen: FC<MineSetupScreenProps> = ({
           titleTestID="mine-setup.title"
         />
 
-        {isRevealed && timer !== null && (
-          <TimerBar
-            remainingSec={timer.remainingSec}
-            testID="mine-setup.timer"
-            totalSec={timer.totalSec}
+        {gate !== null && (
+          <MineSetupGate
+            buttonLabel={gate.buttonLabel}
+            note={gate.note}
+            secretLabel={secretLabel}
+            tease={gate.tease}
+            timerNote={revealTimerNote}
+            onPass={gate.onPass}
           />
         )}
 
-        {/* Пакость — контекст для выбора мин, поэтому над ними, а не под. */}
-        {/* Правила финала — рядом с пакостью: и то и другое ограничивает
-            объясняющего, под это минируют (§10 п.5–6). */}
-        {isRevealed && (prankLabel !== null || finalChip !== null) && (
-          <View className="flex-row flex-wrap gap-2">
-            {finalChip !== null && (
-              <Chip label={finalChip} testID="mine-setup.final-chip" variant="accent" />
+        {/* За заставкой — сам экран мин: слово под плёнкой, первое касание
+            раскрывает его и запускает таймер (правила 1.29). */}
+        {gate === null && (
+          <>
+            {isRevealed && timer !== null && (
+              <TimerBar
+                remainingSec={timer.remainingSec}
+                testID="mine-setup.timer"
+                totalSec={timer.totalSec}
+              />
             )}
-            {prankLabel !== null && (
-              <Chip label={prankLabel} testID="mine-setup.prank-chip" variant="dark" />
-            )}
-          </View>
-        )}
 
-        {/* До раскрытия карточка стоит посередине под хитрым котом. Центрируют
+            {/* Пакость — контекст для выбора мин, поэтому над ними, а не под. */}
+            {/* Правила финала — рядом с пакостью: и то и другое ограничивает
+            объясняющего, под это минируют (§10 п.5–6). */}
+            {isRevealed && (prankLabel !== null || finalChip !== null) && (
+              <View className="flex-row flex-wrap gap-2">
+                {finalChip !== null && (
+                  <Chip label={finalChip} testID="mine-setup.final-chip" variant="accent" />
+                )}
+                {prankLabel !== null && (
+                  <Chip label={prankLabel} testID="mine-setup.prank-chip" variant="dark" />
+                )}
+              </View>
+            )}
+
+            {/* До раскрытия карточка стоит посередине под хитрым котом. Центрируют
             распорки, а не другая обёртка: карточка обязана остаться тем же
             узлом, иначе после первого касания она пересоздалась бы под плёнкой
             и слово пришлось бы открывать второй раз. */}
-        {!isRevealed && <View className="flex-1" />}
-        {!isRevealed && (
-          <View className="items-center">
-            <MascotCat emotion="sly" size={CAT_SIZE} />
-          </View>
-        )}
+            {!isRevealed && <View className="flex-1" />}
+            {!isRevealed && (
+              <View className="items-center">
+                <MascotCat emotion="sly" size={CAT_SIZE} />
+              </View>
+            )}
 
-        <View>
-          {/* Шторка — плёнка на самой карточке (правила 1.29, MINE-08): первое
+            <View>
+              {/* Шторка — плёнка на самой карточке (правила 1.29, MINE-08): первое
               касание раскрывает слово, показывает поля и запускает таймер.
               Дальше касания только прячут и проявляют слово — минируют втроём,
               и слово не должно лежать открытым весь ввод. */}
-          <View className="mb-8">
-            <PeekCard
-              secretLabel={secretLabel}
-              testID="mine-setup.word-card"
-              onFirstPeek={onReveal}
-            >
-              {/* INV-09: до раскрытия слова в дереве нет — плёнка лежит над пустым слотом. */}
-              {isRevealed && <SecretWord testID="mine-setup.word" word={targetWord} />}
-            </PeekCard>
-          </View>
-          {isRevealed ? (
-            <Text className="font-body text-body-md text-cocoa">{hint}</Text>
-          ) : (
-            <View className="items-center gap-1.5" testID="mine-setup.reveal">
-              <Text className="text-center font-body text-sm text-cocoa">{revealNote}</Text>
-              {/* Про время — томатным: в этой палитре таймеры и опасность одного
-                  цвета (DESIGN.md), и предупреждение не теряется в сером тексте. */}
-              {revealTimerNote !== null && (
-                <Text
-                  className="text-center font-body-extrabold text-sm text-tomato-deep"
-                  testID="mine-setup.reveal-timer-note"
+              <View className="mb-8">
+                <PeekCard
+                  secretLabel={secretLabel}
+                  testID="mine-setup.word-card"
+                  onFirstPeek={onReveal}
                 >
-                  {revealTimerNote}
-                </Text>
+                  {/* INV-09: до раскрытия слова в дереве нет — плёнка лежит над пустым слотом. */}
+                  {isRevealed && <SecretWord testID="mine-setup.word" word={targetWord} />}
+                </PeekCard>
+              </View>
+              {isRevealed ? (
+                <Text className="font-body text-body-md text-cocoa">{hint}</Text>
+              ) : (
+                <View className="items-center gap-1.5" testID="mine-setup.reveal">
+                  <Text className="text-center font-body text-sm text-cocoa">{revealNote}</Text>
+                  {/* Про время — томатным: в этой палитре таймеры и опасность одного
+                  цвета (DESIGN.md), и предупреждение не теряется в сером тексте. */}
+                  {revealTimerNote !== null && (
+                    <Text
+                      className="text-center font-body-extrabold text-sm text-tomato-deep"
+                      testID="mine-setup.reveal-timer-note"
+                    >
+                      {revealTimerNote}
+                    </Text>
+                  )}
+                </View>
               )}
             </View>
-          )}
-        </View>
 
-        {!isRevealed && <View className="flex-1" />}
+            {!isRevealed && <View className="flex-1" />}
 
-        {/* Поля и кнопка — только после раскрытия: минировать, не видев слова,
+            {/* Поля и кнопка — только после раскрытия: минировать, не видев слова,
             нечего, поэтому и причины «не взглянули на слово» у кнопки нет. */}
-        {isRevealed && (
-          <>
-            <View className="flex-row justify-end">
-              <Text
-                className="font-body-extrabold text-body-sm text-ink"
-                testID="mine-setup.counter"
-              >
-                {counterLabel}
-              </Text>
-            </View>
+            {isRevealed && (
+              <>
+                <View className="flex-row justify-end">
+                  <Text
+                    className="font-body-extrabold text-body-sm text-ink"
+                    testID="mine-setup.counter"
+                  >
+                    {counterLabel}
+                  </Text>
+                </View>
 
-            <View className="gap-2">
-              {/* Долгое нажатие на слово тянет строку (правила 1.22), «≡» перед
+                <View className="gap-2">
+                  {/* Долгое нажатие на слово тянет строку (правила 1.22), «≡» перед
                   номером — подсказка. Как имя игрока (player-card): в покое
                   строка — текст, поле ввода появляется по касанию, и на это
                   время перетаскивание выключено. */}
-              <ReorderableList
-                gap="tight"
-                isDragEnabled={editingIndex === null}
-                items={fields}
-                keyOf={(field) => field.key}
-                renderItem={(field, index) => (
-                  <Input
-                    errorText={field.errorText ?? undefined}
-                    isEditing={editingIndex === index}
-                    leading={
-                      <View testID={`mine-setup.handle-${index + 1}`}>
-                        <DragHandleIcon />
-                      </View>
-                    }
-                    maxLength={maxLength}
-                    placeholder={fieldPlaceholder}
-                    prefix={String(index + 1)}
-                    testID={`mine-setup.input-${index + 1}`}
-                    // Хвалить недописанное так же рано, как ругать: пока поле в
-                    // режиме ввода, справа пусто — отметка появляется в покое.
-                    trailing={
-                      field.isArmed && editingIndex !== index ? (
-                        <View
-                          className="flex-row items-center gap-1"
-                          testID={`mine-setup.input-${index + 1}-armed`}
-                        >
-                          <MineIcon
-                            fill={SVG_COLORS.blast}
-                            size={ARMED_ICON_SIZE}
-                            stroke={SVG_COLORS.ink}
-                          />
-                          <Text className="font-body-extrabold text-body-sm text-leaf-deep">
-                            {armedLabel}
-                          </Text>
-                        </View>
-                      ) : undefined
-                    }
-                    value={field.value}
-                    onBlur={() => onBlurField(index)}
-                    onChangeText={(value) => onChangeField(index, value)}
-                    onStartEdit={() => onStartEditField(index)}
+                  <ReorderableList
+                    gap="tight"
+                    isDragEnabled={editingIndex === null}
+                    items={fields}
+                    keyOf={(field) => field.key}
+                    renderItem={(field, index) => (
+                      <Input
+                        errorText={field.errorText ?? undefined}
+                        isEditing={editingIndex === index}
+                        leading={
+                          <View testID={`mine-setup.handle-${index + 1}`}>
+                            <DragHandleIcon />
+                          </View>
+                        }
+                        maxLength={maxLength}
+                        placeholder={fieldPlaceholder}
+                        prefix={String(index + 1)}
+                        testID={`mine-setup.input-${index + 1}`}
+                        // Хвалить недописанное так же рано, как ругать: пока поле в
+                        // режиме ввода, справа пусто — отметка появляется в покое.
+                        trailing={
+                          field.isArmed && editingIndex !== index ? (
+                            <View
+                              className="flex-row items-center gap-1"
+                              testID={`mine-setup.input-${index + 1}-armed`}
+                            >
+                              <MineIcon
+                                fill={SVG_COLORS.blast}
+                                size={ARMED_ICON_SIZE}
+                                stroke={SVG_COLORS.ink}
+                              />
+                              <Text className="font-body-extrabold text-body-sm text-leaf-deep">
+                                {armedLabel}
+                              </Text>
+                            </View>
+                          ) : undefined
+                        }
+                        value={field.value}
+                        onBlur={() => onBlurField(index)}
+                        onChangeText={(value) => onChangeField(index, value)}
+                        onStartEdit={() => onStartEditField(index)}
+                      />
+                    )}
+                    testID="mine-setup.fields"
+                    onMove={onMoveField}
                   />
-                )}
-                testID="mine-setup.fields"
-                onMove={onMoveField}
-              />
 
-              {/* Сразу за последним полем, а не у нижней кромки экрана: над
+                  {/* Сразу за последним полем, а не у нижней кромки экрана: над
                   списком строка читалась как условие перед вводом, у кромки —
                   как сноска ко всему экрану. mt-2 к gap-2 даёт ровно 16. */}
-              <Text className="mt-2 font-body text-body-sm text-cocoa">{emptyOkNote}</Text>
-            </View>
+                  <Text className="mt-2 font-body text-body-sm text-cocoa">{emptyOkNote}</Text>
+                </View>
 
-            {/* Распорка: на коротком списке кнопка прижата к низу экрана, на
+                {/* Распорка: на коротком списке кнопка прижата к низу экрана, на
                 длинном — едет следом за полями внутри общей прокрутки. */}
-            <View className="flex-1" />
+                <View className="flex-1" />
 
-            {!isKeyboardVisible && (
-              <Button
-                isDisabled={isNextDisabled}
-                label={nextLabel}
-                testID="mine-setup.btn-next"
-                onPress={onNext}
-              />
+                {!isKeyboardVisible && (
+                  <Button
+                    isDisabled={isNextDisabled}
+                    label={nextLabel}
+                    testID="mine-setup.btn-next"
+                    onPress={onNext}
+                  />
+                )}
+              </>
             )}
           </>
         )}

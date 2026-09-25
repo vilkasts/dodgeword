@@ -90,6 +90,9 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
   onQuit,
 }) => {
   const { t } = useTranslation('mine-setup');
+  // Правила 1.37, MINE-13: заставка — только интерфейс, в ход она не пишется.
+  // Новый ход монтирует шаг заново, и заставка возвращается сама.
+  const [isGatePassed, setGatePassed] = useState(false);
   const teamNames = useTeamNameLists();
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
@@ -263,6 +266,16 @@ export const MineSetupStep: FC<MineSetupStepProps> = ({
         onQuit={onQuit}
         onToggleMusic={music.toggle}
         onReveal={onReveal}
+        gate={
+          isRevealed || isGatePassed
+            ? null
+            : {
+                note: t('gate.note'),
+                tease: t('gate.tease', { team: teamDisplayName(teamNames, miningTeam) }),
+                buttonLabel: t('gate.button', { team: teamDisplayName(teamNames, miningTeam) }),
+                onPass: () => setGatePassed(true),
+              }
+        }
       />
 
       {isEmptyAsked && (

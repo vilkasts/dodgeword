@@ -225,6 +225,11 @@
       "stop": "Stop the music"
     },
     "next": "Done! Hide the mines",
+    "gate": {
+      "note": "There is no word here — it opens in a card just like this one on the next screen, together with the fields for mines.",
+      "tease": "Hold on — are you really on team «{{team}}»?",
+      "button": "Team «{{team}}» sets the mines"
+    },
     "reveal": {
       "note": "Tap the card to reveal the word and the mine fields.",
       "secret": "secret!",

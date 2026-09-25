@@ -1,6 +1,6 @@
 # Сценарии приложения (приёмочные)
 
-**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.36) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
+**Назначение:** пошаговые пользовательские сценарии всех экранов и механик. По ним пишутся компоненты и e2e-тесты (Maestro). Сценарии **строго следуют** [GAME_RULES.md](./GAME_RULES.md) (версия 1.37) — каждый содержит ссылку на разделы правил. Поменялось правило → в той же правке обновляются затронутые сценарии.
 
 ## Как читать
 
@@ -276,9 +276,19 @@
 - **И тексты ошибок:** короткие и в тоне игры — «это точно слово?», «а буквами можно?», «одно слово, жулик», «куда столько букв», «такая уже стоит», «это оно и есть!». Длина не косметика: ошибка стоит **внутри** строки поля, справа от набранного, и длинная фраза отжимала бы сам ввод.
 - **Проверено скриптом** (прогон 2026-09-21): « ПлЯж2 » → NOT_A_WORD, «я» → TOO_SHORT, « » → EMPTY, «солёная вода» → MULTIPLE_WORDS, « волна » → принято, 30 символов ок, 31 → TOO_LONG.
 
+### MINE-13. Заставка экрана мин — декорация (правила 1.37)
+
+- **Дано:** ход дошёл до мин (после заслонки или магазина), режим любой.
+- **Ожидается:** в шапке раунд, «Минируют Хитрые Совы», «слово для команды „Грозные Киты“»; хитрый кот с бомбой; карточка под плёнкой с печатью «секретно!» (`mine-setup.gate-card`); подпись «Слова здесь нет — оно откроется в такой же карточке на следующем экране, там же появятся поля для мин»; в `NORMAL`/`HARDCORE` — томатная строка о таймере; внизу главная кнопка «Минируют „Хитрые Совы“» (`mine-setup.gate-button`), **активная сразу**.
+- **Шаги:** коснуться карточки.
+- **Ожидается:** под плёнкой не слово, а «Так, а ты точно из команды „Хитрые Совы“?»; таймер не идёт, ход не меняется.
+- **Шаги:** нажать кнопку — с плёнкой или без.
+- **Ожидается:** экран мин со словом под плёнкой (MINE-08); таймер всё ещё не идёт — до первого касания карточки слова (MINE-02).
+- **И после перезапуска или паузы** до раскрытия слова заставка показывается снова; после раскрытия — нет.
+
 ### MINE-08. Шторка слова — одно касание (правила 1.29)
 
-- **Дано:** экран мин только что открыт (после заслонки или магазина).
+- **Дано:** экран мин за заставкой (MINE-13).
 - **Ожидается:** хитрый кот, под ним карточка (`mine-setup.word-card`), закрытая мутной плашкой (ни одной читаемой буквы), с печатью «секретно!», и подсказка «Коснитесь карточки — откроется слово и поля для мин»; в `NORMAL`/`HARDCORE` под ней томатная строка о таймере (MINE-02). Полей ввода, кнопки внизу и кнопки музыки на экране ещё нет (INV-09: слова нет в дереве до раскрытия). Отдельной кнопки «открыть слово» нет.
 - **Шаги:** коснуться карточки.
 - **Ожидается:** плёнка растворяется, под ней слово; ниже появляются поля, счётчик и кнопка внизу, в шапке — кнопка музыки (MUSIC-01); в `NORMAL`/`HARDCORE` пошёл таймер (MINE-02).
@@ -1007,7 +1017,7 @@
 | Режим и старт    | `setup.btn-back`, `setup.mode-easy/normal/hardcore`, `setup.pack-card`, `setup.pack-<id>`, `setup.difficulty`, `setup.difficulty-simple/medium/hard/mix`, `setup.pack`, `setup.pack-<id>`, `setup.addon-offer`, `setup.addon-offer-buy`, `setup.addon-offer-close`, `setup.addon-offer-backdrop`, `setup.btn-coin` (до броска) → `setup.btn-start` (после), `setup.btn-start`, `setup.pack-exhausted`, `setup.pack-exhausted-reset`, `setup.pack-exhausted-unlock`                                                                      |
 | Баннер раунда    | `round.banner-new-rules`, `round.banner-new-rules-cat`, `round.hardcore-intro`, `round.hardcore-intro-start`                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Магазин          | `shop.btn-quit`, `shop.title`, `shop.balance`, `shop.card-1/2/3` (по категории), `shop.card-<n>-plus`, `shop.card-<n>-minus`, `shop.card-<n>-note`, `shop.extra-mine`, `shop.extra-mine-note`, `shop.extra-mine-status`, `shop.extra-mine-plus`, `shop.extra-mine-minus`, `shop.btn-next`, `shop.empty-dialog`, `shop.empty-dialog-confirm`, `shop.letters`, `shop.letters-<буква>`, `shop.letters-confirm`, `shop.letters-cancel`                                                                                                      |
-| Мины             | `mine-setup.btn-quit`, `mine-setup.title`, `mine-setup.reveal-timer-note`, `mine-setup.counter`, `mine-setup.reveal`, `mine-setup.word`, `mine-setup.word-card`, `mine-setup.input-<i>`, `mine-setup.input-<i>-armed`, `mine-setup.handle-<i>`, `mine-setup.timer`, `mine-setup.prank-chip`, `mine-setup.empty-dialog`, `mine-setup.btn-music`, `mine-setup.btn-next`, `mine-setup.final-chip` |
+| Мины             | `mine-setup.btn-quit`, `mine-setup.title`, `mine-setup.gate`, `mine-setup.gate-card`, `mine-setup.gate-button`, `mine-setup.reveal-timer-note`, `mine-setup.counter`, `mine-setup.reveal`, `mine-setup.word`, `mine-setup.word-card`, `mine-setup.input-<i>`, `mine-setup.input-<i>-armed`, `mine-setup.handle-<i>`, `mine-setup.timer`, `mine-setup.prank-chip`, `mine-setup.empty-dialog`, `mine-setup.btn-music`, `mine-setup.btn-next`, `mine-setup.final-chip` |
 | Выход из партии  | `game.edge-back`, `quit-dialog`, `quit-dialog-later`, `quit-dialog-confirm`, `quit-dialog-close`, `quit-dialog-backdrop`                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Пауза            | `pause`, `pause.title`, `pause.score`, `pause.turn`, `pause.btn-resume`, `pause.btn-back`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Заслонка         | `handover.btn-reveal`, `handover.warning`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
