@@ -32,6 +32,13 @@ import {
   hitBombWord,
   nextStage,
   openFinal,
+  openBlitzSeries,
+  prepareBlitzTurn,
+  isBlitzTurnOver,
+  isLastBlitzWord,
+  beginBlitzTurn as beginBlitz,
+  resolveBlitzWord as resolveBlitz,
+  finishBlitzTurn as finishBlitz,
   pickWord,
   playerDisplayName,
   planNextTurn,
@@ -193,6 +200,24 @@ const takeWord = async (
   return pick.word;
 };
 
+/** §11: блиц играется только простыми словами. */
+const BLITZ_DIFFICULTIES: readonly WordDifficulty[] = ['SIMPLE'];
+
+/**
+ * §11: слова блица тянутся асинхронно (хранилище использованных), и второе
+ * касание «Угадали» до прихода слова решило бы то же слово дважды. Пока одно
+ * действие блица в пути, следующее отвечает SKIPPED.
+ *
+ * Блиц через store сверен скриптом на настоящем json-store (7.2.2, 2026-09-25),
+ * dev-инварианты включены, партия со входа в финал (мок 7.0.3.5, 9 : 6):
+ *   BLITZ-07  финал 11 : 8 → блиц, ход лидеров ждёт «Начали»; блиц 2 и 9 →
+ *             13 : 17, победа Сов
+ *   BLITZ-06  3 и 6 → 14 : 14 → вторая серия; 5 и 5 → FRIENDSHIP_WIN, +1 обеим
+ *   BLITZ-03  двойное «Угадали» — одно в зачёт; после конца хода — SKIPPED
+ *   WORDS-04  простые слова кончались дважды — сброс набора и повтор сработали
+ */
+let isBlitzBusy = false;
+
 export type GameStore = {
   /** null — вечер ещё не начинали (первый запуск или «Новый вечер»). */
   session: Session | null;
@@ -297,6 +322,15 @@ export type GameStore = {
   nextTurn: () => Promise<NextStep>;
   /** §10 п.1, правила 1.31: «Поехали» на экране входа — первый ход финала. */
   startFinal: () => Promise<NextStep>;
+  /** §11: «Начали» — пошёл таймер блиц-хода, на экране первое простое слово. */
+  startBlitzTurn: () => Promise<NextStep>;
+  /** §11, BLITZ-03: «Угадали» (+1) или «Пропустить» (сгорает) — и следующее слово. */
+  resolveBlitzWord: (isGuessed: boolean) => Promise<NextStep>;
+  /**
+   * §11: «Дальше» после блиц-хода — ход следующей команды, новая серия или
+   * итог партии. Кончился ли ход, решает экран (`isBlitzTurnOver`).
+   */
+  finishBlitzTurn: () => Promise<NextStep>;
 };
 
 export const useGameStore = create<GameStore>((set, get) => {
@@ -378,7 +412,11 @@ export const useGameStore = create<GameStore>((set, get) => {
     const stage = nextStage(game, session.teams);
 
     if (stage.kind === 'BLITZ') {
-      commit({ ...session, game: { ...game, stage: 'BLITZ' } });
+      // §11: серия открывается (кто первый — лидеры, поровну монетка) и сразу
+      // готовится ход первой команды — экран блица ждёт «Начали».
+      const opened = openBlitzSeries({ ...game, stage: 'BLITZ' }, random);
+
+      commit({ ...session, game: prepareBlitzTurn(opened, session.teams) });
 
       return 'BLITZ';
     }
@@ -852,6 +890,82 @@ export const useGameStore = create<GameStore>((set, get) => {
       // §8: именно здесь начисления доходят до балансов — до этого экран итогов
       // показывает анимацию «было → стало».
       return continueAfter(session, applyTurnResult(game, turn));
+    },
+
+    startBlitzTurn: async () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentBlitzTurn ?? null;
+
+      if (session === null || game === null || turn === null) return 'SKIPPED';
+      if (turn.startedAt !== null || game.pausedAt !== null || isBlitzBusy) return 'SKIPPED';
+
+      isBlitzBusy = true;
+
+      try {
+        const word = await takeWord(session.wordPackId, get().packLanguage, BLITZ_DIFFICULTIES);
+
+        // WORDS-04: простые слова кончились — ничего не записано, окно сброса набора.
+        if (word === null) return 'PACK_EXHAUSTED';
+
+        commit({ ...session, game: { ...game, currentBlitzTurn: beginBlitz(turn, now(), word) } });
+
+        return 'BLITZ';
+      } finally {
+        isBlitzBusy = false;
+      }
+    },
+
+    resolveBlitzWord: async (isGuessed) => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentBlitzTurn ?? null;
+
+      if (session === null || game === null || turn === null || turn.currentWord === null) {
+        return 'SKIPPED';
+      }
+      // Истёкший ход слов не принимает: «Угадали» после нуля — уже не в зачёт (BLITZ-04).
+      if (isBlitzTurnOver(turn, now()) || game.pausedAt !== null || isBlitzBusy) return 'SKIPPED';
+
+      isBlitzBusy = true;
+
+      try {
+        const nextWord = isLastBlitzWord(turn)
+          ? null
+          : await takeWord(session.wordPackId, get().packLanguage, BLITZ_DIFFICULTIES);
+
+        if (!isLastBlitzWord(turn) && nextWord === null) return 'PACK_EXHAUSTED';
+
+        commit({
+          ...session,
+          game: { ...game, currentBlitzTurn: resolveBlitz(turn, isGuessed, nextWord) },
+        });
+
+        return 'BLITZ';
+      } finally {
+        isBlitzBusy = false;
+      }
+    },
+
+    finishBlitzTurn: async () => {
+      const { session, commit } = get();
+      const game = session?.game ?? null;
+      const turn = game?.currentBlitzTurn ?? null;
+
+      if (session === null || game === null || turn === null) return 'SKIPPED';
+      if (!isBlitzTurnOver(turn, now()) || isBlitzBusy) return 'SKIPPED';
+
+      const finished = finishBlitz(game);
+
+      // Серия ещё идёт — ход второй команды; сыграна — дальше решает nextStage:
+      // новая серия, если поровну, или итог партии (§11).
+      if (finished.blitzLead !== null) {
+        commit({ ...session, game: prepareBlitzTurn(finished, session.teams) });
+
+        return 'BLITZ';
+      }
+
+      return continueAfter(session, finished);
     },
 
     startFinal: async () => {
