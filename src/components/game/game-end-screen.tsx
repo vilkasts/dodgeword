@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { VersusScoreCard } from '@/components/game/versus-score-card';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { MascotCat } from '@/components/ui/mascot-cat';
 import { Screen } from '@/components/ui/screen';
 
@@ -13,8 +13,8 @@ type GameEndScreenProps = {
   headline: string;
   /** Подзаголовок: чем кончилось — «после блица», «дружба — +1 обеим». */
   note: string;
-  /** Счёт партии: «Грозные Киты 13 : 11 Хитрые Совы». */
-  score: string;
+  /** Счёт партии: названия по краям, цифры посередине — как на входе в финал. */
+  score: { firstName: string; secondName: string; value: string };
   /** Счёт вечера — карточка главного экрана, та же. */
   eveningScore: ReactNode;
   nextGameLabel: string;
@@ -57,9 +57,12 @@ export const GameEndScreen: FC<GameEndScreenProps> = ({
         <Text className="text-center font-body text-body-md text-cocoa">{note}</Text>
       </View>
 
-      <Card testID="game-end.score" tilt="right" variant="accent">
-        <Text className="text-center font-display text-display-sm text-ink">{score}</Text>
-      </Card>
+      <VersusScoreCard
+        firstName={score.firstName}
+        secondName={score.secondName}
+        testID="game-end.score"
+        value={score.value}
+      />
 
       {eveningScore}
 

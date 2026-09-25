@@ -3,9 +3,9 @@ import { Text, View } from 'react-native';
 
 import { AnimalIcon } from '@/components/ui/animal-icon';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { CloseButton } from '@/components/ui/close-button';
 import { CrossedSwords } from '@/components/ui/crossed-swords';
+import { VersusScoreCard } from '@/components/game/versus-score-card';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 
@@ -79,29 +79,12 @@ export const FinalEntryScreen: FC<FinalEntryScreenProps> = ({
         titleTestID="final.title"
       />
 
-      {/* Счёт — раскладка исходного борда Final (названия по краям, крупные
-          цифры посередине) на оранжевой наклонной карточке, как счёт на экране
-          паузы (решено с пользователем 2026-09-25). Наклон — постоянный класс
-          Card, после монтирования не меняется. Названия полные (DESIGN.md) и
-          переносятся в две строки узкой колонкой — резать строку по пробелу в
-          коде нельзя: порядок слов задаёт шаблон языка (ARCHITECTURE §3.1). */}
-      <Card testID="final.score" tilt="right" variant="accent">
-        <View className="flex-row items-center gap-4">
-          <Text
-            className="flex-1 text-center font-body-extrabold text-body-lg text-ink"
-            numberOfLines={2}
-          >
-            {score.firstName}
-          </Text>
-          <Text className="font-display text-display-lg text-ink">{score.value}</Text>
-          <Text
-            className="flex-1 text-center font-body-extrabold text-body-lg text-ink"
-            numberOfLines={2}
-          >
-            {score.secondName}
-          </Text>
-        </View>
-      </Card>
+      <VersusScoreCard
+        firstName={score.firstName}
+        secondName={score.secondName}
+        testID="final.score"
+        value={score.value}
+      />
 
       {/* Противостояние, а не кот: звери команд — каждый под своим названием,
           между ними скрещённые мечи, как на экране «Соперники» (SETUP-11).

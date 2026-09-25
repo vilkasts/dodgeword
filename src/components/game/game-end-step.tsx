@@ -25,6 +25,7 @@ export const GameEndStep: FC<GameEndStepProps> = ({
 }) => {
   const { t } = useTranslation('game-end');
   const { t: tMain } = useTranslation('main');
+  const { t: tFinal } = useTranslation('final');
   const teamNames = useTeamNameLists();
 
   const first = teamDisplayName(teamNames, session.teams.FIRST);
@@ -57,12 +58,14 @@ export const GameEndStep: FC<GameEndStepProps> = ({
       label={t('label')}
       nextGameLabel={t('nextGame')}
       note={note}
-      score={tMain('gameScore', {
-        first,
-        firstScore: game.teamStates.FIRST.balance,
-        second,
-        secondScore: game.teamStates.SECOND.balance,
-      })}
+      score={{
+        firstName: first,
+        secondName: second,
+        value: tFinal('score', {
+          first: game.teamStates.FIRST.balance,
+          second: game.teamStates.SECOND.balance,
+        }),
+      }}
       onHome={onHome}
       onNextGame={onNextGame}
     />
