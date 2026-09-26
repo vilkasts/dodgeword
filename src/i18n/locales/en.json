@@ -37,18 +37,13 @@
     "turnOf": "{{team}} are up — {{player}} explains",
     "gameOver": "Game over",
     "continueGame": "Continue game",
-    "resetScore": "Reset the score",
-    "newGameConfirm": {
-      "title": "Start a new game?",
-      "note": "The current game will be lost. The evening score stays — the wins already played are recorded.",
-      "confirm": "Start over",
+    "newGameDialog": {
+      "title": "Who’s playing next?",
+      "note": "Same teams — the evening score “{{first}}” {{firstWins}} : {{secondWins}} “{{second}}” and titles carry on.\nNew teams — the score, team names, player names and titles are reset, and the name reels spin right away.",
+      "noteUnfinished": "Same teams — the evening score “{{first}}” {{firstWins}} : {{secondWins}} “{{second}}” and titles carry on.\nNew teams — the score, team names, player names and titles are reset, and the name reels spin right away.\nThe unfinished game is lost either way.",
+      "sameTeams": "Same teams",
+      "newTeams": "New teams",
       "close": "Not now"
-    },
-    "resetScoreConfirm": {
-      "title": "Reset the evening score?",
-      "note": "Teams, names and the evening score will be reset. Used words stay used.",
-      "confirm": "Reset the score",
-      "close": "Leave it as is"
     },
     "demo": {
       "mines": ["mew", "fur", "claws", "tail", "whisker"],

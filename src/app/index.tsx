@@ -6,10 +6,10 @@ import { Text, View } from 'react-native';
 import { EveningScoreCard } from '@/components/main/evening-score-card';
 import { DodgeDemo } from '@/components/main/dodge-demo';
 import { GameStatusCard } from '@/components/main/game-status-card';
+import { NewGameDialog } from '@/components/main/new-game-dialog';
 import { Button } from '@/components/ui/button';
 import { CALM_INK_BOX, CatDrawing } from '@/components/ui/mascot-cat';
 import { CAT_EMOTIONS } from '@/components/ui/mascot-cat-shapes';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { GearIcon } from '@/components/ui/gear-icon';
 import { SCREEN_PADDING, Screen } from '@/components/ui/screen';
 import { GameConfig, teamDisplayName } from '@/game';
@@ -27,14 +27,12 @@ const unfinishedGame = (session: Session): Session['game'] =>
  */
 const LOGO_CAT_SIZE = CALM_INK_BOX.width;
 
-type MainDialog = 'NEW_GAME' | 'RESET_SCORE';
-
 const Index = () => {
   const { t } = useTranslation('main');
   // Название игры — общий namespace: оно одно на всё приложение и на сторы.
   const { t: tCommon } = useTranslation('common');
   const router = useRouter();
-  const [dialog, setDialog] = useState<MainDialog | null>(null);
+  const [isNewGameDialogOpen, setIsNewGameDialogOpen] = useState(false);
   // Размер свободной середины: демка ужимается под него, а не наоборот.
   const [demoBox, setDemoBox] = useState({ width: 0, height: 0 });
   const teamNames = useTeamNameLists();
@@ -50,37 +48,39 @@ const Index = () => {
     void restore();
   }, [restore]);
 
-  // EVENING-04: вечер идёт — команды те же, подготовка сразу с режима;
-  // новые команды — только через «Сбросить счёт» (§14).
-  const goToSetup = useCallback(() => {
-    startSetup();
-    router.push(session === null ? '/setup/team-name' : '/setup/mode');
-  }, [router, session, startSetup]);
+  const game = session === null ? null : session.game;
+  const pending = session === null ? null : unfinishedGame(session);
 
-  // LAUNCH-04: «Новая игра» поверх недоигранной — только с подтверждением.
+  // Правила 1.38: вне вечера спрашивать не о чем — сразу подготовка; в идущем
+  // вечере «Новая игра» спрашивает, кто играет дальше (EVENING-02/04, LAUNCH-04).
   const onNewGame = useCallback(() => {
-    if (session === null || unfinishedGame(session) === null) {
-      goToSetup();
+    if (session !== null) {
+      setIsNewGameDialogOpen(true);
 
       return;
     }
 
-    setDialog('NEW_GAME');
-  }, [goToSetup, session]);
+    startSetup();
+    router.push('/setup/team-name');
+  }, [router, session, startSetup]);
 
-  const onConfirmNewGame = useCallback(() => {
-    setDialog(null);
-    discardGame();
-    goToSetup();
-  }, [discardGame, goToSetup]);
+  // EVENING-04: те же команды — подготовка с режима; недоигранная партия
+  // брошена, её карты вернулись в колоды вечера.
+  const onSameTeams = useCallback(() => {
+    setIsNewGameDialogOpen(false);
+    if (pending !== null) discardGame();
+    startSetup();
+    router.push('/setup/mode');
+  }, [discardGame, pending, router, startSetup]);
 
-  const onConfirmResetScore = useCallback(() => {
-    setDialog(null);
+  // EVENING-02: новый вечер — сразу к барабанам, пустой главный между ними был
+  // бы лишней остановкой. `endSession` выбрасывает и недоигранную партию.
+  const onNewTeams = useCallback(() => {
+    setIsNewGameDialogOpen(false);
     endSession();
-  }, [endSession]);
-
-  const game = session === null ? null : session.game;
-  const pending = session === null ? null : unfinishedGame(session);
+    startSetup();
+    router.push('/setup/team-name');
+  }, [endSession, router, startSetup]);
 
   return (
     <Screen testID="main">
@@ -152,20 +152,6 @@ const Index = () => {
           />
         )}
 
-        {/* Сброс стоит под обеими карточками вечера, а не в подвале экрана:
-            он относится к ним, и рядом понятно, что именно обнулится. Ниже
-            карточки партии, потому что выше он разрывал их пару. */}
-        {session !== null && (
-          <View className="flex-row justify-end">
-            <Button
-              label={t('resetScore')}
-              testID="main.btn-reset-score"
-              variant="ghost"
-              onPress={() => setDialog('RESET_SCORE')}
-            />
-          </View>
-        )}
-
         {/* Пустая середина экрана: пока вечера нет, её занимает демка, дальше —
             карточки счёта и партии, ради которых экран и существует.
 
@@ -220,27 +206,23 @@ const Index = () => {
           />
         </View>
 
-        {dialog === 'NEW_GAME' && (
-          <ConfirmDialog
-            closeLabel={t('newGameConfirm.close')}
-            confirmLabel={t('newGameConfirm.confirm')}
-            note={t('newGameConfirm.note')}
-            testID="main.new-game-dialog"
-            title={t('newGameConfirm.title')}
-            onClose={() => setDialog(null)}
-            onConfirm={onConfirmNewGame}
-          />
-        )}
-
-        {dialog === 'RESET_SCORE' && (
-          <ConfirmDialog
-            closeLabel={t('resetScoreConfirm.close')}
-            confirmLabel={t('resetScoreConfirm.confirm')}
-            note={t('resetScoreConfirm.note')}
-            testID="main.reset-score-dialog"
-            title={t('resetScoreConfirm.title')}
-            onClose={() => setDialog(null)}
-            onConfirm={onConfirmResetScore}
+        {/* Окно называет цену конкретно: что копится, что обнулится и — отдельным
+            текстом — что недоигранная партия пропадёт при любом ответе. */}
+        {isNewGameDialogOpen && session !== null && (
+          <NewGameDialog
+            closeLabel={t('newGameDialog.close')}
+            newTeamsLabel={t('newGameDialog.newTeams')}
+            note={t(pending === null ? 'newGameDialog.note' : 'newGameDialog.noteUnfinished', {
+              first: teamDisplayName(teamNames, session.teams.FIRST),
+              firstWins: session.wins.FIRST,
+              second: teamDisplayName(teamNames, session.teams.SECOND),
+              secondWins: session.wins.SECOND,
+            })}
+            sameTeamsLabel={t('newGameDialog.sameTeams')}
+            title={t('newGameDialog.title')}
+            onClose={() => setIsNewGameDialogOpen(false)}
+            onNewTeams={onNewTeams}
+            onSameTeams={onSameTeams}
           />
         )}
 
