@@ -270,8 +270,11 @@ export type GameStore = {
   resetPlayerName: (team: TeamId, number: number) => void;
   /** SETUP-12: перестановка игроков; номера раздаются заново по порядку. */
   movePlayer: (team: TeamId, from: number, to: number) => void;
-  /** SETUP-08: ручной ввод; пустое имя отклоняется. */
-  renamePlayer: (team: TeamId, number: number, name: string) => void;
+  /**
+   * SETUP-08: ручной ввод; пустое имя отклоняется, имя по умолчанию один в
+   * один — не ручное. Его собирает экран: слова имён — данные языка (§4).
+   */
+  renamePlayer: (team: TeamId, number: number, name: string, defaultName: string) => void;
   /** §3.1: режим выбирается на вечер и запоминается как значение по умолчанию. */
   setGameMode: (gameMode: GameMode) => void;
   setWordPack: (wordPackId: string) => void;
@@ -665,10 +668,10 @@ export const useGameStore = create<GameStore>((set, get) => {
         players: resetPlayerNameInList(draftTeam.players, number),
       })),
 
-    renamePlayer: (team, number, name) =>
+    renamePlayer: (team, number, name, defaultName) =>
       patchTeam(team, (draftTeam) => ({
         ...draftTeam,
-        players: renamePlayerInList(draftTeam.players, number, name),
+        players: renamePlayerInList(draftTeam.players, number, name, defaultName),
       })),
 
     setGameMode: (gameMode) => {

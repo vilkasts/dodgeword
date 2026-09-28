@@ -40,28 +40,29 @@ const PlayersScreen = () => {
   const renamePlayer = useGameStore((state) => state.renamePlayer);
 
   const [teamOrder, setTeamOrder] = useState(FIRST_TEAM_ORDER);
-  // Правка идёт по одному имени: номер редактируемого игрока и его черновик.
+  // Правка идёт по одному имени. Черновика нет: текст живёт в самом поле и
+  // приходит с событием конца ввода (6.26.1).
   const [editedNumber, setEditedNumber] = useState<number | null>(null);
-  const [draftName, setDraftName] = useState('');
 
   const team = TEAM_ORDER[teamOrder] ?? 'FIRST';
   const isLastTeam = teamOrder + 1 >= TEAMS_TOTAL;
 
-  const onStartEdit = useCallback((number: number, name: string) => {
-    setEditedNumber(number);
-    setDraftName(name);
-  }, []);
+  /**
+   * SETUP-08: пустое имя отклоняет `renamePlayer` — прежнее остаётся; имя по
+   * умолчанию один в один — не ручное. Карточка закрывается в любом случае.
+   */
+  const onSubmitEdit = useCallback(
+    (number: number, text: string) => {
+      const nounId = setup?.teams[team].nounId ?? '';
+      const defaultName = playerDisplayName(teamNames, nounId, { number, customName: null });
 
-  /** Пустое имя отклоняется (SETUP-08): прежнее остаётся, карточка закрывается. */
-  const onSubmitEdit = useCallback(() => {
-    if (editedNumber === null) return;
-
-    const trimmed = draftName.trim();
-
-    if (trimmed.length > 0) renamePlayer(team, editedNumber, trimmed);
-
-    setEditedNumber(null);
-  }, [draftName, editedNumber, renamePlayer, team]);
+      renamePlayer(team, number, text, defaultName);
+      // Касание по другой карточке могло открыть её раньше, чем пришёл конец
+      // ввода этой: закрываем только свою правку, чужую не трогаем.
+      setEditedNumber((current) => (current === number ? null : current));
+    },
+    [renamePlayer, setup, team, teamNames],
+  );
 
   const onNext = useCallback(() => {
     if (!isLastTeam) {
@@ -154,7 +155,6 @@ const PlayersScreen = () => {
               return (
                 <PlayerCard
                   canReset={player.customName !== null}
-                  draftName={draftName}
                   handleTestID={`players.handle-${player.number}`}
                   hint={player.customName === null ? t('hintTap') : t('hintManual')}
                   isEditing={editedNumber === player.number}
@@ -164,10 +164,9 @@ const PlayersScreen = () => {
                   resetLabel={t('resetLabel', { number: player.number })}
                   resetTestID={`players.reset-${player.number}`}
                   testID={`players.card-${player.number}`}
-                  onChangeDraft={setDraftName}
-                  onPressName={() => onStartEdit(player.number, name)}
+                  onPressName={() => setEditedNumber(player.number)}
                   onReset={() => resetPlayerName(team, player.number)}
-                  onSubmitDraft={onSubmitEdit}
+                  onSubmitName={(text) => onSubmitEdit(player.number, text)}
                 />
               );
             }}

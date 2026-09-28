@@ -12,13 +12,12 @@ type PlayerCardProps = {
   hint: string;
   /** Имя правится прямо в карточке: отдельный экран ради одного слова избыточен. */
   isEditing: boolean;
-  draftName: string;
   /** Кнопка возврата появляется только у имени, вписанного вручную. */
   canReset: boolean;
   resetLabel: string;
   onPressName: () => void;
-  onChangeDraft: (value: string) => void;
-  onSubmitDraft: () => void;
+  /** Ввод закончен — любым способом: «готово», касание мимо поля, другая карточка. */
+  onSubmitName: (text: string) => void;
   onReset: () => void;
   testID: string;
   nameTestID: string;
@@ -35,12 +34,10 @@ export const PlayerCard: FC<PlayerCardProps> = ({
   name,
   hint,
   isEditing,
-  draftName,
   canReset,
   resetLabel,
   onPressName,
-  onChangeDraft,
-  onSubmitDraft,
+  onSubmitName,
   onReset,
   testID,
   nameTestID,
@@ -64,14 +61,17 @@ export const PlayerCard: FC<PlayerCardProps> = ({
 
       {isEditing ? (
         <View className="flex-1 gap-px">
+          {/* Поле неуправляемое, сохраняется текст из события конца ввода
+              (6.26.1): черновик в состоянии React отставал — клавиатура Android
+              дописывает набираемое слово, когда фокус уже ушёл, и сохранялось
+              начальное имя. Текст самого поля от порядка событий не зависит.
+              «Готово» тоже снимает фокус, поэтому путь сохранения один. */}
           <TextInput
             autoFocus
             className="font-body-extrabold text-body-lg text-ink"
+            defaultValue={name}
             testID={`${nameTestID}-input`}
-            value={draftName}
-            onBlur={onSubmitDraft}
-            onChangeText={onChangeDraft}
-            onSubmitEditing={onSubmitDraft}
+            onEndEditing={(event) => onSubmitName(event.nativeEvent.text)}
           />
           <Text className="font-body text-body-sm text-cocoa">{hint}</Text>
         </View>

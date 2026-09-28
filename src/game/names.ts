@@ -171,19 +171,31 @@ export const movePlayer = (
   }));
 };
 
-/** §4 п.2, SETUP-08: ручной ввод; пустое имя отклоняется, прежнее остаётся. */
+/**
+ * §4 п.2, SETUP-08: ручной ввод; пустое имя отклоняется, прежнее остаётся.
+ *
+ * Вписанное один в один имя по умолчанию — не ручное (`customName: null`):
+ * иначе «Кит 1» получило бы кнопку возврата к «Кит 1» и перестало бы
+ * следовать за зверем и языком. Имя по умолчанию приходит аргументом — его
+ * слова живут в данных языка, которых здесь нет.
+ *
+ * Проверено скриптом (6.26.1): « Дима » → «Дима»; «   » → прежнее «Аня»;
+ * «Кит 2» и « Кит 1 » при таком же имени по умолчанию → null; «кит 1» при
+ * «Кит 1» → ручное (сравнение один в один); другие игроки не тронуты.
+ */
 export const renamePlayer = (
   players: readonly Player[],
   number: number,
   name: string,
+  defaultName: string,
 ): readonly Player[] => {
   const trimmed = name.trim();
 
   if (trimmed.length === 0) return players;
 
-  return players.map((player) =>
-    player.number === number ? { ...player, customName: trimmed } : player,
-  );
+  const customName = trimmed === defaultName ? null : trimmed;
+
+  return players.map((player) => (player.number === number ? { ...player, customName } : player));
 };
 
 /** §4 п.2: вернуть игроку имя по умолчанию — «Барсук 2» вместо вписанного. */
