@@ -17,6 +17,7 @@ import {
 } from '@/game';
 import { useFinalTurnChip } from '@/hooks/use-final-twist';
 import type { FinalTwistId, ActivePrank, GameMode, Player, Team, Tempo } from '@/game';
+import { usePrankCard } from '@/hooks/use-prank-card';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
@@ -98,6 +99,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   const { t: tShop } = useTranslation('shop');
   const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
+  const prankCard = usePrankCard(activePrank, t('prankLabel'));
   const [selectedMineIndex, setSelectedMineIndex] = useState<number | null>(null);
 
   // Колбэка истечения здесь нет: с версии правил 1.13 ноль таймера не уводит
@@ -179,15 +181,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             : null
         }
         finalChip={finalChip}
-        prank={
-          activePrank === null
-            ? null
-            : {
-                label: t('prankLabel'),
-                name: tShop(`pranks.${activePrank.prank.id}.name`),
-                description: tShop(`pranks.${activePrank.prank.id}.description`),
-              }
-        }
+        prank={prankCard}
         explainerLabel={
           explainerName === null ? t('explainsTeam') : t('explains', { player: explainerName })
         }

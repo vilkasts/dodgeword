@@ -134,6 +134,9 @@
       "add": "Добавить поле для мины",
       "remove": "Убрать поле для мины"
     },
+    "forbiddenLettersLabel": "Нельзя начинать слова на",
+    "forbiddenLetter": "«{{letter}}»",
+    "forbiddenLettersJoin": " и ",
     "letters": {
       "alphabet": "абвгдежзиклмнопрстуфхцчшщэюя",
       "note_one": "Выбери букву — на неё сопернику нельзя будет начинать слова.",

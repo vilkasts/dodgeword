@@ -10,6 +10,7 @@ import { playerDisplayName, teamDisplayName, tempoDurationSec } from '@/game';
 import { useFinalTurnChip } from '@/hooks/use-final-twist';
 import type { FinalTwistId, ActivePrank, Player, Team, Tempo } from '@/game';
 import { useHaptics } from '@/hooks/use-haptics';
+import { usePrankCard } from '@/hooks/use-prank-card';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
 
@@ -81,11 +82,11 @@ export const JudgeStep: FC<JudgeStepProps> = ({
   onWrongAnswer,
 }) => {
   const { t } = useTranslation('judge');
-  const { t: tShop } = useTranslation('shop');
   const { t: tExplainer } = useTranslation('explainer');
   const { t: tQuit } = useTranslation('quit');
   const teamNames = useTeamNameLists();
   const haptics = useHaptics();
+  const prankCard = usePrankCard(activePrank, t('prankLabel'));
 
   // Правила 1.26: «Мимо» отзывается в руку — иначе нажатие не заметить,
   // меняется только маркер, а судья в этот момент смотрит в комнату.
@@ -148,15 +149,7 @@ export const JudgeStep: FC<JudgeStepProps> = ({
       // До старта ярлык не зовёт нажимать: нажимать ещё нечего и не на что.
       bombWordsLabel={isRunning ? t('bombWordsLabel') : t('bombWordsLabelIdle')}
       finalChip={finalChip}
-      prank={
-        activePrank === null
-          ? null
-          : {
-              label: t('prankLabel'),
-              name: tShop(`pranks.${activePrank.prank.id}.name`),
-              description: tShop(`pranks.${activePrank.prank.id}.description`),
-            }
-      }
+      prank={prankCard}
       emptyLabel={t('bombWordsEmpty')}
       explainerLabel={
         explainerName === null ? t('explainsTeam') : t('explains', { player: explainerName })

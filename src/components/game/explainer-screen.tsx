@@ -4,15 +4,16 @@ import { Text, View } from 'react-native';
 import { DisarmPanel } from '@/components/game/disarm-panel';
 import type { DisarmPanelProps } from '@/components/game/disarm-panel';
 import { PeekCard } from '@/components/game/peek-card';
+import { PrankCard } from '@/components/game/prank-card';
 import { SecretWord } from '@/components/game/secret-word';
 import { TempoCard } from '@/components/game/tempo-card';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { CloseButton } from '@/components/ui/close-button';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TimerBar } from '@/components/ui/timer-bar';
+import type { PrankCardContent } from '@/hooks/use-prank-card';
 
 type ExplainerScreenProps = {
   /** Ярлык-капс шапки: «РАУНД 2». */
@@ -27,7 +28,7 @@ type ExplainerScreenProps = {
   /** «Мин на слове: 4» — строка над карточкой; число, а не сами мины (§6). */
   mineCountLabel: string;
   /** Активная пакость: название и описание; null — соперник ничего не купил. */
-  prank: { label: string; name: string; description: string } | null;
+  prank: PrankCardContent | null;
   /** «Финал: без жестов · Мин +2» — правила финального хода; null — не финал. */
   finalChip: string | null;
   /**
@@ -190,17 +191,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
         </View>
       )}
 
-      {prank !== null && (
-        <Card testID="explainer.prank">
-          <View className="gap-1.5">
-            <Text className="font-body-extrabold text-label uppercase text-cocoa">
-              {prank.label}
-            </Text>
-            <Text className="font-body-extrabold text-body-lg text-ink">{prank.name}</Text>
-            <Text className="font-body text-body-md text-cocoa">{prank.description}</Text>
-          </View>
-        </Card>
-      )}
+      {prank !== null && <PrankCard {...prank} testID="explainer.prank" />}
 
       {disarm !== null && <DisarmPanel {...disarm} />}
 

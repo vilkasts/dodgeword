@@ -134,6 +134,9 @@
       "add": "Add a mine field",
       "remove": "Remove a mine field"
     },
+    "forbiddenLettersLabel": "No words starting with",
+    "forbiddenLetter": "“{{letter}}”",
+    "forbiddenLettersJoin": " and ",
     "letters": {
       "alphabet": "abcdefghijklmnopqrstuvwxyz",
       "note_one": "Pick a letter — the rivals will not be able to start words with it.",

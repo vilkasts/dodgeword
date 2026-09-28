@@ -2,9 +2,9 @@ import type { FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { PeekCard } from '@/components/game/peek-card';
+import { PrankCard } from '@/components/game/prank-card';
 import { SecretWord } from '@/components/game/secret-word';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { CloseButton } from '@/components/ui/close-button';
 import { AnswerTracker } from '@/components/game/answer-tracker';
@@ -12,6 +12,7 @@ import { MinePlate } from '@/components/ui/mine-plate';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TimerBar } from '@/components/ui/timer-bar';
+import type { PrankCardContent } from '@/hooks/use-prank-card';
 
 /** Мина в списке: слово, идёт ли по ней взрыв и потухла ли она уже (§8). */
 export type JudgeBombWord = {
@@ -37,7 +38,7 @@ type JudgeScreenProps = {
   secretLabel: string;
   targetWord: string;
   /** Активная пакость: название и описание; null — ничего не покупали. */
-  prank: { label: string; name: string; description: string } | null;
+  prank: PrankCardContent | null;
   /** «Финал: без жестов · Мин +2» — правила финального хода; null — не финал. */
   finalChip: string | null;
   bombWordsLabel: string;
@@ -170,17 +171,7 @@ export const JudgeScreen: FC<JudgeScreenProps> = ({
           </View>
         )}
 
-        {prank !== null && (
-          <Card testID="judge.prank">
-            <View className="gap-1.5">
-              <Text className="font-body-extrabold text-label uppercase text-cocoa">
-                {prank.label}
-              </Text>
-              <Text className="font-body-extrabold text-body-lg text-ink">{prank.name}</Text>
-              <Text className="font-body text-body-md text-cocoa">{prank.description}</Text>
-            </View>
-          </Card>
-        )}
+        {prank !== null && <PrankCard {...prank} testID="judge.prank" />}
 
         {/* Мины видны с самого начала, но под плёнкой: сколько их и какой они
           длины — судье знать положено, а что на них написано, он увидит со
