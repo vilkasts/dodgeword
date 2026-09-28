@@ -309,6 +309,7 @@ export const disarmBombWord = (
     hasDisarmed: turn.disarmedBombIndex !== null,
     bombCount: turn.bombWords.length,
     finalTwist,
+    isRevealed: turn.revealedAt !== null,
   });
 
   if (!purchase.isAllowed) return purchase;

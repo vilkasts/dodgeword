@@ -43,6 +43,7 @@ export type InvariantCode =
   | 'FINAL_TWIST_MISSING'
   | 'FINAL_TWISTS_UNACCOUNTED'
   | 'DISARMED_UNDER_TWIST'
+  | 'DISARMED_BEFORE_REVEAL'
   | 'BLITZ_WITHOUT_CLOSE_SCORE'
   | 'TOO_MANY_BLITZ_ROUNDS'
   | 'BLITZ_WORDS_OVER_LIMIT'
@@ -165,7 +166,20 @@ export const checkTurn = (
     );
   }
 
-  if (turn.state === 'EXPLAINER_SETUP') return violations;
+  if (turn.state === 'EXPLAINER_SETUP') {
+    // §12 (правила 1.39): вслепую не разминируют. Проверяется только здесь:
+    // дальше отметка раскрытия у хода уже судейская, а не объясняющего.
+    if (turn.disarmedBombIndex !== null && turn.revealedAt === null) {
+      violations.push(
+        violation(
+          'DISARMED_BEFORE_REVEAL',
+          `Мина №${turn.disarmedBombIndex + 1} снята до раскрытия слова`,
+        ),
+      );
+    }
+
+    return violations;
+  }
 
   // INV-04: до раунда темпа он только обычный (§5; в HARDCORE темп с 1-го).
   if (turn.round < unlocks.tempo && turn.tempo !== 'NORMAL') {

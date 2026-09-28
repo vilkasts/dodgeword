@@ -124,9 +124,12 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
     hasDisarmed: disarmedBombNumber !== null,
     bombCount: bombWordCount,
     finalTwist,
+    isRevealed,
   });
   const modeRule = GameConfig.modes[gameMode];
-  const isDisarmUnlocked = round >= modeRule.unlocksAtRound.disarm;
+  // Правила 1.39: до раскрытия слова разминирования на экране нет вовсе —
+  // экран зовёт к одному действию, «коснись карточки».
+  const isDisarmShown = round >= modeRule.unlocksAtRound.disarm && disarmBlocked !== 'NOT_REVEALED';
   const disarmPrice = tShop('points', { count: modeRule.disarmPrice });
 
   // Подпись кнопки несёт либо причину, либо действие — строки под ней нет
@@ -176,7 +179,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
     <>
       <ExplainerScreen
         disarm={
-          isDisarmUnlocked
+          isDisarmShown
             ? { label: t('disarm.label'), note: t('disarm.note'), content: disarmContent }
             : null
         }

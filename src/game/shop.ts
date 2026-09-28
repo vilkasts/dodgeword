@@ -329,7 +329,9 @@ export type PurchaseError =
   /** §10 п.5 (правила 1.28): «Руки за спиной» в финале — уже правило раунда. */
   | 'FINAL_NO_HANDS'
   /** §10 п.6 (правила 1.32): подвох «Без разминирования» — мины в финале не снимаются. */
-  | 'TWIST_NO_DISARM';
+  | 'TWIST_NO_DISARM'
+  /** §12 (правила 1.39): разминирование — только после раскрытия слова, не вслепую. */
+  | 'NOT_REVEALED';
 
 /**
  * Результат покупки. Функции чистые, поэтому UI зовёт их и для того, чтобы
@@ -468,6 +470,8 @@ export type DisarmInput = {
   bombCount: number;
   /** §10 п.6: подвох партии — «Без разминирования» закрывает покупку в финале. */
   finalTwist: FinalTwistId | null;
+  /** §12 (правила 1.39): слово хоть раз открыто — `revealedAt` задан. */
+  isRevealed: boolean;
 };
 
 /**
@@ -477,6 +481,16 @@ export type DisarmInput = {
  * Отдельно от `buyDisarm`, потому что состояние кнопки нужно **до** нажатия:
  * повторять здесь цену, раунд и «одно за ход» значило бы завести второй
  * источник правил §9 в экране.
+ *
+ * Правила 1.39 (6.29.2) проверены одноразовым скриптом, 16 случаев:
+ *   до раскрытия → NOT_REVEALED, ход не изменился (и через `disarmBombWord`);
+ *   EXPL-05 после раскрытия №1 снята, баланс 3 → 2; EXPL-04 после запирания
+ *   №3 снята; р3 и «Без разминирования» до раскрытия — LOCKED_UNTIL_ROUND и
+ *   TWIST_NO_DISARM (причины «на весь ход» раньше); без мин до раскрытия —
+ *   NOT_REVEALED; после раскрытия EXPL-06/08/09/10 — NOT_ENOUGH_POINTS,
+ *   NOTHING_TO_DISARM, LAST_BOMB, NOT_ENOUGH_POINTS; EXPL-11 — null;
+ *   повтор — ALREADY_DISARMED; `checkTurn`: снята до раскрытия →
+ *   DISARMED_BEFORE_REVEAL, после — чисто.
  */
 export const canDisarm = ({
   balance,
@@ -485,10 +499,15 @@ export const canDisarm = ({
   hasDisarmed,
   bombCount,
   finalTwist,
+  isRevealed,
 }: DisarmInput): PurchaseError | null => {
   if (round < GameConfig.modes[gameMode].unlocksAtRound.disarm) return 'LOCKED_UNTIL_ROUND';
   // Раньше мин и очков: подвох закрывает разминирование целиком (FINAL-10).
   if (isDisarmBlockedByTwist(round, finalTwist)) return 'TWIST_NO_DISARM';
+  // После причин «на весь ход» и раньше остальных (правила 1.39): до касания
+  // карточки экран зовёт к одному действию, и «нечего снимать» или «не хватает
+  // очков» там звучали бы невпопад. Запирание слова не мешает — отметка остаётся.
+  if (!isRevealed) return 'NOT_REVEALED';
   if (hasDisarmed) return 'ALREADY_DISARMED';
   // Раньше очков: без мин экран говорит «нечего», а не «не хватает» (EXPL-08).
   if (bombCount === 0) return 'NOTHING_TO_DISARM';
