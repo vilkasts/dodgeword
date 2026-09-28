@@ -265,11 +265,9 @@
     "explains": "{{player}} explains",
     "explainsTeam": "Your turn to explain",
     "minedBy": "mined by {{team}}",
-    "mineCount": "Mines on this word: {{count}} — which ones, we shan’t say 😼",
     "prankLabel": "This turn’s prank",
     "secret": "secret!",
-    "hintClosed": "Tap the card — the word opens, and the timer starts right there.",
-    "hintOpen": "Close it and open it again — while the seconds run.",
+    "hintClosed": "Tap the card — the word opens, the timer starts.",
     "hintLocked": "Time is up, the word is locked. From here on it is memory.",
     "ready": "Got it — handing the phone back",
     "tempo": {
@@ -286,11 +284,14 @@
       "blindLocked": "The tempo is locked by “Blind tempo” — no changes now."
     },
     "disarm": {
-      "label": "Disarming",
-      "note": "Tap the mine you want gone, then the button. What was written on it, you will never know.",
-      "pick": "Pick a mine first",
-      "button": "Clear mine #{{number}} for {{price}}",
-      "buttonFree": "Clear mine #{{number}} for free",
+      "steps": {
+        "pick": "tap a mine",
+        "press": "press “Clear”"
+      },
+      "idle": "Clear for {{price}}",
+      "idleFree": "Clear for free",
+      "button": "Clear mine #{{number}} · {{price}}",
+      "buttonFree": "Clear mine #{{number}} · free",
       "notEnough": "Not enough points: {{price}} needed",
       "empty": "Nothing to disarm: the rivals set no mines at all.",
       "last": "They have just one sorry little mine — have mercy, it stays.",

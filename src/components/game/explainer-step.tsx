@@ -114,7 +114,9 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   // До раскрытия полоса стоит полной и неподвижной: таймер ещё не начался,
   // но место под него занято — иначе экран прыгал бы в момент касания.
   const totalSec = GameConfig.explainerSetupDurationSec;
-  const hintKey = isExpired ? 'hintLocked' : isRevealed ? 'hintOpen' : 'hintClosed';
+  // Правила 1.39: подсказка — до касания и после запирания; пока слово открыто,
+  // строки нет: за 10 секунд читать надо слово, а не пояснения.
+  const hint = isExpired ? t('hintLocked') : isRevealed ? null : t('hintClosed');
   // §6: до выбора показан обычный темп — он же и сыграет, если так и не выбрать.
   const selectedTempo = tempo ?? 'NORMAL';
   // Состояние кнопки спрашивается у правил (§9), а не считается здесь: цена,
@@ -131,17 +133,22 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   const modeRule = GameConfig.modes[gameMode];
   // Правила 1.39: до раскрытия слова разминирования на экране нет вовсе —
   // экран зовёт к одному действию, «коснись карточки».
-  const isDisarmShown = round >= modeRule.unlocksAtRound.disarm && disarmBlocked !== 'NOT_REVEALED';
+  const isDisarmRound = round >= modeRule.unlocksAtRound.disarm;
+  const isDisarmShown = isDisarmRound && disarmBlocked !== 'NOT_REVEALED';
   const disarmPrice = tShop('points', { count: modeRule.disarmPrice });
 
   // Подпись кнопки несёт либо причину, либо действие — строки под ней нет
   // (DESIGN.md «Неактивная кнопка объясняет себя своей же подписью»).
+  // Без выбора кнопка называет цену: «что нажать» говорит строка порядка над ней.
+  const isFree = modeRule.disarmPrice === 0;
   const disarmButtonLabel =
     disarmBlocked === 'NOT_ENOUGH_POINTS'
       ? t('disarm.notEnough', { price: disarmPrice })
       : selectedMineIndex === null
-        ? t('disarm.pick')
-        : modeRule.disarmPrice === 0
+        ? isFree
+          ? t('disarm.idleFree')
+          : t('disarm.idle', { price: disarmPrice })
+        : isFree
           ? t('disarm.buttonFree', { number: selectedMineIndex + 1 })
           : t('disarm.button', { number: selectedMineIndex + 1, price: disarmPrice });
 
@@ -157,6 +164,9 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
             : {
                 kind: 'pick',
+                // Не хватает очков — мины не выбираются, звать их касаться незачем.
+                steps:
+                  disarmBlocked === null ? [t('disarm.steps.pick'), t('disarm.steps.press')] : null,
                 buttonLabel: disarmButtonLabel,
                 isButtonDisabled: disarmBlocked !== null || selectedMineIndex === null,
                 onDisarm: () => {
@@ -195,17 +205,14 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   return (
     <>
       <ExplainerScreen
-        disarm={
-          isDisarmShown
-            ? { label: t('disarm.label'), note: t('disarm.note'), content: disarmContent }
-            : null
-        }
+        disarm={isDisarmShown ? { content: disarmContent } : null}
         finalChip={finalChip}
         prank={prankCard}
         explainerLabel={
           explainerName === null ? t('explainsTeam') : t('explains', { player: explainerName })
         }
-        hint={t(hintKey)}
+        hint={hint}
+        isDisarmRound={isDisarmRound}
         isRevealed={isRevealed}
         isTimeUp={isExpired}
         mines={ringMines}
@@ -246,7 +253,6 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             : null
         }
         timer={{ remainingSec: deadlineAt === null ? totalSec : remainingSec, totalSec }}
-        mineCountLabel={t('mineCount', { count: bombWordCount })}
         onQuit={onQuit}
         onReady={onReady}
         onReveal={onReveal}

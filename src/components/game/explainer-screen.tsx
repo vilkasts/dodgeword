@@ -26,8 +26,6 @@ type ExplainerScreenProps = {
   /** Подпись крестика: выход один — из партии. */
   quitLabel: string;
   targetWord: string;
-  /** «Мин на слове: 4» — строка над карточкой; число, а не сами мины (§6). */
-  mineCountLabel: string;
   /** Активная пакость: название и описание; null — соперник ничего не купил. */
   prank: PrankCardContent | null;
   /** «Финал: без жестов · Мин +2» — правила финального хода; null — не финал. */
@@ -52,10 +50,15 @@ type ExplainerScreenProps = {
       onPress: () => void;
     }[];
   } | null;
-  /** Разминирование; null до 4-го раунда — там его нет вовсе (EXPL-07). */
+  /**
+   * Разминирование под карточкой; null до его раунда (EXPL-07) и до раскрытия
+   * слова (правила 1.39) — тогда экран зовёт только к касанию карточки.
+   */
   disarm: DisarmPanelProps | null;
-  /** Строка под карточкой: своя до раскрытия, во время отсчёта и после запирания. */
-  hint: string;
+  /** Раунд с разминированием: под зону резервируется место кнопки. */
+  isDisarmRound: boolean;
+  /** Строка под карточкой: до касания и после запирания; пока слово открыто — нет. */
+  hint: string | null;
   secretLabel: string;
   readyLabel: string;
   /** Слово раскрыто хотя бы раз: до этого его нет в дереве (INV-09). */
@@ -87,11 +90,11 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
   minedByLabel,
   quitLabel,
   targetWord,
-  mineCountLabel,
   prank,
   finalChip,
   tempo,
   disarm,
+  isDisarmRound,
   hint,
   secretLabel,
   readyLabel,
@@ -129,13 +132,6 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
           это главное на экране, и взгляд должен попадать в неё, а не скользить
           по шапке. */}
       <View className="flex-1 justify-center gap-3">
-        <Text
-          className="text-center font-body-bold text-body-md text-ink"
-          testID="explainer.mine-count"
-        >
-          {mineCountLabel}
-        </Text>
-
         {/* Правила 1.39: мины россыпью вокруг карточки, как штамп «секретно!». */}
         <MineRing mines={mines} testID="explainer.mine-ring">
           <PeekCard
@@ -155,12 +151,21 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
           </PeekCard>
         </MineRing>
 
-        {/* Две строки зарезервированы: подсказка меняется трижды за экран
-            (закрыто → открыто → заперто), и разной длиной она двигала бы всё
-            ниже себя. Та же поправка, что у ошибки поля на экране мин. */}
-        <Text className="mt-4 h-10 text-center font-body text-body-md text-cocoa" numberOfLines={2}>
-          {hint}
-        </Text>
+        {/* Одна зона под карточкой (правила 1.39): подсказка до касания или
+            «слово заперто», под ней — разминирование. Высота зарезервирована
+            под самый высокий вид — иначе раскрытие слова толкало бы темп вниз. */}
+        <View className={isDisarmRound ? 'min-h-24 gap-2' : 'min-h-10 gap-2'}>
+          {hint !== null && (
+            <Text
+              className="text-center font-body text-body-md text-cocoa"
+              numberOfLines={2}
+              testID="explainer.hint"
+            >
+              {hint}
+            </Text>
+          )}
+          {disarm !== null && <DisarmPanel {...disarm} />}
+        </View>
       </View>
 
       {tempo !== null && (
@@ -199,8 +204,6 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
       )}
 
       {prank !== null && <PrankCard {...prank} testID="explainer.prank" />}
-
-      {disarm !== null && <DisarmPanel {...disarm} />}
 
       {/* Ждать конца отсчёта не нужно (правила 1.14): таймер ограничивает,
           сколько можно смотреть на слово, а не сколько сидеть на экране.
