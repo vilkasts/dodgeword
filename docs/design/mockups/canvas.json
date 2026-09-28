@@ -2,188 +2,6 @@
   "v": 3,
   "attachments": {},
   "boards": {
-    "Blitz.dc.html": {
-      "h": 860,
-      "is_interactive": true,
-      "title": "Блиц: «Ещё не всё потеряно!» (правила 1.34–1.35)",
-      "w": 390,
-      "x": 2350,
-      "y": 964
-    },
-    "Explainer.dc.html": {
-      "h": 1000,
-      "is_interactive": true,
-      "title": "Объясняющий (10 с)",
-      "w": 390,
-      "x": 470,
-      "y": 964
-    },
-    "Final.dc.html": {
-      "h": 920,
-      "is_interactive": true,
-      "title": "Финал: вход (правила 1.30–1.31)",
-      "w": 390,
-      "x": 1880,
-      "y": 964
-    },
-    "GameEnd.dc.html": {
-      "h": 1020,
-      "is_interactive": true,
-      "title": "Итог партии: победа и звания вечера (1.33)",
-      "w": 390,
-      "x": 0,
-      "y": 2048
-    },
-    "Handover.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Заслонка перед объясняющим",
-      "w": 390,
-      "x": 1880,
-      "y": 0
-    },
-    "Judge.dc.html": {
-      "h": 940,
-      "is_interactive": true,
-      "title": "Судья — идёт ход",
-      "w": 390,
-      "x": 940,
-      "y": 964
-    },
-    "Main.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Главный экран",
-      "w": 390,
-      "x": 0,
-      "y": 0
-    },
-    "Mode.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Выбор режима",
-      "w": 390,
-      "x": 1410,
-      "y": 0
-    },
-    "Players.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Игроки: номера + имена",
-      "w": 390,
-      "x": 940,
-      "y": 0
-    },
-    "Result.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Итог хода — подрыв",
-      "w": 390,
-      "x": 1410,
-      "y": 964
-    },
-    "Reveal.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Шторка мин: слово под плёнкой",
-      "w": 390,
-      "x": 0,
-      "y": 964
-    },
-    "Shop.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Магазин пакостей (до мин)",
-      "w": 390,
-      "x": 2350,
-      "y": 0
-    },
-    "Style.dc.html": {
-      "h": 844,
-      "title": "Мини-стайлгайд",
-      "w": 800,
-      "x": 470,
-      "y": 2048
-    },
-    "TeamName.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Название: барабаны",
-      "w": 390,
-      "x": 470,
-      "y": 0
-    },
-    "Settings.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Настройки: язык",
-      "w": 390,
-      "x": 1880,
-      "y": 2048
-    },
-    "MineSetup.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "title": "Мины (р4)",
-      "w": 390,
-      "x": 2820,
-      "y": 0
-    },
-    "PrankIcons.dc.html": {
-      "h": 900,
-      "title": "Значки пакостей (13 карт §9)",
-      "w": 800,
-      "x": 2350,
-      "y": 2048
-    },
-    "QuitDialog.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Выход из партии: пауза или конец",
-      "w": 390,
-      "x": 2820,
-      "y": 964
-    },
-    "Pause.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Партия на паузе",
-      "w": 390,
-      "x": 3290,
-      "y": 964
-    },
-    "ResultCorrection.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Итог: исправление (правила 1.24)",
-      "w": 390,
-      "x": 3760,
-      "y": 964
-    },
-    "ResultCorrected.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "Итог исправлен",
-      "w": 390,
-      "x": 4230,
-      "y": 964
-    },
-    "HardcoreIntro.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "«Хардкор»: окно-знакомство (правила 1.26)",
-      "w": 390,
-      "x": 3290,
-      "y": 2048
-    },
-    "JudgeHardcore.dc.html": {
-      "h": 940,
-      "is_interactive": true,
-      "title": "Судья в «Хардкоре»: «Мимо» и лапки, «Три попытки»",
-      "w": 390,
-      "x": 3760,
-      "y": 2048
-    },
     "AnswersOut.dc.html": {
       "h": 844,
       "is_interactive": true,
@@ -192,29 +10,21 @@
       "x": 4230,
       "y": 2048
     },
-    "ExplainerEasy.dc.html": {
-      "h": 1000,
+    "Blitz.dc.html": {
+      "h": 860,
       "is_interactive": true,
-      "title": "Объясняющий в «Лёгком»: разминирование даром (правила 1.27)",
+      "title": "Блиц: «Ещё не всё потеряно!» (правила 1.34–1.35)",
       "w": 390,
-      "x": 4700,
-      "y": 2048
+      "x": 2350,
+      "y": 964
     },
-    "ShopFinal.dc.html": {
+    "BlitzOver.dc.html": {
       "h": 844,
       "is_interactive": true,
-      "title": "Магазин финала: «Руки за спиной» не продаются",
-      "w": 390,
-      "x": 5170,
-      "y": 2048
-    },
-    "ExplainerFinal.dc.html": {
-      "h": 1130,
-      "is_interactive": true,
-      "title": "Объясняющий в финале: чип и «Темп вслепую»",
+      "title": "Блиц: время вышло",
       "w": 390,
       "x": 5640,
-      "y": 2048
+      "y": 964
     },
     "BlitzSkip.dc.html": {
       "h": 860,
@@ -232,13 +42,77 @@
       "x": 5170,
       "y": 964
     },
-    "BlitzOver.dc.html": {
-      "h": 844,
+    "Explainer.dc.html": {
+      "h": 1000,
       "is_interactive": true,
-      "title": "Блиц: время вышло",
+      "title": "Объясняющий (10 с)",
+      "w": 390,
+      "x": 470,
+      "y": 964
+    },
+    "ExplainerEasy.dc.html": {
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Объясняющий в «Лёгком»: разминирование даром (правила 1.27)",
+      "w": 390,
+      "x": 4700,
+      "y": 2048
+    },
+    "ExplainerFinal.dc.html": {
+      "h": 1130,
+      "is_interactive": true,
+      "title": "Объясняющий в финале: чип и «Темп вслепую»",
       "w": 390,
       "x": 5640,
+      "y": 2048
+    },
+    "ExplainerV2Closed.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Черновик 2.0: до касания — мины спят",
+      "w": 390,
+      "x": 0,
+      "y": 3560
+    },
+    "ExplainerV2Done.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Черновик 2.0: мина снята, слово заперто",
+      "w": 390,
+      "x": 1410,
+      "y": 3560
+    },
+    "ExplainerV2Nine.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Черновик 2.0: 9 мин в финале, никто не выбран",
+      "w": 390,
+      "x": 940,
+      "y": 3560
+    },
+    "ExplainerV2Pick.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Черновик 2.0: слово открыто, мина №2 выбрана",
+      "w": 390,
+      "x": 470,
+      "y": 3560
+    },
+    "Final.dc.html": {
+      "h": 920,
+      "is_interactive": true,
+      "title": "Финал: вход (правила 1.30–1.31)",
+      "w": 390,
+      "x": 1880,
       "y": 964
+    },
+    "GameEnd.dc.html": {
+      "h": 1020,
+      "is_interactive": true,
+      "title": "Итог партии: победа и звания вечера (1.33)",
+      "w": 390,
+      "x": 0,
+      "y": 2048
     },
     "GameEndFriendship.dc.html": {
       "h": 1020,
@@ -247,6 +121,204 @@
       "w": 390,
       "x": 6110,
       "y": 2048
+    },
+    "Handover.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Заслонка перед объясняющим",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "HardcoreIntro.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "«Хардкор»: окно-знакомство (правила 1.26)",
+      "w": 390,
+      "x": 3290,
+      "y": 2048
+    },
+    "Judge.dc.html": {
+      "h": 940,
+      "is_interactive": true,
+      "title": "Судья — идёт ход",
+      "w": 390,
+      "x": 940,
+      "y": 964
+    },
+    "JudgeHardcore.dc.html": {
+      "h": 940,
+      "is_interactive": true,
+      "title": "Судья в «Хардкоре»: «Мимо» и лапки, «Три попытки»",
+      "w": 390,
+      "x": 3760,
+      "y": 2048
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Главный экран",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "MineSetup.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Мины (р4)",
+      "w": 390,
+      "x": 2820,
+      "y": 0
+    },
+    "Mode.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Выбор режима",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "Pause.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Партия на паузе",
+      "w": 390,
+      "x": 3290,
+      "y": 964
+    },
+    "Players.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Игроки: номера + имена",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "PrankIcons.dc.html": {
+      "h": 900,
+      "title": "Значки пакостей (13 карт §9)",
+      "w": 800,
+      "x": 2350,
+      "y": 2048
+    },
+    "QuitDialog.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Выход из партии: пауза или конец",
+      "w": 390,
+      "x": 2820,
+      "y": 964
+    },
+    "Result.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Итог хода — подрыв",
+      "w": 390,
+      "x": 1410,
+      "y": 964
+    },
+    "ResultCorrected.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Итог исправлен",
+      "w": 390,
+      "x": 4230,
+      "y": 964
+    },
+    "ResultCorrection.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Итог: исправление (правила 1.24)",
+      "w": 390,
+      "x": 3760,
+      "y": 964
+    },
+    "Reveal.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Шторка мин: слово под плёнкой",
+      "w": 390,
+      "x": 0,
+      "y": 964
+    },
+    "Settings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Настройки: язык",
+      "w": 390,
+      "x": 1880,
+      "y": 2048
+    },
+    "Shop.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Магазин пакостей (до мин)",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "ShopFinal.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Магазин финала: «Руки за спиной» не продаются",
+      "w": 390,
+      "x": 5170,
+      "y": 2048
+    },
+    "Style.dc.html": {
+      "h": 844,
+      "title": "Мини-стайлгайд",
+      "w": 800,
+      "x": 470,
+      "y": 2048
+    },
+    "TeamName.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Название: барабаны",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "ExplainerV3Closed.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Объясняющий 3: до касания — мины спят",
+      "w": 390,
+      "x": 0,
+      "y": 4880
+    },
+    "ExplainerV3Idle.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Объясняющий 3: слово открыто, «1 · 2» над кнопкой",
+      "w": 390,
+      "x": 470,
+      "y": 4880
+    },
+    "ExplainerV3Pick.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Объясняющий 3: мина №2 выбрана",
+      "w": 390,
+      "x": 940,
+      "y": 4880
+    },
+    "ExplainerV3Nine.dc.html": {
+      "h": 920,
+      "is_interactive": true,
+      "title": "Объясняющий 3: 9 мин в финале",
+      "w": 390,
+      "x": 1410,
+      "y": 4880
+    },
+    "ExplainerV3Done.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Объясняющий 3: мина снята, слово заперто",
+      "w": 390,
+      "x": 1880,
+      "y": 4880
     }
   },
   "createdOnFiles": {
@@ -258,6 +330,14 @@
     "view": "canvas"
   },
   "notes": {
+    "explainerV2": {
+      "kind": "title1",
+      "maxW": 1800,
+      "text": "Черновик: объясняющий 2.0 — мины вокруг слова",
+      "w": 240,
+      "x": 0,
+      "y": 3260
+    },
     "hint": {
       "color": "orange",
       "text": "Play на любом артборде: главный → барабаны названия → игроки (№ + имя) → режим → магазин (карты-перевёртыши) → шторка мин → мины → заслонка → объясняющий → судья (нажмите «пляж» — подрыв) → итог (можно исправить) → финал → блиц («Ещё не всё потеряно!»: «Обойдёмся без блица» → окно; «Ход команды» → ход → время вышло) → итог партии со званиями. «Победила дружба» — последний борд нижнего ряда. Шторки: таймеры стартуют после раскрытия. Коты — кот 2.0 с эмоциями, как в приложении. «Хардкор» — нижний ряд справа: окно-знакомство → судья с лапками («Мимо» ведёт к итогу) → «МИМО!»; там же «Лёгкий»: объясняющий снимает мину бесплатно. Финал — справа в том же ряду: магазин финала → объясняющий с чипом «Финал: без жестов · <подвох>» (такой же чип у мин и судьи) и запертым «Темпом вслепую».",
@@ -272,6 +352,13 @@
       "w": 240,
       "x": 0,
       "y": -300
+    },
+    "explainerV3": {
+      "kind": "title1",
+      "maxW": 2280,
+      "text": "Объясняющий 3 — мины ближе к слову, порядок действий над кнопкой",
+      "x": 0,
+      "y": 4580
     }
   },
   "order": [
@@ -305,7 +392,16 @@
     "AnswersOut.dc.html",
     "ExplainerEasy.dc.html",
     "ShopFinal.dc.html",
-    "ExplainerFinal.dc.html"
+    "ExplainerFinal.dc.html",
+    "ExplainerV2Closed.dc.html",
+    "ExplainerV2Pick.dc.html",
+    "ExplainerV2Nine.dc.html",
+    "ExplainerV2Done.dc.html",
+    "ExplainerV3Closed.dc.html",
+    "ExplainerV3Idle.dc.html",
+    "ExplainerV3Pick.dc.html",
+    "ExplainerV3Nine.dc.html",
+    "ExplainerV3Done.dc.html"
   ],
   "pages": [],
   "title": "Dodgeword — дизайн экранов"
