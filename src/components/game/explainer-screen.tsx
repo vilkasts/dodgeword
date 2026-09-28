@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { DisarmPanel } from '@/components/game/disarm-panel';
 import type { DisarmPanelProps } from '@/components/game/disarm-panel';
+import { MineRing, type RingMineOption } from '@/components/game/mine-ring';
 import { PeekCard } from '@/components/game/peek-card';
 import { PrankCard } from '@/components/game/prank-card';
 import { SecretWord } from '@/components/game/secret-word';
@@ -61,6 +62,8 @@ type ExplainerScreenProps = {
   isRevealed: boolean;
   /** Таймер истёк: плёнка заперта, дальше ведёт кнопка (§6 экран 2). */
   isTimeUp: boolean;
+  /** Мины вокруг карточки (правила 1.39): вид и выбор каждой собирает шаг. */
+  mines: readonly RingMineOption[];
   timer: { remainingSec: number; totalSec: number };
   onReveal: () => void;
   onReady: () => void;
@@ -94,6 +97,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
   readyLabel,
   isRevealed,
   isTimeUp,
+  mines,
   timer,
   onReveal,
   onReady,
@@ -132,21 +136,24 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
           {mineCountLabel}
         </Text>
 
-        <PeekCard
-          isLocked={isTimeUp}
-          secretLabel={secretLabel}
-          testID="explainer.word-card"
-          onFirstPeek={onReveal}
-        >
-          {/* Место под слово занято всегда — ровно строка дисплейного кегля (48).
+        {/* Правила 1.39: мины россыпью вокруг карточки, как штамп «секретно!». */}
+        <MineRing mines={mines} testID="explainer.mine-ring">
+          <PeekCard
+            isLocked={isTimeUp}
+            secretLabel={secretLabel}
+            testID="explainer.word-card"
+            onFirstPeek={onReveal}
+          >
+            {/* Место под слово занято всегда — ровно строка дисплейного кегля (48).
               Без этого появление текста растягивало карточку на пару пикселей,
               и в момент раскрытия весь экран ниже дёргался вниз. */}
-          <View className="h-12 w-full justify-center">
-            {/* До первого касания слова нет в дереве, после запирания — снова нет
+            <View className="h-12 w-full justify-center">
+              {/* До первого касания слова нет в дереве, после запирания — снова нет
                 (INV-09): плёнка прячет карточку, а не текст под ней. */}
-            {isRevealed && !isTimeUp && <SecretWord testID="explainer.word" word={targetWord} />}
-          </View>
-        </PeekCard>
+              {isRevealed && !isTimeUp && <SecretWord testID="explainer.word" word={targetWord} />}
+            </View>
+          </PeekCard>
+        </MineRing>
 
         {/* Две строки зарезервированы: подсказка меняется трижды за экран
             (закрыто → открыто → заперто), и разной длиной она двигала бы всё

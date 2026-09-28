@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { DisarmPanelContent } from '@/components/game/disarm-panel';
 import { ExplainerScreen } from '@/components/game/explainer-screen';
+import type { RingMineOption } from '@/components/game/mine-ring';
+import type { RingMineState } from '@/components/game/ring-mine';
 import {
   GameConfig,
   TEMPO_ORDER,
@@ -155,21 +157,36 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
             : {
                 kind: 'pick',
-                // Номер — индекс + 1: мины идут по порядку вписанных полей (MINE-09).
-                mines: Array.from({ length: bombWordCount }, (_, index) => ({
-                  number: index + 1,
-                  accessibilityLabel: t('disarm.mine', { number: index + 1 }),
-                  testID: `explainer.disarm-mine-${index + 1}`,
-                  isSelected: index === selectedMineIndex,
-                })),
-                areMinesDisabled: disarmBlocked !== null,
                 buttonLabel: disarmButtonLabel,
                 isButtonDisabled: disarmBlocked !== null || selectedMineIndex === null,
-                onSelectMine: setSelectedMineIndex,
                 onDisarm: () => {
                   if (selectedMineIndex !== null) onDisarm(selectedMineIndex);
                 },
               };
+
+  // Правила 1.39: мины вокруг слова. Выбирают прямо на них — только когда
+  // разминирование на экране и правила его разрешают (`canDisarm` пуст).
+  const isMineSelectable = isDisarmShown && disarmBlocked === null;
+  const ringMines: readonly RingMineOption[] = Array.from({ length: bombWordCount }, (_, index) => {
+    // Номер — индекс + 1: мины идут по порядку вписанных полей (MINE-09).
+    const number = index + 1;
+    const state: RingMineState =
+      number === disarmedBombNumber
+        ? 'disarmed'
+        : !isRevealed
+          ? 'asleep'
+          : index === selectedMineIndex
+            ? 'selected'
+            : 'armed';
+
+    return {
+      state,
+      isSelectable: isMineSelectable,
+      accessibilityLabel: t('disarm.mine', { number }),
+      testID: `explainer.mine-${number}`,
+      onPress: () => setSelectedMineIndex(index),
+    };
+  });
 
   const finalChip = useFinalTurnChip(round, finalTwist);
   const isBlindTempo = isBlindTempoTurn(round, finalTwist);
@@ -191,6 +208,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
         hint={t(hintKey)}
         isRevealed={isRevealed}
         isTimeUp={isExpired}
+        mines={ringMines}
         minedByLabel={t('minedBy', { team: teamDisplayName(teamNames, miningTeam) })}
         quitLabel={tQuit('confirm')}
         readyLabel={t('ready')}

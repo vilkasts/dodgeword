@@ -1,16 +1,7 @@
 import type { FC } from 'react';
 import { Text, View } from 'react-native';
 
-import { DisarmMine } from '@/components/game/disarm-mine';
 import { Button } from '@/components/ui/button';
-
-/** Одна мина на выбор: номер и готовые подписи — панель ничего не считает. */
-export type DisarmMineOption = {
-  number: number;
-  accessibilityLabel: string;
-  testID: string;
-  isSelected: boolean;
-};
 
 /**
  * Что показывает панель (правила 1.18): выбор мины, причина, по которой
@@ -19,14 +10,12 @@ export type DisarmMineOption = {
  */
 export type DisarmPanelContent =
   | {
+      // Мины выбирают на кольце вокруг слова (правила 1.39, `mine-ring.tsx`);
+      // здесь остаётся только кнопка.
       kind: 'pick';
-      mines: readonly DisarmMineOption[];
-      /** Очков не хватает: мины видны, но не выбираются (EXPL-06). */
-      areMinesDisabled: boolean;
       /** Причина или действие — «Сначала выбери мину», «Снять мину №2 за 1 очко». */
       buttonLabel: string;
       isButtonDisabled: boolean;
-      onSelectMine: (index: number) => void;
       onDisarm: () => void;
     }
   | { kind: 'unavailable'; text: string; testID: string }
@@ -73,29 +62,13 @@ export const DisarmPanel: FC<DisarmPanelProps> = ({ label, note, content }) => (
     )}
 
     {content.kind === 'pick' && (
-      <>
-        <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-          {content.mines.map((mine, index) => (
-            <DisarmMine
-              accessibilityLabel={mine.accessibilityLabel}
-              isDisabled={content.areMinesDisabled}
-              isSelected={mine.isSelected}
-              key={mine.testID}
-              number={mine.number}
-              testID={mine.testID}
-              onPress={() => content.onSelectMine(index)}
-            />
-          ))}
-        </View>
-
-        <Button
-          isDisabled={content.isButtonDisabled}
-          label={content.buttonLabel}
-          testID="explainer.btn-disarm"
-          variant="secondary"
-          onPress={content.onDisarm}
-        />
-      </>
+      <Button
+        isDisabled={content.isButtonDisabled}
+        label={content.buttonLabel}
+        testID="explainer.btn-disarm"
+        variant="secondary"
+        onPress={content.onDisarm}
+      />
     )}
   </View>
 );
