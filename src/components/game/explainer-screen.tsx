@@ -6,6 +6,7 @@ import type { DisarmPanelProps } from '@/components/game/disarm-panel';
 import { MineRing, type RingMineOption } from '@/components/game/mine-ring';
 import { PeekCard } from '@/components/game/peek-card';
 import { PrankCard } from '@/components/game/prank-card';
+import { ShopWallet } from '@/components/game/shop-wallet';
 import { SecretWord } from '@/components/game/secret-word';
 import { TempoCard } from '@/components/game/tempo-card';
 import { Button } from '@/components/ui/button';
@@ -67,6 +68,11 @@ type ExplainerScreenProps = {
   isRevealed: boolean;
   /** Таймер истёк: плёнка заперта, дальше ведёт кнопка (§6 экран 2). */
   isTimeUp: boolean;
+  /**
+   * Монета баланса объясняющей команды в углу шапки (правила 1.41); null там,
+   * где разминирование не стоит очков, — решать нечего.
+   */
+  balance: { points: number; unitLabel: string; accessibilityLabel: string } | null;
   /** Мины вокруг карточки (правила 1.39): вид и выбор каждой собирает шаг. */
   mines: readonly RingMineOption[];
   timer: { remainingSec: number; totalSec: number };
@@ -103,6 +109,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
   readyLabel,
   isRevealed,
   isTimeUp,
+  balance,
   mines,
   timer,
   onReveal,
@@ -118,6 +125,16 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
             testID="explainer.btn-quit"
             onPress={onQuit}
           />
+        }
+        aside={
+          balance !== null && (
+            <ShopWallet
+              accessibilityLabel={balance.accessibilityLabel}
+              points={balance.points}
+              testID="explainer.balance"
+              unitLabel={balance.unitLabel}
+            />
+          )
         }
         label={roundLabel}
         subtitle={minedByLabel}

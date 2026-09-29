@@ -22,6 +22,7 @@ import type { FinalTwistId, ActivePrank, GameMode, Player, Team, Tempo } from '@
 import { usePrankCard } from '@/hooks/use-prank-card';
 import { useTeamNameLists } from '@/hooks/use-team-names';
 import { useTimer } from '@/hooks/use-timer';
+import { glueLastWord } from '@/i18n/glue-last-word';
 
 /**
  * testID карточек темпа — по таблице SCENARIOS.md. Записаны явно, а не выведены
@@ -136,6 +137,9 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   const isDisarmRound = round >= modeRule.unlocksAtRound.disarm;
   const isDisarmShown = isDisarmRound && disarmBlocked !== 'NOT_REVEALED';
   const disarmPrice = tShop('points', { count: modeRule.disarmPrice });
+  // Правила 1.41: монета баланса — только где разминирование стоит очков. Число
+  // на ней — баланс на сейчас: после снятия очки списаны сразу (§8).
+  const isBalanceShown = isDisarmRound && modeRule.disarmPrice > 0;
 
   // Подпись кнопки несёт либо причину, либо действие — строки под ней нет
   // (DESIGN.md «Неактивная кнопка объясняет себя своей же подписью»).
@@ -206,13 +210,24 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
         finalChip={finalChip}
         prank={prankCard}
         explainerLabel={
-          explainerName === null ? t('explainsTeam') : t('explains', { player: explainerName })
+          explainerName === null
+            ? t('explainsTeam')
+            : t('explains', { player: glueLastWord(explainerName) })
         }
         hint={hint}
         wordLockedLabel={t('wordLocked')}
         isDisarmRound={isDisarmRound}
         isRevealed={isRevealed}
         isTimeUp={isExpired}
+        balance={
+          isBalanceShown
+            ? {
+                points: balance,
+                unitLabel: tShop('walletUnit'),
+                accessibilityLabel: tShop('walletA11y', { count: balance }),
+              }
+            : null
+        }
         mines={ringMines}
         minedByLabel={t('minedBy', { team: teamDisplayName(teamNames, miningTeam) })}
         quitLabel={tQuit('confirm')}

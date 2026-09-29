@@ -189,7 +189,8 @@ dodgeword/
     ├── hooks/                # use-app-fonts (шрифты + сплэш), use-timer (§6, от timestamp),
     │                         # use-haptics (единственная точка тактильного отклика: press, tap, tick, clash, miss, blast),
     │                         # use-team-names (язык i18next → язык данных: §4, §3.1)
-    └── i18n/                 # index.ts + locales/{ru,en}.json — все тексты интерфейса
+    └── i18n/                 # index.ts + locales/{ru,en}.json — все тексты интерфейса;
+                              # glue-last-word.ts — неразрывный пробел перед последним словом заголовка
 ```
 
 ## 5. Конвенции кода
