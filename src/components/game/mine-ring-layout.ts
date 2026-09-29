@@ -8,8 +8,12 @@
  *
  * Слот задан от края карточки, а не в пикселях экрана: карточка тянется по
  * ширине телефона (узкие экраны, 6.25) и растёт с длинным словом, а мины
- * должны остаться у её краёв. Числа сняты с макета `ExplainerV3*` (карточка
- * 242×104 на сцене 342): доля вдоль края и вынос центра мины наружу.
+ * должны остаться у её краёв. Доля вдоль края и вынос центра мины наружу.
+ *
+ * Правила 1.40: мины смело налезают на карточку. Вынос у большинства — 2…12,
+ * то есть мина 48 заходит на карточку на 12…22 px: внутренний отступ карточки
+ * (24 по бокам, 32 сверху и снизу при высоте 112) слово не задевает. Исключение —
+ * два слота у правого нижнего угла (вынос 20 и 22): там штамп «секретно!».
  */
 
 type Edge = 'top' | 'right' | 'bottom' | 'left';
@@ -26,18 +30,18 @@ type MineSlot = {
 
 /** По часовой стрелке от левого верхнего угла; правый нижний угол — штамп «секретно!». */
 const SLOTS: readonly MineSlot[] = [
-  { edge: 'top', along: 0.01, out: 20, rotateDeg: -8 },
-  { edge: 'top', along: 0.32, out: 26, rotateDeg: 5 },
-  { edge: 'top', along: 0.64, out: 16, rotateDeg: -4 },
-  { edge: 'top', along: 0.95, out: 24, rotateDeg: 7 },
-  { edge: 'right', along: 0.31, out: 22, rotateDeg: -6 },
-  { edge: 'right', along: 0.77, out: 24, rotateDeg: 4 },
-  { edge: 'bottom', along: 1.06, out: 32, rotateDeg: -5 },
-  { edge: 'bottom', along: 0.73, out: 38, rotateDeg: 8 },
-  { edge: 'bottom', along: 0.4, out: 28, rotateDeg: -3 },
-  { edge: 'bottom', along: 0.08, out: 36, rotateDeg: 6 },
-  { edge: 'left', along: 0.81, out: 20, rotateDeg: -7 },
-  { edge: 'left', along: 0.31, out: 22, rotateDeg: 3 },
+  { edge: 'top', along: 0.01, out: 4, rotateDeg: -8 },
+  { edge: 'top', along: 0.32, out: 8, rotateDeg: 5 },
+  { edge: 'top', along: 0.64, out: 2, rotateDeg: -4 },
+  { edge: 'top', along: 0.95, out: 6, rotateDeg: 7 },
+  { edge: 'right', along: 0.35, out: 6, rotateDeg: -6 },
+  { edge: 'right', along: 0.77, out: 8, rotateDeg: 4 },
+  { edge: 'bottom', along: 1.06, out: 22, rotateDeg: -5 },
+  { edge: 'bottom', along: 0.73, out: 20, rotateDeg: 8 },
+  { edge: 'bottom', along: 0.4, out: 10, rotateDeg: -3 },
+  { edge: 'bottom', along: 0.08, out: 12, rotateDeg: 6 },
+  { edge: 'left', along: 0.78, out: 6, rotateDeg: -7 },
+  { edge: 'left', along: 0.36, out: 8, rotateDeg: 3 },
 ];
 
 /** Округление к ближайшему слоту: 6 мин встают через один, 3 — через три. */
