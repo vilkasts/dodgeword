@@ -21,11 +21,12 @@ type MineRingProps = {
 };
 
 // Отступы сцены — место под кольцо мин. Числа обязаны совпадать с классами
-// `px-9 pt-9 pb-14` ниже: по ним, а не по `onLayout` карточки, считается её левый
+// `px-9 pt-9 pb-7` ниже: по ним, а не по `onLayout` карточки, считается её левый
 // и верхний край (смещение из `onLayout` и абсолютный слой меряются от разных
 // коробок — CLAUDE.md). Мины налезают на карточку (правила 1.40), поэтому наружу
-// торчит немного: сбоку и сверху выбранная мина 56 с выносом до 8 — 36 px,
-// снизу с выносом до 22 — 50 (запас до 56).
+// торчит немного: сбоку и сверху выбранная мина 56 с выносом до 8 — 36 px;
+// снизу вынос не больше 12 — 40 px: pb-7 (28) вместе с зазором gap-3 (12) до кнопки
+// разминирования (`explainer-screen.tsx`): от карточки до кнопки 40.
 const CARD_INSET_X = 36;
 const CARD_INSET_TOP = 36;
 
@@ -69,7 +70,7 @@ export const MineRing: FC<MineRingProps> = ({ mines, children, testID }) => {
     : [];
 
   return (
-    <View className="w-full px-9 pb-14 pt-9" testID={testID} onLayout={onStageLayout}>
+    <View className="w-full px-9 pb-7 pt-9" testID={testID} onLayout={onStageLayout}>
       <View onLayout={onCardLayout}>{children}</View>
 
       {/* Мины — после карточки: так они лежат поверх её края, и касание мины
