@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
-import type { ActivePrank } from '@/game';
+import type { ActivePrank, PrankId } from '@/game';
 
 export type PrankCardContent = {
+  /** Какой значок рисовать — тот же, что на карте в магазине (§9 «Вид карты»). */
+  id: PrankId;
   label: string;
   name: string;
   description: string;
@@ -30,6 +32,7 @@ export const usePrankCard = (
   if (activePrank === null) return null;
 
   return {
+    id: activePrank.prank.id,
     label,
     name: t(`pranks.${activePrank.prank.id}.name`),
     description: t(`pranks.${activePrank.prank.id}.description`),
