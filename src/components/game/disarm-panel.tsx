@@ -1,28 +1,28 @@
 import type { FC } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Chip } from '@/components/ui/chip';
 
 /**
- * Что показывает зона разминирования под карточкой (правила 1.40): выбор —
- * одна кнопка во всю ширину; причина, по которой снимать нечего; или
- * уже снятая мина. Взаимоисключающие виды — поэтому union, а не пачка флагов.
+ * Что показывает зона разминирования под карточкой (правила 1.41): одна
+ * кнопка во всю ширину — выбор, причина отказа или уже снятая мина (тогда она
+ * неактивна и так и подписана); либо строка, почему снимать нечего.
+ * Взаимоисключающие виды — поэтому union, а не пачка флагов.
  */
 export type DisarmPanelContent =
   | {
-      kind: 'pick';
+      kind: 'button';
       /**
-       * Подпись — инструкция, действие или причина: «Снять мину — выберите
-       * мину», «Деактивировать №2 за 1 очко», «Не хватает очков: нужно 1».
-       * Отдельной строки порядка действий нет (правила 1.40).
+       * Подпись — инструкция, действие, причина или итог: «Снять мину —
+       * выберите мину», «Деактивировать №2 за 1 очко», «Не хватает очков:
+       * нужно 1», «Мина №2 деактивирована». Отдельной строки порядка и бейджа
+       * «снята» нет (правила 1.40, 1.41).
        */
       buttonLabel: string;
       isButtonDisabled: boolean;
       onDisarm: () => void;
     }
-  | { kind: 'unavailable'; text: string; testID: string }
-  | { kind: 'done'; text: string };
+  | { kind: 'unavailable'; text: string; testID: string };
 
 export type DisarmPanelProps = { content: DisarmPanelContent };
 
@@ -36,14 +36,6 @@ export type DisarmPanelProps = { content: DisarmPanelContent };
  * мишень, которой нужна подсказка, — отвергнута.
  */
 export const DisarmPanel: FC<DisarmPanelProps> = ({ content }) => {
-  if (content.kind === 'done') {
-    return (
-      <View className="items-center">
-        <Chip label={content.text} testID="explainer.disarm-done" variant="dark" />
-      </View>
-    );
-  }
-
   if (content.kind === 'unavailable') {
     return (
       <Text className="text-center font-body text-body-md text-cocoa" testID={content.testID}>

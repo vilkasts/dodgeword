@@ -142,32 +142,34 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   // Без выбора кнопка сама говорит, что делать; цена появляется с выбранной миной.
   const isFree = modeRule.disarmPrice === 0;
   const disarmButtonLabel =
-    disarmBlocked === 'NOT_ENOUGH_POINTS'
-      ? t('disarm.notEnough', { price: disarmPrice })
-      : selectedMineIndex === null
-        ? t('disarm.idle')
-        : isFree
-          ? t('disarm.buttonFree', { number: selectedMineIndex + 1 })
-          : t('disarm.button', { number: selectedMineIndex + 1, price: disarmPrice });
-
-  const disarmContent: DisarmPanelContent =
     disarmedBombNumber !== null
-      ? { kind: 'done', text: t('disarm.removed', { number: disarmedBombNumber }) }
-      : // §10 п.6 (правила 1.32): подвох закрывает разминирование — причина вместо плиток.
-        disarmBlocked === 'TWIST_NO_DISARM'
-        ? { kind: 'unavailable', text: t('disarm.twist'), testID: 'explainer.disarm-twist' }
-        : disarmBlocked === 'NOTHING_TO_DISARM'
-          ? { kind: 'unavailable', text: t('disarm.empty'), testID: 'explainer.disarm-empty' }
-          : disarmBlocked === 'LAST_BOMB'
-            ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
-            : {
-                kind: 'pick',
-                buttonLabel: disarmButtonLabel,
-                isButtonDisabled: disarmBlocked !== null || selectedMineIndex === null,
-                onDisarm: () => {
-                  if (selectedMineIndex !== null) onDisarm(selectedMineIndex);
-                },
-              };
+      ? t('disarm.removed', { number: disarmedBombNumber })
+      : disarmBlocked === 'NOT_ENOUGH_POINTS'
+        ? t('disarm.notEnough', { price: disarmPrice })
+        : selectedMineIndex === null
+          ? t('disarm.idle')
+          : isFree
+            ? t('disarm.buttonFree', { number: selectedMineIndex + 1 })
+            : t('disarm.button', { number: selectedMineIndex + 1, price: disarmPrice });
+
+  // Уже снятая мина — та же кнопка, неактивная (`canDisarm` отвечает
+  // `ALREADY_DISARMED`) с подписью «деактивирована»: бейджа нет (правила 1.41).
+  const disarmContent: DisarmPanelContent =
+    // §10 п.6 (правила 1.32): подвох закрывает разминирование — причина вместо плиток.
+    disarmBlocked === 'TWIST_NO_DISARM'
+      ? { kind: 'unavailable', text: t('disarm.twist'), testID: 'explainer.disarm-twist' }
+      : disarmBlocked === 'NOTHING_TO_DISARM'
+        ? { kind: 'unavailable', text: t('disarm.empty'), testID: 'explainer.disarm-empty' }
+        : disarmBlocked === 'LAST_BOMB'
+          ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
+          : {
+              kind: 'button',
+              buttonLabel: disarmButtonLabel,
+              isButtonDisabled: disarmBlocked !== null || selectedMineIndex === null,
+              onDisarm: () => {
+                if (selectedMineIndex !== null) onDisarm(selectedMineIndex);
+              },
+            };
 
   // Правила 1.39: мины вокруг слова. Выбирают прямо на них — только когда
   // разминирование на экране и правила его разрешают (`canDisarm` пуст).
