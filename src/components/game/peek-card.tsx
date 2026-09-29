@@ -10,10 +10,11 @@ type PeekCardProps = {
   /** Надпись на печати — «секретно!»; висит всегда, в том числе под снятой плёнкой. */
   secretLabel: string;
   /**
-   * Плёнка заперта: она возвращается на место и касания больше ничего не
-   * открывают. Так истёкший таймер подготовки запирает слово (§6 экран 2).
+   * Срок вышел: плёнка возвращается на место сама, но остаётся снимаемой — что
+   * под ней, решает содержимое (у объясняющего вместо слова надпись «Время
+   * вышло», правила 1.40). Прежний открытый глаз не переживает срок.
    */
-  isLocked?: boolean;
+  isExpired?: boolean;
   /**
    * Плёнки нет и не будет: её снял не этот элемент, а событие снаружи. У судьи
    * старт хода снимает разом все плёнки экрана — и на минах, и здесь (§6
@@ -44,17 +45,20 @@ const VEIL_FADE_MS = 220;
  */
 export const PeekCard: FC<PeekCardProps> = ({
   secretLabel,
-  isLocked = false,
+  isExpired = false,
   isOpen = false,
   onFirstPeek,
   testID,
   children,
 }) => {
-  const [isPeeking, setPeeking] = useState(false);
+  // Глаз помнит, до срока или после он открыт: срок закрывает плёнку выводом,
+  // а не сбросом из эффекта (React Compiler запрещает setState в эффекте).
+  const [peek, setPeek] = useState({ isPeeking: false, isExpiredAtPeek: false });
   const [hasPeeked, setHasPeeked] = useState(false);
+  const isPeeking = peek.isPeeking && peek.isExpiredAtPeek === isExpired;
   const veilOpacity = useSharedValue(1);
   const veilStyle = useAnimatedStyle(() => ({ opacity: veilOpacity.get() }));
-  const isUncovered = isOpen || (isPeeking && !isLocked);
+  const isUncovered = isOpen || isPeeking;
 
   // Анимация запускается из эффекта, а не из тела компонента: присваивание
   // shared value при рендере React Compiler отвергает.
@@ -63,15 +67,15 @@ export const PeekCard: FC<PeekCardProps> = ({
   }, [isUncovered, veilOpacity]);
 
   const togglePeek = (): void => {
-    // Открытую снаружи плёнку возвращать нечем, запертую — нечего открывать.
-    if (isLocked || isOpen) return;
+    // Открытую снаружи плёнку возвращать нечем.
+    if (isOpen) return;
 
     if (!hasPeeked) {
       setHasPeeked(true);
       onFirstPeek?.();
     }
 
-    setPeeking(!isPeeking);
+    setPeek({ isPeeking: !isPeeking, isExpiredAtPeek: isExpired });
   };
 
   return (

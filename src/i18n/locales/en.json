@@ -268,7 +268,7 @@
     "prankLabel": "This turn’s prank",
     "secret": "secret!",
     "hintClosed": "Tap the card — the word opens, the timer starts.",
-    "hintLocked": "Time is up, the word is locked. From here on it is memory.",
+    "wordLocked": "Time is up. From here on, memory",
     "ready": "Got it — handing the phone back",
     "tempo": {
       "label": "Tempo",

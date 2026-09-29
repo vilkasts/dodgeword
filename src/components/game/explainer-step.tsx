@@ -114,9 +114,9 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
   // До раскрытия полоса стоит полной и неподвижной: таймер ещё не начался,
   // но место под него занято — иначе экран прыгал бы в момент касания.
   const totalSec = GameConfig.explainerSetupDurationSec;
-  // Правила 1.39: подсказка — до касания и после запирания; пока слово открыто,
-  // строки нет: за 10 секунд читать надо слово, а не пояснения.
-  const hint = isExpired ? t('hintLocked') : isRevealed ? null : t('hintClosed');
+  // Подсказка — только до касания: пока слово открыто, строки нет (за 10 секунд
+  // читать надо слово), а «время вышло» с правил 1.40 написано на самой карточке.
+  const hint = isRevealed ? null : t('hintClosed');
   // §6: до выбора показан обычный темп — он же и сыграет, если так и не выбрать.
   const selectedTempo = tempo ?? 'NORMAL';
   // Состояние кнопки спрашивается у правил (§9), а не считается здесь: цена,
@@ -212,6 +212,7 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
           explainerName === null ? t('explainsTeam') : t('explains', { player: explainerName })
         }
         hint={hint}
+        wordLockedLabel={t('wordLocked')}
         isDisarmRound={isDisarmRound}
         isRevealed={isRevealed}
         isTimeUp={isExpired}

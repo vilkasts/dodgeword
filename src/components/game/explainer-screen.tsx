@@ -57,8 +57,10 @@ type ExplainerScreenProps = {
   disarm: DisarmPanelProps | null;
   /** Раунд с разминированием: под зону резервируется место кнопки. */
   isDisarmRound: boolean;
-  /** Строка под карточкой: до касания и после запирания; пока слово открыто — нет. */
+  /** Строка под карточкой: только до касания; дальше её нет (правила 1.40). */
   hint: string | null;
+  /** «Время вышло. Дальше по памяти» — лежит на карточке под шторкой вместо слова. */
+  wordLockedLabel: string;
   secretLabel: string;
   readyLabel: string;
   /** Слово раскрыто хотя бы раз: до этого его нет в дереве (INV-09). */
@@ -96,6 +98,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
   disarm,
   isDisarmRound,
   hint,
+  wordLockedLabel,
   secretLabel,
   readyLabel,
   isRevealed,
@@ -135,7 +138,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
         {/* Правила 1.39: мины россыпью вокруг карточки, как штамп «секретно!». */}
         <MineRing mines={mines} testID="explainer.mine-ring">
           <PeekCard
-            isLocked={isTimeUp}
+            isExpired={isTimeUp}
             secretLabel={secretLabel}
             testID="explainer.word-card"
             onFirstPeek={onReveal}
@@ -145,14 +148,23 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
               и в момент раскрытия весь экран ниже дёргался вниз. */}
             <View className="h-12 w-full justify-center">
               {/* До первого касания слова нет в дереве, после запирания — снова нет
-                (INV-09): плёнка прячет карточку, а не текст под ней. */}
+                (INV-09): вместо него мелкая надпись, а шторка снимается (правила 1.40). */}
               {isRevealed && !isTimeUp && <SecretWord testID="explainer.word" word={targetWord} />}
+              {isTimeUp && (
+                <Text
+                  className="text-center font-body-bold text-body-sm text-cocoa"
+                  numberOfLines={2}
+                  testID="explainer.word-locked"
+                >
+                  {wordLockedLabel}
+                </Text>
+              )}
             </View>
           </PeekCard>
         </MineRing>
 
-        {/* Одна зона под карточкой (правила 1.39): подсказка до касания или
-            «слово заперто», под ней — разминирование. Высота зарезервирована
+        {/* Одна зона под карточкой (правила 1.39): подсказка до касания, под ней —
+            разминирование. Высота зарезервирована
             под самый высокий вид — иначе раскрытие слова толкало бы темп вниз. */}
         <View className={isDisarmRound ? 'min-h-24 gap-2' : 'min-h-10 gap-2'}>
           {hint !== null && (
