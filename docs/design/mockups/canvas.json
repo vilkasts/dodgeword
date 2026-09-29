@@ -43,9 +43,9 @@
       "y": 964
     },
     "Explainer.dc.html": {
-      "h": 810,
+      "h": 844,
       "is_interactive": true,
-      "title": "Объясняющий (10 с): мины вокруг слова (правила 1.40)",
+      "title": "Объясняющий (10 с): мины вокруг слова, монета баланса (правила 1.41)",
       "w": 390,
       "x": 470,
       "y": 964
@@ -53,15 +53,15 @@
     "ExplainerEasy.dc.html": {
       "h": 810,
       "is_interactive": true,
-      "title": "Объясняющий в «Лёгком»: мины вокруг слова, снятие даром",
+      "title": "Объясняющий в «Лёгком»: мины вокруг слова, снятие даром, без монеты",
       "w": 390,
       "x": 4700,
       "y": 2048
     },
     "ExplainerFinal.dc.html": {
-      "h": 880,
+      "h": 914,
       "is_interactive": true,
-      "title": "Объясняющий в финале: чип и «Темп вслепую», 7 мин вокруг слова",
+      "title": "Объясняющий в финале: чип, «Темп вслепую», 7 мин, монета баланса",
       "w": 390,
       "x": 5640,
       "y": 2048
@@ -319,6 +319,14 @@
       "w": 390,
       "x": 470,
       "y": 0
+    },
+    "ExplainerDone.dc.html": {
+      "is_interactive": true,
+      "w": 390,
+      "x": 6580,
+      "y": 2048,
+      "h": 844,
+      "title": "Объясняющий: мина №2 снята — кнопка «деактивирована», баланс 3→2 (правила 1.41)"
     }
   },
   "createdOnFiles": {
@@ -394,6 +402,7 @@
     "ExplainerEasy.dc.html",
     "ShopFinal.dc.html",
     "ExplainerFinal.dc.html",
+    "ExplainerDone.dc.html",
     "ExplainerV2Closed.dc.html",
     "ExplainerV2Pick.dc.html",
     "ExplainerV2Nine.dc.html",
