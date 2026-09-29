@@ -291,7 +291,7 @@
       "empty": "Nothing to disarm: the rivals set no mines at all.",
       "last": "They have just one sorry little mine — have mercy, it stays.",
       "mine": "Mine #{{number}}",
-      "removed": "Mine #{{number}} cleared",
+      "removed": "Mine #{{number}} deactivated",
       "twist": "Twist “No disarming”: mines stay put in the final."
     }
   },
