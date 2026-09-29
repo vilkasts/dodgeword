@@ -92,7 +92,7 @@
       },
       "DISARM": {
         "title": "Disarming",
-        "note": "The explainer picks which mine to remove — by its number, without seeing the word. The price is on the button."
+        "note": "The explainer picks which mine to remove — by its number, once the word is seen. The price is on the button."
       }
     },
     "hardcoreIntro": {
@@ -284,14 +284,9 @@
       "blindLocked": "The tempo is locked by “Blind tempo” — no changes now."
     },
     "disarm": {
-      "steps": {
-        "pick": "tap a mine",
-        "press": "press “Clear”"
-      },
-      "idle": "Clear for {{price}}",
-      "idleFree": "Clear for free",
-      "button": "Clear mine #{{number}} · {{price}}",
-      "buttonFree": "Clear mine #{{number}} · free",
+      "idle": "Clear a mine — pick a mine",
+      "button": "Deactivate #{{number}} for {{price}}",
+      "buttonFree": "Deactivate #{{number}} for free",
       "notEnough": "Not enough points: {{price}} needed",
       "empty": "Nothing to disarm: the rivals set no mines at all.",
       "last": "They have just one sorry little mine — have mercy, it stays.",

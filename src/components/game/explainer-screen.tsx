@@ -166,7 +166,7 @@ export const ExplainerScreen: FC<ExplainerScreenProps> = ({
         {/* Одна зона под карточкой (правила 1.39): подсказка до касания, под ней —
             разминирование. Высота зарезервирована
             под самый высокий вид — иначе раскрытие слова толкало бы темп вниз. */}
-        <View className={isDisarmRound ? 'min-h-24 gap-2' : 'min-h-10 gap-2'}>
+        <View className={isDisarmRound ? 'min-h-16 gap-2' : 'min-h-10 gap-2'}>
           {hint !== null && (
             <Text
               className="text-center font-body text-body-md text-cocoa"

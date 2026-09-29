@@ -139,15 +139,13 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
 
   // Подпись кнопки несёт либо причину, либо действие — строки под ней нет
   // (DESIGN.md «Неактивная кнопка объясняет себя своей же подписью»).
-  // Без выбора кнопка называет цену: «что нажать» говорит строка порядка над ней.
+  // Без выбора кнопка сама говорит, что делать; цена появляется с выбранной миной.
   const isFree = modeRule.disarmPrice === 0;
   const disarmButtonLabel =
     disarmBlocked === 'NOT_ENOUGH_POINTS'
       ? t('disarm.notEnough', { price: disarmPrice })
       : selectedMineIndex === null
-        ? isFree
-          ? t('disarm.idleFree')
-          : t('disarm.idle', { price: disarmPrice })
+        ? t('disarm.idle')
         : isFree
           ? t('disarm.buttonFree', { number: selectedMineIndex + 1 })
           : t('disarm.button', { number: selectedMineIndex + 1, price: disarmPrice });
@@ -164,9 +162,6 @@ export const ExplainerStep: FC<ExplainerStepProps> = ({
             ? { kind: 'unavailable', text: t('disarm.last'), testID: 'explainer.disarm-last' }
             : {
                 kind: 'pick',
-                // Не хватает очков — мины не выбираются, звать их касаться незачем.
-                steps:
-                  disarmBlocked === null ? [t('disarm.steps.pick'), t('disarm.steps.press')] : null,
                 buttonLabel: disarmButtonLabel,
                 isButtonDisabled: disarmBlocked !== null || selectedMineIndex === null,
                 onDisarm: () => {
